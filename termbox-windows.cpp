@@ -11,6 +11,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -35,6 +36,7 @@ int cursor_x = -1;
 int cursor_y = -1;
 bool cursor_visible = true;
 int last_error = 0;
+std::deque<tb_event> pending_events;
 
 tb_cell clearCell() { return {.ch = ' ', .fg = clear_foreground, .bg = clear_background}; }
 
@@ -171,8 +173,17 @@ bool convertInputRecord(const INPUT_RECORD& record, tb_event& event) {
         return true;
     }
     if (record.EventType == WINDOW_BUFFER_SIZE_EVENT) {
-        const COORD size = record.Event.WindowBufferSizeEvent.dwSize;
-        resizeBuffers(size.X, size.Y);
+        // The event carries the backing buffer dimensions. Windows Terminal's
+        // visible viewport can be smaller, so query the window rectangle for
+        // the size the UI should actually lay out against.
+        int width = 0;
+        int height = 0;
+        if (!consoleSize(width, height)) {
+            const COORD size = record.Event.WindowBufferSizeEvent.dwSize;
+            width = size.X;
+            height = size.Y;
+        }
+        resizeBuffers(width, height);
         event.type = TB_EVENT_RESIZE;
         event.w = screen_width;
         event.h = screen_height;
@@ -377,6 +388,21 @@ int tb_set_output_mode(const int mode) {
 
 int tb_peek_event(tb_event* event, const int timeout_ms) {
     if (!initialized) return TB_ERR_NOT_INIT;
+    if (!pending_events.empty()) {
+        *event = pending_events.front();
+        pending_events.pop_front();
+        return TB_OK;
+    }
+    int visible_width = 0;
+    int visible_height = 0;
+    if (consoleSize(visible_width, visible_height) &&
+        (visible_width != screen_width || visible_height != screen_height)) {
+        resizeBuffers(visible_width, visible_height);
+        *event = {.type = TB_EVENT_RESIZE,
+                  .w = static_cast<uint16_t>(screen_width),
+                  .h = static_cast<uint16_t>(screen_height)};
+        return TB_OK;
+    }
     const ULONGLONG start = GetTickCount64();
     while (true) {
         const ULONGLONG elapsed = GetTickCount64() - start;
@@ -396,7 +422,13 @@ int tb_peek_event(tb_event* event, const int timeout_ms) {
             return TB_ERR_READ;
         }
         for (DWORD index = 0; index < count; ++index) {
-            if (convertInputRecord(records[index], *event)) return TB_OK;
+            tb_event converted{};
+            if (convertInputRecord(records[index], converted)) pending_events.push_back(converted);
+        }
+        if (!pending_events.empty()) {
+            *event = pending_events.front();
+            pending_events.pop_front();
+            return TB_OK;
         }
         if (timeout_ms >= 0 && GetTickCount64() - start >= static_cast<ULONGLONG>(timeout_ms)) return TB_ERR_NO_EVENT;
     }
