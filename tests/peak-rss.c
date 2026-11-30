@@ -9,6 +9,10 @@
 //
 // Usage: peak-rss RESULT_FILE COMMAND [ARG...]
 
+#ifndef _WIN32
+#define _DEFAULT_SOURCE  // wait4() on glibc; must precede all libc headers
+#endif
+
 #include <stdio.h>
 #include <string.h>
 
@@ -112,8 +116,6 @@ int main(int argc, char *argv[]) {
 }
 
 #else
-#define _DEFAULT_SOURCE  // wait4() on glibc
-
 #include <errno.h>
 #include <sys/resource.h>
 #include <sys/wait.h>

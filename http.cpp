@@ -24,9 +24,17 @@ namespace microcodex {
 std::string bundledCaBundlePath() {
 #ifdef _WIN32
     static const std::string path = [] {
-        std::wstring executable(MAX_PATH, L'\0');
-        const DWORD length = GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
-        if (length == 0 || length >= executable.size()) return std::string{};
+        DWORD capacity = MAX_PATH;
+        std::wstring executable;
+        DWORD length = 0;
+        while (true) {
+            executable.assign(capacity, L'\0');
+            length = GetModuleFileNameW(nullptr, executable.data(), capacity);
+            if (length == 0) return std::string{};
+            if (length < capacity) break;
+            if (capacity >= 32768) return std::string{};
+            capacity *= 2;
+        }
         executable.resize(length);
         const std::filesystem::path bundle = std::filesystem::path(executable).parent_path() / L"ca-bundle.crt";
         std::error_code error;

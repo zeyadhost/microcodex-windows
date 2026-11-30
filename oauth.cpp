@@ -1029,6 +1029,14 @@ int openOwnerOnlyFile(const std::filesystem::path& path) {
         errno = create_error == ERROR_FILE_EXISTS ? EEXIST : EACCES;
         return -1;
     }
+    DWORD filesystem_flags = 0;
+    if (!GetVolumeInformationByHandleW(raw, nullptr, 0, nullptr, nullptr, &filesystem_flags, nullptr, 0) ||
+        (filesystem_flags & FILE_PERSISTENT_ACLS) == 0) {
+        CloseHandle(raw);
+        DeleteFileW(path.c_str());
+        errno = EACCES;
+        return -1;
+    }
     const int descriptor = _open_osfhandle(reinterpret_cast<intptr_t>(raw), _O_WRONLY | _O_BINARY);
     if (descriptor == -1) CloseHandle(raw);
     return descriptor;

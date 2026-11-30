@@ -160,12 +160,24 @@ std::expected<std::string, std::string> executablePath() {
     path.resize(path.find('\0'));
     return path;
 #elif defined(_WIN32)
-    std::string path(MAX_PATH, '\0');
-    const DWORD length = GetModuleFileNameA(nullptr, path.data(), static_cast<DWORD>(path.size()));
-    if (length == 0 || length >= path.size()) {
-        return std::unexpected("Could not find the MicroCodex executable");
+    DWORD capacity = MAX_PATH;
+    std::wstring wide;
+    DWORD length = 0;
+    while (true) {
+        wide.assign(capacity, L'\0');
+        length = GetModuleFileNameW(nullptr, wide.data(), capacity);
+        if (length == 0) return std::unexpected("Could not find the MicroCodex executable");
+        if (length < capacity) break;
+        if (capacity >= 32768) return std::unexpected("Could not find the MicroCodex executable");
+        capacity *= 2;
     }
-    path.resize(length);
+    wide.resize(length);
+    const int utf8_length =
+        WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+    if (utf8_length <= 0) return std::unexpected("Could not find the MicroCodex executable");
+    std::string path(static_cast<std::size_t>(utf8_length), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), path.data(), utf8_length, nullptr,
+                        nullptr);
     return path;
 #else
     return "/proc/self/exe";

@@ -464,6 +464,33 @@ std::string windowsError(const std::string_view operation, const DWORD error = G
     return std::string(operation) + ": Windows error " + std::to_string(error);
 }
 
+std::wstring wideString(const std::string_view value, const UINT code_page) {
+    if (value.empty()) return {};
+    const DWORD flags = code_page == CP_UTF8 ? MB_ERR_INVALID_CHARS : 0;
+    int length = MultiByteToWideChar(code_page, flags, value.data(), static_cast<int>(value.size()), nullptr, 0);
+    UINT actual_page = code_page;
+    if (length <= 0 && code_page == CP_UTF8) {
+        actual_page = CP_ACP;
+        length = MultiByteToWideChar(actual_page, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
+    }
+    if (length <= 0) throw std::runtime_error(windowsError("Could not convert command text", GetLastError()));
+    std::wstring wide(static_cast<std::size_t>(length), L'\0');
+    MultiByteToWideChar(actual_page, actual_page == CP_UTF8 ? MB_ERR_INVALID_CHARS : 0, value.data(),
+                        static_cast<int>(value.size()), wide.data(), length);
+    return wide;
+}
+
+std::wstring wideEnvironmentBlock(char** program_environment) {
+    if (program_environment == nullptr) return {};
+    std::wstring block;
+    for (char** entry = program_environment; *entry != nullptr; ++entry) {
+        block += wideString(*entry, CP_ACP);
+        block += L'\0';
+    }
+    block += L'\0';
+    return block;
+}
+
 std::string quoteArgument(const std::string_view argument) {
     if (!argument.empty() && argument.find_first_of(" \t\n\v\"") == std::string_view::npos) {
         return std::string(argument);
@@ -512,17 +539,6 @@ void createPipePair(WindowsHandle& read_end, WindowsHandle& write_end, const std
     }
 }
 
-std::string environmentBlock(char** program_environment) {
-    if (program_environment == nullptr) return {};
-    std::string block;
-    for (char** entry = program_environment; *entry != nullptr; ++entry) {
-        block += *entry;
-        block += '\0';
-    }
-    block += '\0';
-    return block;
-}
-
 std::string readPipe(const HANDLE pipe) {
     std::string output;
     std::array<char, 4096> buffer{};
@@ -549,7 +565,7 @@ microcodex::BashCommandResult runProcess(
     createPipePair(stderr_read, stderr_write, "stderr");
 
     SECURITY_ATTRIBUTES security{.nLength = sizeof(security), .lpSecurityDescriptor = nullptr, .bInheritHandle = TRUE};
-    WindowsHandle null_input(CreateFileA("NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &security,
+    WindowsHandle null_input(CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &security,
                                          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
 
     if (!null_input) throw std::runtime_error("Could not open NUL for command input");
@@ -572,7 +588,7 @@ microcodex::BashCommandResult runProcess(
         throw std::runtime_error(windowsError("Could not configure process handle inheritance", error));
     }
 
-    STARTUPINFOEXA startup{};
+    STARTUPINFOEXW startup{};
     startup.StartupInfo.cb = sizeof(startup);
     startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
     startup.StartupInfo.hStdInput = null_input.get();
@@ -580,13 +596,15 @@ microcodex::BashCommandResult runProcess(
     startup.StartupInfo.hStdError = stderr_write.get();
     startup.lpAttributeList = attribute_list;
 
-    std::string line = raw_command_line != nullptr ? *raw_command_line : commandLine(arguments);
-    std::vector<char> writable(line.begin(), line.end());
-    writable.push_back('\0');
-    std::string environment = environmentBlock(program_environment);
+    const std::string line = raw_command_line != nullptr ? *raw_command_line : commandLine(arguments);
+    const std::wstring wide_line = wideString(line, CP_UTF8);
+    std::vector<wchar_t> writable(wide_line.begin(), wide_line.end());
+    writable.push_back(L'\0');
+    std::wstring environment = wideEnvironmentBlock(program_environment);
+    DWORD creation_flags = CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT;
+    if (!environment.empty()) creation_flags |= CREATE_UNICODE_ENVIRONMENT;
     PROCESS_INFORMATION process{};
-    const BOOL created = CreateProcessA(nullptr, writable.data(), nullptr, nullptr, TRUE,
-                                        CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT,
+    const BOOL created = CreateProcessW(nullptr, writable.data(), nullptr, nullptr, TRUE, creation_flags,
                                         environment.empty() ? nullptr : environment.data(), nullptr, &startup.StartupInfo,
                                         &process);
     const DWORD create_error = GetLastError();
@@ -959,12 +977,16 @@ std::expected<BashCommandResult, std::string> bash(const std::string& cmd, const
             return *builtin_result;
         }
 #endif
+#ifdef _WIN32
         const UserShellContext& shell_context = userShellContext(stop_token);
         std::vector<std::string> invocation = shell_context.command(cmd);
         const std::optional<std::string> raw_command =
             shell_context.usesCmd() ? std::optional<std::string>(shell_context.rawCommandLine(cmd)) : std::nullopt;
         BashCommandResult result = runProcess(invocation, stop_token, std::nullopt, nullptr,
                                               raw_command ? &*raw_command : nullptr);
+#else
+        BashCommandResult result = runProcess(userShellContext(stop_token).command(cmd), stop_token);
+#endif
         if (stop_token.stop_requested()) {
             return std::unexpected("Command interrupted");
         }
