@@ -30,6 +30,7 @@
 #include <system_error>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "agent.h"
 #include "api.h"
@@ -694,10 +695,10 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
 
 }  // namespace
 
-int main(const int argc, char* argv[]) {
+static int microcodexMain(const int argc, char* argv[]) {
 #ifdef _WIN32
     // Match the byte-for-byte stdout/stderr contract of the POSIX builds.
-    // Windows text mode would otherwise expand every '\n' to CRLF.
+    // Windows text mode would otherwise expand every newline to CRLF.
     _setmode(_fileno(stdout), _O_BINARY);
     _setmode(_fileno(stderr), _O_BINARY);
     SetConsoleOutputCP(CP_UTF8);
@@ -713,3 +714,31 @@ int main(const int argc, char* argv[]) {
     }
     return runAgent(arguments, executable);
 }
+
+#ifdef _WIN32
+static std::string utf8Argument(const wchar_t* argument) {
+    const int length = WideCharToMultiByte(CP_UTF8, 0, argument, -1, nullptr, 0, nullptr, nullptr);
+    if (length <= 1) return {};
+    std::string utf8(static_cast<std::size_t>(length - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, argument, -1, utf8.data(), length, nullptr, nullptr);
+    return utf8;
+}
+
+int wmain(int argc, wchar_t* argv[]);
+
+// wmain receives the original Unicode command line. The CRT's ANSI main
+// arguments cannot represent Unicode prompts delegated to a sub-agent.
+int wmain(const int argc, wchar_t* argv[]) {
+    std::vector<std::string> storage;
+    storage.reserve(static_cast<std::size_t>(argc));
+    std::vector<char*> arguments;
+    arguments.reserve(static_cast<std::size_t>(argc));
+    for (int index = 0; index < argc; ++index) {
+        storage.push_back(utf8Argument(argv[index]));
+        arguments.push_back(storage.back().data());
+    }
+    return microcodexMain(argc, arguments.data());
+}
+#else
+int main(const int argc, char* argv[]) { return microcodexMain(argc, argv); }
+#endif

@@ -56,7 +56,7 @@ CXXFLAGS := -std=c++23 -Os -ffunction-sections -fdata-sections $(WARNINGS) -pthr
 CFLAGS   := -std=c17 -Wall -Wextra $(PLATFORM_FLAGS)
 LDFLAGS  := -pthread $(PLATFORM_FLAGS)
 ifeq ($(WINDOWS_HOST),1)
-LDFLAGS += -Wl,--gc-sections
+LDFLAGS += -municode -Wl,--gc-sections
 else ifeq ($(UNAME_S),Darwin)
 LDFLAGS += -Wl,-dead_strip
 else
