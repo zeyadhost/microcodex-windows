@@ -115,6 +115,8 @@ struct UiState {
     std::optional<microcodex::OpenPicker> picker;
     std::optional<microcodex::UserQuestionRequest> question_request;
     std::string question_draft;
+    std::vector<std::pair<std::string, std::string>> question_draft_pastes;
+    std::size_t question_draft_cursor = 0;
     // Selected row of the command menu. The menu's entries are not stored:
     // they are recomputed from `input`, so they always match the composer.
     std::size_t command_selection = 0;
@@ -1487,8 +1489,10 @@ void collectFinishedTurn(UiState& state, microcodex::CodexApi& api, PendingEvent
     if (state.question_request && !microcodex::userQuestionBroker().pending()) {
         state.question_request.reset();
         state.input = state.question_draft;
-        state.input_cursor = state.input.size();
+        state.pending_pastes = state.question_draft_pastes;
+        state.input_cursor = state.question_draft_cursor;
         state.question_draft.clear();
+        state.question_draft_pastes.clear();
     }
     if (!state.quitting && !state.queued_messages.empty()) {
         std::string message = std::move(state.queued_messages.front());
@@ -1868,8 +1872,11 @@ void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
             microcodex::userQuestionBroker().answer(request.id, answer);
             state.question_request.reset();
             clearComposer(state);
-            setComposerText(state, state.question_draft);
+            state.input = state.question_draft;
+            state.pending_pastes = state.question_draft_pastes;
+            state.input_cursor = state.question_draft_cursor;
             state.question_draft.clear();
+            state.question_draft_pastes.clear();
             state.status = "Answer sent";
             state.dirty = true;
             return;
@@ -1879,8 +1886,11 @@ void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
             if (index < request.options.size()) {
                 microcodex::userQuestionBroker().answer(request.id, request.options[index]);
                 state.question_request.reset();
-                setComposerText(state, state.question_draft);
+                state.input = state.question_draft;
+                state.pending_pastes = state.question_draft_pastes;
+                state.input_cursor = state.question_draft_cursor;
                 state.question_draft.clear();
+                state.question_draft_pastes.clear();
                 state.status = "Answer sent";
                 state.dirty = true;
                 return;
@@ -1977,7 +1987,9 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
         if (!state.question_request) {
             if (auto question = microcodex::userQuestionBroker().pending()) {
                 state.question_request = *question;
-                state.question_draft = composerMessage(state);
+                state.question_draft = state.input;
+                state.question_draft_pastes = state.pending_pastes;
+                state.question_draft_cursor = state.input_cursor;
                 clearComposer(state);
                 std::string text = "Question: " + question->question;
                 for (std::size_t index = 0; index < question->options.size(); ++index) {
