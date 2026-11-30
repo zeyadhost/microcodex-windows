@@ -103,6 +103,7 @@ struct UiEntry {
 
 struct UiState {
     std::deque<UiEntry> transcript;
+    std::deque<std::string> queued_messages;
     std::vector<std::pair<std::string, std::string>> pending_pastes;
     std::string input;
     std::string paste;
@@ -1409,20 +1410,7 @@ void clearComposer(UiState& state) {
     state.input_cursor = 0;
 }
 
-void startTurn(UiState& state, microcodex::CodexApi& api, TurnFuture& turn) {
-    if (turn.valid()) {
-        state.status = "A turn is already running";
-        state.dirty = true;
-        return;
-    }
-    if (state.input.empty()) {
-        state.status = "Enter a message first";
-        state.dirty = true;
-        return;
-    }
-
-    std::string message = composerMessage(state);
-    clearComposer(state);
+void startTurnMessage(UiState& state, microcodex::CodexApi& api, TurnFuture& turn, std::string message) {
     state.scroll = 0;
     addEntry(state, {
                         .kind = EntryKind::User,
@@ -1450,7 +1438,25 @@ void startTurn(UiState& state, microcodex::CodexApi& api, TurnFuture& turn) {
     state.dirty = true;
 }
 
-void collectFinishedTurn(UiState& state, PendingEvents& pending, TurnFuture& turn) {
+void startTurn(UiState& state, microcodex::CodexApi& api, TurnFuture& turn) {
+    if (state.input.empty()) {
+        state.status = "Enter a message first";
+        state.dirty = true;
+        return;
+    }
+    std::string message = composerMessage(state);
+    clearComposer(state);
+    if (turn.valid()) {
+        state.queued_messages.push_back(std::move(message));
+        state.status = "Queued " + std::to_string(state.queued_messages.size()) + " message" +
+                       (state.queued_messages.size() == 1 ? "" : "s");
+        state.dirty = true;
+        return;
+    }
+    startTurnMessage(state, api, turn, std::move(message));
+}
+
+void collectFinishedTurn(UiState& state, microcodex::CodexApi& api, PendingEvents& pending, TurnFuture& turn) {
     if (!turn.valid() || turn.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
         return;
     }
@@ -1475,6 +1481,11 @@ void collectFinishedTurn(UiState& state, PendingEvents& pending, TurnFuture& tur
         state.status = "Turn failed";
     }
 
+    if (!state.queued_messages.empty()) {
+        std::string message = std::move(state.queued_messages.front());
+        state.queued_messages.pop_front();
+        startTurnMessage(state, api, turn, std::move(message));
+    }
     state.dirty = true;
 }
 
@@ -1490,6 +1501,7 @@ void resetConversation(UiState& state, microcodex::CodexApi& api, const TurnFutu
         state.status = reset.error();
     } else {
         state.transcript.clear();
+        state.queued_messages.clear();
         state.transcript_bytes = 0;
         state.scroll = 0;
         state.status = "Conversation reset";
@@ -1858,7 +1870,7 @@ void stopActiveTurn(UiState& state, PendingEvents& pending, microcodex::CodexApi
     }
     api.interrupt();
     turn.wait();
-    collectFinishedTurn(state, pending, turn);
+    collectFinishedTurn(state, api, pending, turn);
 }
 
 // Applies one terminal event. Keys between the bracketed-paste markers are
@@ -1924,7 +1936,7 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
     std::string terminal_error;
     while (!state.quitting) {
         applyPendingEvents(state, pending);
-        collectFinishedTurn(state, pending, turn);
+        collectFinishedTurn(state, api, pending, turn);
 
         if (state.dirty) {
             const int rendered = render(state, commands, turn.valid());
