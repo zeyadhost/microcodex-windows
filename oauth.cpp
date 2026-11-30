@@ -1634,6 +1634,10 @@ std::expected<microcodex::OAuthCredentials, std::string> refreshOAuthCredentials
     if (*expiration > now + 60) return credentials;
     auto refreshed = microcodex::refreshOAuthCredentials(credentials);
     if (!refreshed) return std::unexpected(refreshed.error());
+    auto credentials_path = microcodex::defaultOAuthCredentialsPath();
+    if (!credentials_path) return std::unexpected(credentials_path.error());
+    std::error_code exists_error;
+    if (!std::filesystem::exists(*credentials_path, exists_error) || exists_error) return credentials;
     auto saved = microcodex::saveOAuthCredentials(*refreshed);
     if (!saved) return std::unexpected(saved.error());
     return refreshed;
