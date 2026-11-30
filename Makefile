@@ -1,12 +1,27 @@
 UNAME_S := $(shell uname -s)
 PLATFORM_FLAGS :=
 PLATFORM_LIBS :=
+EXEEXT :=
+WINDOWS_HOST := 0
+ifeq ($(OS),Windows_NT)
+WINDOWS_HOST := 1
+endif
+ifneq ($(findstring _NT,$(UNAME_S)),)
+WINDOWS_HOST := 1
+endif
 
-ifeq ($(UNAME_S),Darwin)
+ifeq ($(WINDOWS_HOST),1)
+CXX := g++
+CC  := gcc
+EXEEXT := .exe
+PLATFORM_FLAGS += -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -Iwin32
+PLATFORM_LIBS += -lws2_32 -lbcrypt -ladvapi32
+else ifeq ($(UNAME_S),Darwin)
 CXX := clang++
 CC  := clang
 SDKROOT := $(shell xcrun --sdk macosx --show-sdk-path)
 PLATFORM_FLAGS += -isysroot $(SDKROOT)
+PLATFORM_LIBS += -lcrypto
 else ifeq ($(UNAME_S),Linux)
 CXX := g++
 CC  := gcc
@@ -37,16 +52,23 @@ ifeq ($(WERROR),1)
 WARNINGS += -Werror
 endif
 
-CXXFLAGS := -std=c++23 -O2 $(WARNINGS) -pthread $(PLATFORM_FLAGS) -isystem vendor/termbox2 -isystem vendor/md4c/src
+CXXFLAGS := -std=c++23 -Os -ffunction-sections -fdata-sections $(WARNINGS) -pthread $(PLATFORM_FLAGS) -isystem vendor/termbox2 -isystem vendor/md4c/src
 CFLAGS   := -std=c17 -Wall -Wextra $(PLATFORM_FLAGS)
 LDFLAGS  := -pthread $(PLATFORM_FLAGS)
+ifeq ($(WINDOWS_HOST),1)
+LDFLAGS += -municode -Wl,--gc-sections
+else ifeq ($(UNAME_S),Darwin)
+LDFLAGS += -Wl,-dead_strip
+else
+LDFLAGS += -Wl,--gc-sections
+endif
 LDLIBS   := -lcurl $(PLATFORM_LIBS)
 
 # The linked executable keeps its symbol table for debuggers and profilers.
 # build/microcodex, the binary that is tested and released, is a stripped copy
 # of it, about a fifth smaller.
-TARGET := build/microcodex
-UNSTRIPPED_TARGET := build/microcodex.unstripped
+TARGET := build/microcodex$(EXEEXT)
+UNSTRIPPED_TARGET := build/microcodex.unstripped$(EXEEXT)
 STRIP ?= strip
 
 CPP_SOURCES := $(wildcard *.cpp)
@@ -124,12 +146,12 @@ test:
 # Checks the executable's size and a session's peak memory against the budgets
 # at the top of tests/footprint.sh. FOOTPRINT_BASE=REV also fails on too much
 # growth over REV, and FOOTPRINT_REPORT=FILE saves the Markdown report.
-footprint: $(TARGET) build/peak-rss
+footprint: $(TARGET) build/peak-rss$(EXEEXT)
 	@sh tests/footprint.sh $(if $(FOOTPRINT_BASE),--base '$(FOOTPRINT_BASE)') \
 		$(if $(FOOTPRINT_REPORT),--report '$(FOOTPRINT_REPORT)')
 
 # Measures peak memory for tests/footprint.sh; see tests/peak-rss.c.
-build/peak-rss: tests/peak-rss.c
+build/peak-rss$(EXEEXT): tests/peak-rss.c
 	@mkdir -p $(dir $@)
 	@echo "Compiling $< -> $@"
 	@$(CC) $(CFLAGS) -O2 $< -o $@

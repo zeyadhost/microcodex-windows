@@ -49,8 +49,10 @@ while [ "$#" -gt 0 ]; do
 done
 
 repo=$(cd "$(dirname "$0")/.." && pwd) || exit 1
-binary=$repo/build/microcodex
-peak_rss=$repo/build/peak-rss
+exeext=
+if [ "${OS:-}" = Windows_NT ]; then exeext=.exe; fi
+binary=$repo/build/microcodex$exeext
+peak_rss=$repo/build/peak-rss$exeext
 for required in "$binary" "$peak_rss"; do
     if [ ! -x "$required" ]; then
         printf '%s is missing; run "make footprint"\n' "$required" >&2
@@ -131,11 +133,11 @@ measure_peak_rss() {
 build_base() {
     git -C "$repo" worktree add --quiet --detach "$base_tree" "$1" >&2 || return 1
     git -C "$base_tree" submodule --quiet update --init --recursive >&2 || return 1
-    if ! make -C "$base_tree" build/microcodex >"$work/base-build.log" 2>&1; then
+    if ! make -C "$base_tree" build/microcodex$exeext >"$work/base-build.log" 2>&1; then
         cat "$work/base-build.log" >&2
         return 1
     fi
-    printf '%s\n' "$base_tree/build/microcodex"
+    printf '%s\n' "$base_tree/build/microcodex$exeext"
 }
 
 # The formats check() shows numbers in, called through its FORMAT argument.

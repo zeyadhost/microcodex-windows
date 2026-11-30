@@ -11,8 +11,8 @@
 namespace microcodex {
 
 struct BashCommandResult {
-    std::string stdout;
-    std::string stderr;
+    std::string standard_output;
+    std::string standard_error;
     int error_code;
 };
 

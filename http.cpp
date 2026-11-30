@@ -5,16 +5,55 @@
 
 #include <curl/curl.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <exception>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <utility>
 
 namespace microcodex {
+
+std::string bundledCaBundlePath() {
+#ifdef _WIN32
+    static const std::string path = [] {
+        DWORD capacity = MAX_PATH;
+        std::wstring executable;
+        DWORD length = 0;
+        while (true) {
+            executable.assign(capacity, L'\0');
+            length = GetModuleFileNameW(nullptr, executable.data(), capacity);
+            if (length == 0) return std::string{};
+            if (length < capacity) break;
+            if (capacity >= 32768) return std::string{};
+            capacity *= 2;
+        }
+        executable.resize(length);
+        const std::filesystem::path bundle = std::filesystem::path(executable).parent_path() / L"ca-bundle.crt";
+        std::error_code error;
+        if (!std::filesystem::is_regular_file(bundle, error)) return std::string{};
+
+        const std::wstring wide = bundle.wstring();
+        const int utf8_length =
+            WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+        if (utf8_length <= 0) return std::string{};
+        std::string utf8(static_cast<std::size_t>(utf8_length), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), utf8.data(), utf8_length,
+                            nullptr, nullptr);
+        return utf8;
+    }();
+    return path;
+#else
+    return {};
+#endif
+}
 
 namespace {
 
@@ -141,6 +180,15 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
         return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
     };
 
+#ifdef _WIN32
+    if (!set_option(CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA)) {
+        return std::unexpected("Could not configure HTTP certificate authorities");
+    }
+#endif
+    const std::string ca_bundle = bundledCaBundlePath();
+    if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
+        return std::unexpected("Could not configure HTTP certificate authorities");
+    }
     if (!set_option(CURLOPT_URL, url.c_str()) || !set_option(CURLOPT_HTTPHEADER, headers.get()) ||
         !set_option(CURLOPT_WRITEFUNCTION, &receiveBody) || !set_option(CURLOPT_WRITEDATA, &state) ||
         !set_option(CURLOPT_HEADERFUNCTION, &receiveHeader) || !set_option(CURLOPT_HEADERDATA, &state) ||

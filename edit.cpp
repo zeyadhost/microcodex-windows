@@ -222,7 +222,7 @@ std::expected<EditResult, std::string> edit(const std::string& path, const std::
     std::vector<EditHunk> hunks = makeHunks(*file_content, content, positions,
                                             {.old_length = old_content.size(), .new_length = new_content.size()});
 
-    std::ofstream file(path, std::ios::out | std::ios::trunc);
+    std::ofstream file(path, std::ios::out | std::ios::binary | std::ios::trunc);
     if (!file) {
         return std::unexpected("Could not create file");
     }

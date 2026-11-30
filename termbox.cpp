@@ -13,6 +13,7 @@
 
 #include "terminal.h"
 
+#ifndef _WIN32
 namespace {
 
 // The bytes termbox has read but not yet parsed into events.
@@ -95,3 +96,16 @@ int enableBracketedPaste() {
 void disableBracketedPaste() { tb_send("\x1b[?2004l", 8); }
 
 }  // namespace microcodex::terminal
+
+#else
+
+namespace microcodex::terminal {
+
+// The Windows Console API delivers pasted text as ordinary key input rather
+// than bracketed-paste escape markers, so there is no terminal mode to enable.
+int enableBracketedPaste() { return TB_OK; }
+void disableBracketedPaste() {}
+
+}  // namespace microcodex::terminal
+
+#endif

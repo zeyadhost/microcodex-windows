@@ -46,7 +46,7 @@ mkdir -p "$shell_home" || exit 1
 printf '%s\n' 'export MICROCODEX_RC_VALUE=loaded-from-bashrc' > "$shell_home/.bashrc" || exit 1
 
 expect_process "T3.5: bash restores exports from the user's interactive shell rc" 0 \
-    run_with_mock tool-shell-env env HOME="$shell_home" SHELL=/bin/bash \
+    run_with_mock tool-shell-env env HOME="$shell_home" BASH_ENV= SHELL=/bin/bash \
         CODEX_HOME="$tool_home" PATH="$TEST_BIN_DIR:$PATH" \
         microcodex Read the shell environment <<'STDOUT' 3<<'STDERR'
 Shell environment loaded

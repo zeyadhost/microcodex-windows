@@ -1,121 +1,135 @@
-<p align="center"><strong>MicroCodex</strong> is an ultra-lightweight coding agent that runs locally in your terminal.
 <p align="center">
-  <img src="assets/microcodex-splash-1.png" alt="MicroCodex splash" width="60%" />
+  <img src="assets/microcodex-windows-splash.png" alt="MicroCodex running in a clean Windows terminal" width="82%" />
 </p>
-</br>
-MicroCodex is written in C++23 and provides one-shot prompts, an interactive terminal UI, local coding tools, durable conversations, and automatic context compaction.
+
+<h1 align="center">MicroCodex Windows</h1>
+
+<p align="center">
+  An ultra-lightweight coding agent that runs locally in your terminal — now with a native Windows port and a substantially smaller runtime footprint.
 </p>
 
 ---
 
-## Quickstart
+## Why this fork exists
 
-### Installing and running MicroCodex
+This repository ports [MicroCodex](https://github.com/paoloanzn/microcodex) to native Windows. The Windows executable uses the Win32 and UCRT64 runtime directly: it does **not** depend on WSL, Cygwin, or the MSYS POSIX emulation runtime.
 
-Run the following on Mac or Linux to install MicroCodex:
+Common non-interactive shell builtins — including `echo`, `printf`, `sleep`, `pwd`, `true`, and `false` — are executed in-process. That avoids launching a memory-heavy compatibility shell for simple tool calls while preserving an external-shell fallback for richer scripts.
+
+## Footprint
+
+Measured with `make footprint` on Windows using the UCRT64 build:
+
+| Measure | Budget | Result | Status |
+|---|---:|---:|---|
+| Stripped executable | 1024.0 KiB | **634.0 KiB** | PASS |
+| Peak RSS: default model | 16.00 MiB | **2.51 MiB** | PASS |
+| Peak RSS: parallel shell tools | 16.00 MiB | **2.51 MiB** | PASS |
+
+Peak RSS is the largest result across three runs against the repository's mock server.
+
+## Features
+
+- One-shot prompts and an interactive terminal UI
+- Local file, edit, glob, read, write, and shell tools
+- Durable conversations with resume support
+- Automatic context compaction
+- ChatGPT OAuth sign-in, including device authorization
+- Codex-compatible global instructions and filesystem skills
+- Native Windows console input/output, process execution, OAuth callback handling, and filesystem behavior
+
+## Quickstart on Windows
+
+Install [MSYS2](https://www.msys2.org/), open an **MSYS2 UCRT64** shell, then install the native toolchain and dependencies:
 
 ```shell
-curl -fsSL https://github.com/paoloanzn/microcodex/releases/latest/download/install.sh | sh
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-curl make
 ```
 
-Then simply run `microcodex login` to sign in, followed by `microcodex` to get started.
-
-<details>
-<summary>You can also go to the <a href="https://github.com/paoloanzn/microcodex/releases/latest">latest GitHub Release</a> and download the appropriate binary for your platform.</summary>
-
-Each GitHub Release contains these executables:
-
-- macOS
-  - Apple Silicon/arm64: `microcodex-aarch64-apple-darwin.tar.gz`
-  - x86_64: `microcodex-x86_64-apple-darwin.tar.gz`
-- Linux
-  - x86_64: `microcodex-x86_64-unknown-linux-gnu.tar.gz`
-  - arm64: `microcodex-aarch64-unknown-linux-gnu.tar.gz`
-
-Each archive contains a single entry with the platform baked into the name (for example, `microcodex-aarch64-apple-darwin`), so you likely want to rename it to `microcodex` after extracting it.
-
-</details>
-
-The installer selects the native build for the current architecture. Linux requires the libcurl and OpenSSL runtime libraries.
-
-To install a specific release, set `MICROCODEX_RELEASE`:
+Clone and build:
 
 ```shell
-curl -fsSL https://github.com/paoloanzn/microcodex/releases/latest/download/install.sh | MICROCODEX_RELEASE=v0.1.0 sh
+git clone --recurse-submodules https://github.com/zeyadhost/microcodex-windows.git
+cd microcodex-windows
+make
 ```
 
-### Using MicroCodex with your ChatGPT plan
+This produces:
 
-Run `microcodex login` and open the displayed URL in your browser. On a remote or headless machine, run `microcodex login --device-auth` and enter the displayed one-time code at the verification URL. MicroCodex stores the resulting OAuth credentials under `$CODEX_HOME`, or `~/.codex` when `CODEX_HOME` is unset.
+```text
+build/microcodex.exe
+```
 
-You can then start an interactive session or pass a one-shot prompt:
+Run it from the UCRT64 shell, or make the UCRT64 runtime DLL directory available on `PATH` when launching it elsewhere.
+
+## Using MicroCodex
+
+Sign in with your ChatGPT plan:
+
+```shell
+microcodex login
+```
+
+On a remote or headless machine, use device authorization:
+
+```shell
+microcodex login --device-auth
+```
+
+Start an interactive session or pass a one-shot prompt:
 
 ```shell
 microcodex
 microcodex "Find the failing test, fix it, and run the relevant test suite"
 ```
 
-To choose how hard the model thinks, pass `--effort` or set `MICROCODEX_EFFORT`
-(the flag wins when both are given):
+Choose the reasoning effort with `--effort` or `MICROCODEX_EFFORT`:
 
 ```shell
 microcodex --effort high "Find the failing test, fix it, and run the relevant test suite"
 ```
 
-Accepted values are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`,
-`ultra`, and `persistent`; the default is `medium`. Empty or unknown values are
-rejected with an error. The value is sent to the API as the request's
-`reasoning.effort` field, the same field the official Codex client uses.
+Accepted values are `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, and `persistent`. The default is `medium`.
+
+## Windows shell behavior
+
+MicroCodex chooses the least expensive execution path that can run a command correctly:
+
+1. supported simple shell builtins run directly inside MicroCodex;
+2. richer POSIX-style scripts use `bash.exe` when available;
+3. `cmd.exe` is the minimal-Windows fallback.
+
+When bash is available, external scripts source the user's `.bashrc` without paying the startup and memory cost of a login shell, so exports and profile-managed `PATH` entries remain visible to tools.
 
 > [!WARNING]
-> MicroCodex is not a sandbox. Before starting the user's shell, it applies a
-> simple lexical denylist that blocks forced file removal (`rm -f`/`rm -rf`),
-> `git reset --hard`, forced `git clean`, `git checkout --`, disk-formatting
-> tools, and shutdown commands. This guard is not a shell parser and is not a
-> complete security boundary: commands that do not match the denylist and all
-> file operations run with the same permissions as the MicroCodex process.
+> MicroCodex is not a sandbox. Before starting the user's shell, it applies a lexical denylist that blocks forced file removal (`rm -f`/`rm -rf`), `git reset --hard`, forced `git clean`, `git checkout --`, disk-formatting tools, and shutdown commands. This guard is not a shell parser or a complete security boundary; commands that do not match the denylist and all file operations run with the same permissions as the MicroCodex process.
+
+## Configuration
 
 ### Global instructions
 
-Instructions for every project go in `$CODEX_HOME/AGENTS.md`, or
-`~/.codex/AGENTS.md` when `CODEX_HOME` is unset, the same file Codex reads.
-`AGENTS.override.md` in the same directory takes its place when it exists.
-The file is read at startup and sent with every request; at most 32 KiB of it
-is used.
+Instructions for every project go in `$CODEX_HOME/AGENTS.md`, or `~/.codex/AGENTS.md` when `CODEX_HOME` is unset. `AGENTS.override.md` in the same directory takes its place when it exists. At most 32 KiB is used.
 
-### Using Codex skills
+### Skills
 
-MicroCodex discovers the same filesystem skills installed for Codex under
-`$CODEX_HOME/skills`, or `~/.codex/skills` when `CODEX_HOME` is unset. Each
-skill must have a `SKILL.md` with YAML frontmatter containing a `name` and
-`description`. Skill metadata is added to the agent instructions at session
-startup; the complete skill is read only when its name or description matches
-the task.
+MicroCodex discovers filesystem skills under `$CODEX_HOME/skills`, or `~/.codex/skills` when `CODEX_HOME` is unset. Each skill needs a `SKILL.md` with YAML frontmatter containing `name` and `description`.
 
-### Building from source
-
-Building requires a C++23 compiler, `make`, libcurl development files, and OpenSSL development files on Linux.
+## Development
 
 ```shell
-git clone --recurse-submodules https://github.com/paoloanzn/microcodex.git
-cd microcodex
-make
+make          # build
+make test     # run the test suite
+make footprint # measure executable size and peak memory
 ```
 
-The executable is written to `build/microcodex`. Run the test suite with `make test`.
+Some upstream tests exercise POSIX-only PTY and FIFO behavior; those semantics do not map directly onto native Windows console and filesystem APIs.
 
-## Known bugs and issues
+## Documentation
 
-- [View all issues](https://github.com/paoloanzn/microcodex/issues)
-- MCP support is not implemented yet.
-- Text cannot currently be copied from the terminal while using MicroCodex.
-- The bash safety gate is a lexical denylist, not a complete safe-command policy or sandbox; indirect or unrecognized destructive commands may not be blocked.
+- [Test documentation](tests/TESTS.md)
+- [Architecture and command-line reference](docs/README.md)
+- [Upstream MicroCodex](https://github.com/paoloanzn/microcodex)
 
-## Docs
-
-- [**CLI usage**](#using-microcodex-with-your-chatgpt-plan)
-- [**Installing & building**](#installing-and-running-microcodex)
-- [**Tests**](tests/TESTS.md)
-- [**Full documentation**](docs/README.md): architecture, data structures, file formats and the command-line reference
+## License
 
 This repository is licensed under the [Apache-2.0 License](LICENSE).

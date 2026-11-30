@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <signal.h>  // NOLINT(modernize-deprecated-headers): POSIX declares sigwait here.
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#include <windows.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -25,6 +30,7 @@
 #include <system_error>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include "agent.h"
 #include "api.h"
@@ -255,6 +261,52 @@ int runLogout() {
     return 0;
 }
 
+#ifdef _WIN32
+
+std::atomic<microcodex::CodexApi*> headless_interrupt_agent{nullptr};
+std::atomic<bool> headless_interrupt_sent{false};
+
+BOOL WINAPI headlessConsoleHandler(const DWORD control_type) {
+    if (control_type != CTRL_C_EVENT && control_type != CTRL_BREAK_EVENT && control_type != CTRL_CLOSE_EVENT) {
+        return FALSE;
+    }
+    if (headless_interrupt_sent.exchange(true)) {
+        TerminateProcess(GetCurrentProcess(), 128 + static_cast<unsigned int>(control_type));
+        return TRUE;
+    }
+    if (microcodex::CodexApi* agent = headless_interrupt_agent.load()) agent->interrupt();
+    return TRUE;
+}
+
+// Console control events interrupt a headless turn. TerminateProcess remains
+// the last resort for a second Ctrl+C because Windows has no process signal
+// equivalent to POSIX SIGKILL.
+class HeadlessInterrupts {
+public:
+    explicit HeadlessInterrupts(microcodex::CodexApi& agent) {
+        microcodex::CodexApi* expected = nullptr;
+        if (!headless_interrupt_agent.compare_exchange_strong(expected, &agent)) return;
+        headless_interrupt_sent = false;
+        installed_ = SetConsoleCtrlHandler(headlessConsoleHandler, TRUE) != 0;
+        if (!installed_) headless_interrupt_agent = nullptr;
+    }
+
+    ~HeadlessInterrupts() {
+        if (installed_) SetConsoleCtrlHandler(headlessConsoleHandler, FALSE);
+        headless_interrupt_agent = nullptr;
+    }
+
+    HeadlessInterrupts(const HeadlessInterrupts&) = delete;
+    HeadlessInterrupts& operator=(const HeadlessInterrupts&) = delete;
+    HeadlessInterrupts(HeadlessInterrupts&&) = delete;
+    HeadlessInterrupts& operator=(HeadlessInterrupts&&) = delete;
+
+private:
+    bool installed_ = false;
+};
+
+#else
+
 // Turns SIGINT and SIGTERM during a headless turn into CodexApi::interrupt(),
 // so the turn stops its tools and their commands before MicroCodex exits,
 // instead of leaving them running. This is also how a parent agent stops a
@@ -306,6 +358,8 @@ private:
     std::atomic<bool> done_{false};
     std::thread watcher_;
 };
+
+#endif
 
 int runPrompt(microcodex::CodexApiConfig config, const std::string_view prompt) {
     bool received_text = false;
@@ -641,11 +695,51 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
 
 }  // namespace
 
-int main(const int argc, char* argv[]) {
+static int microcodexMain(const int argc, char* argv[]) {
+#ifdef _WIN32
+    // Match the byte-for-byte stdout/stderr contract of the POSIX builds.
+    // Windows text mode would otherwise expand every newline to CRLF.
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+#endif
     const std::span<char* const> arguments(argv, static_cast<std::size_t>(argc));
-    const std::string_view executable = arguments.empty() ? std::string_view("microcodex") : arguments.front();
+    std::string_view executable = arguments.empty() ? std::string_view("microcodex") : arguments.front();
+    const std::size_t name_start = executable.find_last_of("/\\");
+    if (name_start != std::string_view::npos) executable.remove_prefix(name_start + 1);
+    if (executable.ends_with(".exe")) executable.remove_suffix(4);
     if (const std::optional<int> status = runCommand(arguments, executable)) {
         return *status;
     }
     return runAgent(arguments, executable);
 }
+
+#ifdef _WIN32
+static std::string utf8Argument(const wchar_t* argument) {
+    const int wide_length = lstrlenW(argument);
+    const int length = WideCharToMultiByte(CP_UTF8, 0, argument, wide_length, nullptr, 0, nullptr, nullptr);
+    if (length <= 0) return {};
+    std::string utf8(static_cast<std::size_t>(length), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, argument, wide_length, utf8.data(), length, nullptr, nullptr);
+    return utf8;
+}
+
+int wmain(int argc, wchar_t* argv[]);
+
+// wmain receives the original Unicode command line. The CRT's ANSI main
+// arguments cannot represent Unicode prompts delegated to a sub-agent.
+int wmain(const int argc, wchar_t* argv[]) {
+    std::vector<std::string> storage;
+    storage.reserve(static_cast<std::size_t>(argc));
+    std::vector<char*> arguments;
+    arguments.reserve(static_cast<std::size_t>(argc));
+    for (int index = 0; index < argc; ++index) {
+        storage.push_back(utf8Argument(argv[index]));
+        arguments.push_back(storage.back().data());
+    }
+    return microcodexMain(argc, arguments.data());
+}
+#else
+int main(const int argc, char* argv[]) { return microcodexMain(argc, argv); }
+#endif
