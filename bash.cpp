@@ -815,8 +815,8 @@ std::optional<std::string> printfEscapeOutput(const std::string& format, const s
                         // Bash preserves non-representable Unicode escapes in
                         // single-byte locales, normalized to uppercase hex.
                         output += static_cast<char>(92);
-                        output += escape;
-                        const int width = escape == 'u' ? 4 : 8;
+                        output += value <= 0xffff ? 'u' : 'U';
+                        const int width = value <= 0xffff ? 4 : 8;
                         constexpr char uppercase_hex[] = "0123456789ABCDEF";
                         for (int shift = (width - 1) * 4; shift >= 0; shift -= 4) {
                             output += uppercase_hex[(value >> shift) & 0xf];
