@@ -99,7 +99,7 @@ MicroCodex chooses the least expensive execution path that can run a command cor
 2. richer POSIX-style scripts use `bash.exe` when available;
 3. `cmd.exe` is the minimal-Windows fallback.
 
-Scripts that reference shell variables use a login shell when bash is available so exports from the user's shell startup files remain visible.
+When bash is available, external scripts source the user's `.bashrc` without paying the startup and memory cost of a login shell, so exports and profile-managed `PATH` entries remain visible to tools.
 
 > [!WARNING]
 > MicroCodex is not a sandbox. Before starting the user's shell, it applies a lexical denylist that blocks forced file removal (`rm -f`/`rm -rf`), `git reset --hard`, forced `git clean`, `git checkout --`, disk-formatting tools, and shutdown commands. This guard is not a shell parser or a complete security boundary; commands that do not match the denylist and all file operations run with the same permissions as the MicroCodex process.

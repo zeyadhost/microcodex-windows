@@ -537,7 +537,7 @@ std::string readPipe(const HANDLE pipe) {
 microcodex::BashCommandResult runProcess(
     const std::vector<std::string>& arguments, const std::stop_token stop_token,
     const std::optional<std::chrono::steady_clock::time_point> deadline = std::nullopt,
-    char** program_environment = nullptr) {
+    char** program_environment = nullptr, const std::string* raw_command_line = nullptr) {
     if (stop_token.stop_requested()) throw std::runtime_error("Command interrupted");
     if (arguments.empty()) throw std::invalid_argument("command must not be empty");
 
@@ -580,13 +580,13 @@ microcodex::BashCommandResult runProcess(
     startup.StartupInfo.hStdError = stderr_write.get();
     startup.lpAttributeList = attribute_list;
 
-    std::string line = commandLine(arguments);
+    std::string line = raw_command_line != nullptr ? *raw_command_line : commandLine(arguments);
     std::vector<char> writable(line.begin(), line.end());
     writable.push_back('\0');
     std::string environment = environmentBlock(program_environment);
     PROCESS_INFORMATION process{};
     const BOOL created = CreateProcessA(nullptr, writable.data(), nullptr, nullptr, TRUE,
-                                        CREATE_NEW_PROCESS_GROUP | EXTENDED_STARTUPINFO_PRESENT,
+                                        CREATE_NEW_PROCESS_GROUP | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT,
                                         environment.empty() ? nullptr : environment.data(), nullptr, &startup.StartupInfo,
                                         &process);
     const DWORD create_error = GetLastError();
@@ -600,6 +600,11 @@ microcodex::BashCommandResult runProcess(
     WindowsHandle thread_handle(process.hThread);
     WindowsHandle job(CreateJobObjectA(nullptr, nullptr));
     if (job) AssignProcessToJobObject(job.get(), process_handle.get());
+    if (ResumeThread(thread_handle.get()) == static_cast<DWORD>(-1)) {
+        const DWORD resume_error = GetLastError();
+        TerminateProcess(process_handle.get(), 1);
+        throw std::runtime_error(windowsError("Could not resume command", resume_error));
+    }
 
     microcodex::BashCommandResult result{};
     // ReadFile is the reliable EOF signal on Windows: PeekNamedPipe may report
@@ -677,6 +682,7 @@ std::optional<std::vector<std::vector<std::string>>> parseBuiltinShell(const std
         }
         if (doubled) {
             if (c == '"') doubled = false;
+            else if (c == '$' || c == '`') return std::nullopt;
             else if (c == static_cast<char>(92) && index + 1 < script.size() &&
                      (script[index + 1] == '"' || script[index + 1] == static_cast<char>(92))) {
                 token += script[++index];
@@ -712,10 +718,11 @@ std::optional<std::vector<std::vector<std::string>>> parseBuiltinShell(const std
     return commands;
 }
 
-std::string printfEscapeOutput(const std::string& format, const std::vector<std::string>& arguments) {
+std::optional<std::string> printfEscapeOutput(const std::string& format, const std::vector<std::string>& arguments) {
     std::string output;
     std::size_t argument = 0;
-    do {
+    while (true) {
+        bool consumed = false;
         for (std::size_t index = 0; index < format.size(); ++index) {
             if (format[index] == static_cast<char>(92) && index + 1 < format.size()) {
                 switch (format[++index]) {
@@ -737,6 +744,7 @@ std::string printfEscapeOutput(const std::string& format, const std::vector<std:
                 continue;
             }
             const std::string value = argument < arguments.size() ? arguments[argument++] : std::string{};
+            consumed = true;
             if (conversion == 's') {
                 output += value;
             } else if (conversion == 'd' || conversion == 'i' || conversion == 'u') {
@@ -746,11 +754,11 @@ std::string printfEscapeOutput(const std::string& format, const std::vector<std:
                     output += '0';
                 }
             } else {
-                output += '%';
-                output += conversion;
+                return std::nullopt;
             }
         }
-    } while (argument < arguments.size());
+        if (argument >= arguments.size() || !consumed) break;
+    }
     return output;
 }
 
@@ -780,7 +788,9 @@ std::optional<microcodex::BashCommandResult> runBuiltinShell(const std::string& 
             }
             if (newline) current.standard_output += '\n';
         } else if (name == "printf" && command.size() >= 2) {
-            current.standard_output = printfEscapeOutput(command[1], std::vector<std::string>(command.begin() + 2, command.end()));
+            auto output = printfEscapeOutput(command[1], std::vector<std::string>(command.begin() + 2, command.end()));
+            if (!output) return std::nullopt;
+            current.standard_output = *output;
         } else if (name == "sleep" && command.size() == 2) {
             double seconds = 0;
             try {
@@ -808,20 +818,57 @@ std::optional<microcodex::BashCommandResult> runBuiltinShell(const std::string& 
     return combined;
 }
 
+
+// Search only absolute PATH entries. Windows otherwise includes the process
+// working directory, which would let a repository-supplied bash.exe run.
+std::string findBashOnPath() {
+    const char* path = std::getenv("PATH");
+    if (path == nullptr) return {};
+    std::string search_path;
+    std::string_view remaining(path);
+    while (true) {
+        const std::size_t separator = remaining.find(';');
+        std::string entry(remaining.substr(0, separator));
+        remaining = separator == std::string_view::npos ? std::string_view{} : remaining.substr(separator + 1);
+        if (entry.size() >= 2 && entry.front() == '"' && entry.back() == '"') {
+            entry = entry.substr(1, entry.size() - 2);
+        }
+        const std::filesystem::path entry_path(entry);
+        if (!entry.empty() && entry != "." && entry_path.is_absolute()) {
+            if (!search_path.empty()) search_path += ';';
+            search_path += entry;
+        }
+        if (separator == std::string_view::npos) break;
+    }
+    if (search_path.empty()) return {};
+    std::array<char, MAX_PATH> found{};
+    if (SearchPathA(search_path.c_str(), "bash.exe", nullptr, static_cast<DWORD>(found.size()), found.data(), nullptr) == 0) {
+        return {};
+    }
+    return found.data();
+}
+
+constexpr std::string_view bash_rc_prefix =
+    R"(if [ -z "$BASH_ENV" ] && [ -r "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; fi; )";
+
 class UserShellContext {
 public:
     explicit UserShellContext(const std::stop_token) {
         // Use bash when available because tool commands are POSIX shell
         // scripts; fall back to cmd.exe on minimal Windows installations.
-        constexpr std::string_view git_bash = "C:\\Program Files\\Git\\bin\\bash.exe";
-        if (GetFileAttributesA(git_bash.data()) != INVALID_FILE_ATTRIBUTES) {
-            shell_ = git_bash;
-            bash_syntax_ = true;
-            return;
+        constexpr std::string_view fixed_shells[] = {
+            "C:\\Program Files\\Git\\bin\\bash.exe",
+            "C:\\tools\\msys64\\usr\\bin\\bash.exe",
+        };
+        for (const std::string_view fixed_shell : fixed_shells) {
+            if (GetFileAttributesA(fixed_shell.data()) != INVALID_FILE_ATTRIBUTES) {
+                shell_ = fixed_shell;
+                bash_syntax_ = true;
+                return;
+            }
         }
-        std::array<char, MAX_PATH> found{};
-        if (SearchPathA(nullptr, "bash.exe", nullptr, static_cast<DWORD>(found.size()), found.data(), nullptr) != 0) {
-            shell_ = "bash.exe";
+        if (std::string found = findBashOnPath(); !found.empty()) {
+            shell_ = std::move(found);
             bash_syntax_ = true;
             return;
         }
@@ -830,10 +877,18 @@ public:
     }
 
     [[nodiscard]] std::vector<std::string> command(const std::string_view script) const {
-        // Login shells cost memory and startup time, so use one only when the
-        // script can observe environment exported by the user's shell rc.
-        if (bash_syntax_) return {shell_, script.find('$') == std::string_view::npos ? "-c" : "-lc", std::string(script)};
+        // Source bash's interactive startup file without paying for a login
+        // shell. This keeps PATH and exported variables available to tools.
+        if (bash_syntax_) return {shell_, "-c", std::string(bash_rc_prefix) + std::string(script)};
         return {shell_, "/d", "/s", "/c", std::string(script)};
+    }
+
+    [[nodiscard]] bool usesCmd() const { return !bash_syntax_; }
+
+    // cmd.exe parses the remainder of its own raw command line rather than
+    // C-runtime argv; escaping inner quotes would leave literal backslashes.
+    [[nodiscard]] std::string rawCommandLine(const std::string_view script) const {
+        return quoteArgument(shell_) + " /d /s /c \"" + std::string(script) + "\"";
     }
 
 private:
@@ -872,7 +927,12 @@ std::expected<BashCommandResult, std::string> bash(const std::string& cmd, const
             return *builtin_result;
         }
 #endif
-        BashCommandResult result = runProcess(userShellContext(stop_token).command(cmd), stop_token);
+        const UserShellContext& shell_context = userShellContext(stop_token);
+        std::vector<std::string> invocation = shell_context.command(cmd);
+        const std::optional<std::string> raw_command =
+            shell_context.usesCmd() ? std::optional<std::string>(shell_context.rawCommandLine(cmd)) : std::nullopt;
+        BashCommandResult result = runProcess(invocation, stop_token, std::nullopt, nullptr,
+                                              raw_command ? &*raw_command : nullptr);
         if (stop_token.stop_requested()) {
             return std::unexpected("Command interrupted");
         }
