@@ -4,6 +4,7 @@
 #include "oauth.h"
 
 #include "api.h"
+#include "http.h"
 #include "json.h"
 #include "win32/platform-io.h"
 
@@ -745,6 +746,10 @@ std::expected<HttpResponse, std::string> postBody(const TokenPost& request) {
     const auto set_option = [&curl](const CURLoption option, const auto value) {
         return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
     };
+    const std::string ca_bundle = microcodex::bundledCaBundlePath();
+    if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
+        return std::unexpected("Could not configure OAuth certificate authorities");
+    }
     if (!set_option(CURLOPT_URL, url.c_str()) || !set_option(CURLOPT_HTTPHEADER, headers.get()) ||
         !set_option(CURLOPT_POST, 1L) || !set_option(CURLOPT_POSTFIELDS, body.data()) ||
         !set_option(CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(body.size())) ||

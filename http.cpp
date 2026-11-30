@@ -5,16 +5,38 @@
 
 #include <curl/curl.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <exception>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <utility>
 
 namespace microcodex {
+
+std::string bundledCaBundlePath() {
+#ifdef _WIN32
+    static const std::string path = [] {
+        std::string executable(MAX_PATH, '\0');
+        const DWORD length = GetModuleFileNameA(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
+        if (length == 0 || length >= executable.size()) return std::string{};
+        executable.resize(length);
+        const std::filesystem::path bundle = std::filesystem::path(executable).parent_path() / "ca-bundle.crt";
+        std::error_code error;
+        return std::filesystem::is_regular_file(bundle, error) ? bundle.string() : std::string{};
+    }();
+    return path;
+#else
+    return {};
+#endif
+}
 
 namespace {
 
@@ -141,6 +163,10 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
         return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
     };
 
+    const std::string ca_bundle = bundledCaBundlePath();
+    if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
+        return std::unexpected("Could not configure HTTP certificate authorities");
+    }
     if (!set_option(CURLOPT_URL, url.c_str()) || !set_option(CURLOPT_HTTPHEADER, headers.get()) ||
         !set_option(CURLOPT_WRITEFUNCTION, &receiveBody) || !set_option(CURLOPT_WRITEDATA, &state) ||
         !set_option(CURLOPT_HEADERFUNCTION, &receiveHeader) || !set_option(CURLOPT_HEADERDATA, &state) ||

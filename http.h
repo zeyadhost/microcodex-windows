@@ -36,6 +36,9 @@ struct HttpResponse {
 
 using HttpDataHandler = std::expected<void, std::string> (*)(std::string_view data, void* user_data);
 
+// Path of a CA bundle shipped beside the executable on Windows, or empty.
+std::string bundledCaBundlePath();
+
 // Performs one synchronous request. Callers may consume body and header
 // chunks as they arrive; a bounded body copy is retained for errors and
 // non-streaming responses.
