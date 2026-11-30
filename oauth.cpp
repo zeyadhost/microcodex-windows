@@ -13,6 +13,7 @@
 #include <windows.h>
 
 #include <bcrypt.h>
+#include <sddl.h>
 #elif defined(__linux__)
 #include <openssl/sha.h>
 #else
@@ -970,6 +971,52 @@ std::string utcTimestamp() {
     return text.data();
 }
 
+
+#ifdef _WIN32
+// Creates a file whose DACL grants full control only to the current user.
+// _wopen's mode bits do not build a restrictive Windows ACL for credentials.
+int openOwnerOnlyFile(const std::filesystem::path& path) {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+        errno = EACCES;
+        return -1;
+    }
+    DWORD token_size = 0;
+    GetTokenInformation(token, TokenUser, nullptr, 0, &token_size);
+    std::vector<unsigned char> token_storage(token_size);
+    auto* token_user = reinterpret_cast<TOKEN_USER*>(token_storage.data());
+    wchar_t* sid_text = nullptr;
+    const bool have_user = token_size != 0 &&
+                           GetTokenInformation(token, TokenUser, token_user, token_size, &token_size) != 0 &&
+                           ConvertSidToStringSidW(token_user->User.Sid, &sid_text) != 0;
+    CloseHandle(token);
+    if (!have_user) {
+        errno = EACCES;
+        return -1;
+    }
+
+    const std::wstring sddl = L"D:P(A;;FA;;;" + std::wstring(sid_text) + L")";
+    LocalFree(sid_text);
+    PSECURITY_DESCRIPTOR security_descriptor = nullptr;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(), SDDL_REVISION_1, &security_descriptor, nullptr)) {
+        errno = EACCES;
+        return -1;
+    }
+    SECURITY_ATTRIBUTES security{
+        .nLength = sizeof(security), .lpSecurityDescriptor = security_descriptor, .bInheritHandle = FALSE};
+    HANDLE raw = CreateFileW(path.c_str(), GENERIC_WRITE, 0, &security, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const DWORD create_error = GetLastError();
+    LocalFree(security_descriptor);
+    if (raw == INVALID_HANDLE_VALUE) {
+        errno = create_error == ERROR_FILE_EXISTS ? EEXIST : EACCES;
+        return -1;
+    }
+    const int descriptor = _open_osfhandle(reinterpret_cast<intptr_t>(raw), _O_WRONLY | _O_BINARY);
+    if (descriptor == -1) CloseHandle(raw);
+    return descriptor;
+}
+#endif
+
 // Write beside the final file, fsync it, then rename it into place. Because
 // rename is atomic on one filesystem, a crash can leave either the old or
 // new auth.json but never a half-written credential file. O_EXCL plus 0600
@@ -998,8 +1045,12 @@ std::expected<void, std::string> writeFileAtomically(const std::filesystem::path
     FileDescriptor file;
     for (int attempt = 0; attempt < 10; ++attempt) {
         temporary = path.string() + ".tmp." + randomBase64Url(9);
+#ifdef _WIN32
+        file.reset(openOwnerOnlyFile(temporary));
+#else
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic for its mode argument.
         file.reset(microcodex::platform::openFile(temporary, O_WRONLY | O_CREAT | O_EXCL, 0600));
+#endif
         if (file) {
             break;
         }
