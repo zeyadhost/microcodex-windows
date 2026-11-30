@@ -746,6 +746,11 @@ std::expected<HttpResponse, std::string> postBody(const TokenPost& request) {
     const auto set_option = [&curl](const CURLoption option, const auto value) {
         return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
     };
+#ifdef _WIN32
+    if (!set_option(CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA)) {
+        return std::unexpected("Could not configure OAuth certificate authorities");
+    }
+#endif
     const std::string ca_bundle = microcodex::bundledCaBundlePath();
     if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
         return std::unexpected("Could not configure OAuth certificate authorities");

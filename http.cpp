@@ -24,13 +24,22 @@ namespace microcodex {
 std::string bundledCaBundlePath() {
 #ifdef _WIN32
     static const std::string path = [] {
-        std::string executable(MAX_PATH, '\0');
-        const DWORD length = GetModuleFileNameA(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
+        std::wstring executable(MAX_PATH, L'\0');
+        const DWORD length = GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
         if (length == 0 || length >= executable.size()) return std::string{};
         executable.resize(length);
-        const std::filesystem::path bundle = std::filesystem::path(executable).parent_path() / "ca-bundle.crt";
+        const std::filesystem::path bundle = std::filesystem::path(executable).parent_path() / L"ca-bundle.crt";
         std::error_code error;
-        return std::filesystem::is_regular_file(bundle, error) ? bundle.string() : std::string{};
+        if (!std::filesystem::is_regular_file(bundle, error)) return std::string{};
+
+        const std::wstring wide = bundle.wstring();
+        const int utf8_length =
+            WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+        if (utf8_length <= 0) return std::string{};
+        std::string utf8(static_cast<std::size_t>(utf8_length), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), utf8.data(), utf8_length,
+                            nullptr, nullptr);
+        return utf8;
     }();
     return path;
 #else
@@ -163,6 +172,11 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
         return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
     };
 
+#ifdef _WIN32
+    if (!set_option(CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA)) {
+        return std::unexpected("Could not configure HTTP certificate authorities");
+    }
+#endif
     const std::string ca_bundle = bundledCaBundlePath();
     if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
         return std::unexpected("Could not configure HTTP certificate authorities");
