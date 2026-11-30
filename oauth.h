@@ -110,6 +110,10 @@ std::expected<void, std::string> saveOAuthCredentials(const OAuthCredentials& cr
 
 // Uses the stored refresh token to obtain a new access token. OpenAI may
 // rotate either of the other tokens; absent values retain their old value.
+// Refreshes only when the access token is a JWT close to expiry. Malformed or
+// opaque tokens are left unchanged so offline/test credentials keep working.
+std::expected<OAuthCredentials, std::string> refreshOAuthCredentialsIfNeeded(const OAuthCredentials& credentials);
+
 std::expected<OAuthCredentials, std::string> refreshOAuthCredentials(const OAuthCredentials& credentials,
                                                                      OAuthOptions options = {});
 

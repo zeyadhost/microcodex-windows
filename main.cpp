@@ -690,8 +690,10 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
     if (!resume_path) return fail(resume_path.error());
     auto credentials = microcodex::loadOAuthCredentials();
     if (!credentials) return fail("Could not load saved credentials: " + credentials.error());
-    const std::optional<microcodex::OAuthCredentials>& saved_credentials = *credentials;
-    if (!saved_credentials) return fail("Not logged in. Run '" + std::string(executable) + " login' first.");
+    const std::optional<microcodex::OAuthCredentials>& loaded_credentials = *credentials;
+    if (!loaded_credentials) return fail("Not logged in. Run '" + std::string(executable) + " login' first.");
+    auto saved_credentials = microcodex::refreshOAuthCredentialsIfNeeded(*loaded_credentials);
+    if (!saved_credentials) return fail("Could not refresh saved credentials: " + saved_credentials.error());
 
     auto config = configureAgent(*request, std::move(*resume_path), *saved_credentials);
     if (!config) return fail(config.error());

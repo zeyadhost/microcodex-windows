@@ -9,6 +9,7 @@
 #include "win32/platform-io.h"
 
 #ifdef __APPLE__
+#include <cctype>
 #include <CommonCrypto/CommonDigest.h>
 #elif defined(_WIN32)
 #include <windows.h>
@@ -1600,6 +1601,41 @@ std::expected<OAuthCredentials, std::string> refreshOAuthCredentials(const OAuth
         new_refresh_token && !new_refresh_token->empty()) {
         refreshed.refresh_token = std::move(*new_refresh_token);
     }
+    return refreshed;
+}
+
+
+static std::optional<std::uint64_t> jwtExpiration(const std::string_view token) {
+    const std::size_t first_dot = token.find('.');
+    const std::size_t second_dot =
+        first_dot == std::string_view::npos ? std::string_view::npos : token.find('.', first_dot + 1);
+    if (first_dot == std::string_view::npos || second_dot == std::string_view::npos) return std::nullopt;
+    auto payload = base64UrlDecode(token.substr(first_dot + 1, second_dot - first_dot - 1));
+    if (!payload) return std::nullopt;
+    const std::size_t key = payload->find(R"("exp")");
+    if (key == std::string::npos) return std::nullopt;
+    const std::size_t colon = payload->find(':', key + 5);
+    if (colon == std::string::npos) return std::nullopt;
+    std::size_t cursor = colon + 1;
+    while (cursor < payload->size() && std::isspace(static_cast<unsigned char>((*payload)[cursor]))) ++cursor;
+    std::uint64_t expiration = 0;
+    const std::size_t start = cursor;
+    while (cursor < payload->size() && std::isdigit(static_cast<unsigned char>((*payload)[cursor]))) {
+        expiration = expiration * 10 + static_cast<unsigned int>((*payload)[cursor++] - '0');
+    }
+    return cursor == start ? std::nullopt : std::optional<std::uint64_t>(expiration);
+}
+
+std::expected<microcodex::OAuthCredentials, std::string> refreshOAuthCredentialsIfNeeded(
+    const microcodex::OAuthCredentials& credentials) {
+    const std::optional<std::uint64_t> expiration = jwtExpiration(credentials.access_token);
+    if (!expiration) return credentials;
+    const auto now = static_cast<std::uint64_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()));
+    if (*expiration > now + 60) return credentials;
+    auto refreshed = microcodex::refreshOAuthCredentials(credentials);
+    if (!refreshed) return std::unexpected(refreshed.error());
+    auto saved = microcodex::saveOAuthCredentials(*refreshed);
+    if (!saved) return std::unexpected(saved.error());
     return refreshed;
 }
 
