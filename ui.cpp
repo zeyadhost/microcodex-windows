@@ -129,6 +129,7 @@ struct UiState {
     bool pasting = false;
     bool dirty = true;
     bool quitting = false;
+    bool question_restore_pending = false;
 };
 
 class PendingEvents {
@@ -1415,6 +1416,15 @@ void clearComposer(UiState& state) {
     state.input_cursor = 0;
 }
 
+void restoreQuestionDraft(UiState& state) {
+    state.input = state.question_draft;
+    state.pending_pastes = state.question_draft_pastes;
+    state.input_cursor = state.question_draft_cursor;
+    state.question_draft.clear();
+    state.question_draft_pastes.clear();
+    state.question_draft_cursor = 0;
+}
+
 void startTurnMessage(UiState& state, microcodex::CodexApi& api, TurnFuture& turn, std::string message) {
     state.scroll = 0;
     addEntry(state, {
@@ -1488,11 +1498,11 @@ void collectFinishedTurn(UiState& state, microcodex::CodexApi& api, PendingEvent
 
     if (state.question_request && !microcodex::userQuestionBroker().pending()) {
         state.question_request.reset();
-        state.input = state.question_draft;
-        state.pending_pastes = state.question_draft_pastes;
-        state.input_cursor = state.question_draft_cursor;
-        state.question_draft.clear();
-        state.question_draft_pastes.clear();
+        if (state.pasting) {
+            state.question_restore_pending = true;
+        } else {
+            restoreQuestionDraft(state);
+        }
     }
     if (!state.quitting && !state.queued_messages.empty()) {
         std::string message = std::move(state.queued_messages.front());
@@ -1872,11 +1882,7 @@ void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
             microcodex::userQuestionBroker().answer(request.id, answer);
             state.question_request.reset();
             clearComposer(state);
-            state.input = state.question_draft;
-            state.pending_pastes = state.question_draft_pastes;
-            state.input_cursor = state.question_draft_cursor;
-            state.question_draft.clear();
-            state.question_draft_pastes.clear();
+            restoreQuestionDraft(state);
             state.status = "Answer sent";
             state.dirty = true;
             return;
@@ -1886,11 +1892,7 @@ void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
             if (index < request.options.size()) {
                 microcodex::userQuestionBroker().answer(request.id, request.options[index]);
                 state.question_request.reset();
-                state.input = state.question_draft;
-                state.pending_pastes = state.question_draft_pastes;
-                state.input_cursor = state.question_draft_cursor;
-                state.question_draft.clear();
-                state.question_draft_pastes.clear();
+                restoreQuestionDraft(state);
                 state.status = "Answer sent";
                 state.dirty = true;
                 return;
@@ -1930,6 +1932,14 @@ void handleEvent(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
         if (state.pasting) {
             insertPaste(state);
             state.pasting = false;
+        }
+        if (state.question_restore_pending) {
+            // A paste that belonged to the interrupted answer ends here;
+            // discard it before restoring the draft it temporarily replaced.
+            clearComposer(state);
+            restoreQuestionDraft(state);
+            state.question_restore_pending = false;
+            state.dirty = true;
         }
     } else if (state.pasting && event.type == TB_EVENT_KEY) {
         appendPastedKey(state, event);
@@ -1984,7 +1994,7 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
     while (!state.quitting) {
         applyPendingEvents(state, pending);
         collectFinishedTurn(state, api, pending, turn);
-        if (!state.question_request) {
+        if (!state.question_request && !state.pasting) {
             if (auto question = microcodex::userQuestionBroker().pending()) {
                 state.question_request = *question;
                 state.question_draft = state.input;
@@ -2028,6 +2038,7 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
         }
     }
 
+    state.quitting = true;
     stopActiveTurn(state, pending, api, turn);
     api.shutdown();
     if (!terminal_error.empty()) {
