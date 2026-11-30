@@ -446,7 +446,10 @@ int tb_peek_event(tb_event* event, const int timeout_ms) {
         // cannot submit at its first newline. A short continuation window
         // covers a final Enter split into the next console-input batch.
         const ULONGLONG now = GetTickCount64();
-        const bool continues_paste = (enter_count != 0 || printable_count != 0) && now <= paste_burst_until;
+        // Do not capture an Enter-only batch here: it may be the user
+        // submitting immediately after paste. Printable continuation batches
+        // are unambiguous chunks of a larger paste.
+        const bool continues_paste = printable_count != 0 && enter_count == 0 && now <= paste_burst_until;
         const bool paste_batch = key_count != 0 &&
                                  ((enter_count != 0 && key_count > 1) || printable_count >= 6 || continues_paste);
         if (paste_batch) {
