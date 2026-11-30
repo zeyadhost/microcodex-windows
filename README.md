@@ -22,8 +22,8 @@ Measured with `make footprint` on Windows using the UCRT64 build:
 
 | Measure | Budget | Result | Status |
 |---|---:|---:|---|
-| Stripped executable | 1024.0 KiB | **619.5 KiB** | PASS |
-| Peak RSS: default model | 16.00 MiB | **2.51 MiB** | PASS |
+| Stripped executable | 1024.0 KiB | **625.0 KiB** | PASS |
+| Peak RSS: default model | 16.00 MiB | **2.48 MiB** | PASS |
 | Peak RSS: parallel shell tools | 16.00 MiB | **2.58 MiB** | PASS |
 
 Peak RSS is the largest result across three runs against the repository's mock server.
