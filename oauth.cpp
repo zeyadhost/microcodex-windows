@@ -1637,7 +1637,9 @@ std::expected<microcodex::OAuthCredentials, std::string> refreshOAuthCredentials
     auto credentials_path = microcodex::defaultOAuthCredentialsPath();
     if (!credentials_path) return std::unexpected(credentials_path.error());
     std::error_code exists_error;
-    if (!std::filesystem::exists(*credentials_path, exists_error) || exists_error) return credentials;
+    if (!std::filesystem::exists(*credentials_path, exists_error) || exists_error) {
+        return std::unexpected("OAuth credentials were removed during refresh; log in again");
+    }
     auto saved = microcodex::saveOAuthCredentials(*refreshed);
     if (!saved) return std::unexpected(saved.error());
     return refreshed;
