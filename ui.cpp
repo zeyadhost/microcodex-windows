@@ -1486,7 +1486,8 @@ void collectFinishedTurn(UiState& state, microcodex::CodexApi& api, PendingEvent
 
     if (state.question_request && !microcodex::userQuestionBroker().pending()) {
         state.question_request.reset();
-        setComposerText(state, state.question_draft);
+        state.input = state.question_draft;
+        state.input_cursor = state.input.size();
         state.question_draft.clear();
     }
     if (!state.quitting && !state.queued_messages.empty()) {
