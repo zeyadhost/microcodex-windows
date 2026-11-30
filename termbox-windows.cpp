@@ -372,7 +372,7 @@ int tb_set_input_mode(const int mode) {
 int tb_set_output_mode(const int mode) {
     if (mode == TB_OUTPUT_CURRENT) return output_mode;
     output_mode = mode;
-    return output_mode;
+    return TB_OK;
 }
 
 int tb_peek_event(tb_event* event, const int timeout_ms) {
