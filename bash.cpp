@@ -604,11 +604,6 @@ microcodex::BashCommandResult runProcess(
         throw std::runtime_error(message);
     };
     if (!job) failSuspendedProcess(windowsError("Could not create command job", GetLastError()));
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION job_limits{};
-    job_limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    if (!SetInformationJobObject(job.get(), JobObjectExtendedLimitInformation, &job_limits, sizeof(job_limits))) {
-        failSuspendedProcess(windowsError("Could not configure command job", GetLastError()));
-    }
     if (!AssignProcessToJobObject(job.get(), process_handle.get())) {
         failSuspendedProcess(windowsError("Could not assign command job", GetLastError()));
     }
