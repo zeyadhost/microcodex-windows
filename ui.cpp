@@ -2008,6 +2008,7 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
                 text += "\nType an answer and press Enter" + std::string(question->options.empty() ? "" : ", or press an option number");
                 addMessage(state, EntryKind::Notice, text);
                 state.status = "Answer the question";
+                state.dirty = true;
             }
         }
 
