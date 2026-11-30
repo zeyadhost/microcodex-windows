@@ -265,7 +265,11 @@ int runLogout() {
 
 std::atomic<microcodex::CodexApi*> headless_interrupt_agent{nullptr};
 std::atomic<bool> headless_interrupt_sent{false};
-std::atomic<HANDLE> headless_turn_done{nullptr};
+// Keep this event for the process lifetime: the console control handler runs
+// on a system-owned thread and may already be waiting when a turn finishes.
+// Closing a handle out from under that wait is undefined behavior.
+const HANDLE headless_turn_done_event = CreateEventW(nullptr, TRUE, TRUE, nullptr);
+std::atomic<HANDLE> headless_turn_done{headless_turn_done_event};
 
 BOOL WINAPI headlessConsoleHandler(const DWORD control_type) {
     if (control_type != CTRL_C_EVENT && control_type != CTRL_BREAK_EVENT && control_type != CTRL_CLOSE_EVENT) {
@@ -294,21 +298,18 @@ public:
         microcodex::CodexApi* expected = nullptr;
         if (!headless_interrupt_agent.compare_exchange_strong(expected, &agent)) return;
         headless_interrupt_sent = false;
-        turn_done_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        headless_turn_done = turn_done_;
+        ResetEvent(headless_turn_done_event);
         installed_ = SetConsoleCtrlHandler(headlessConsoleHandler, TRUE) != 0;
         if (!installed_) {
             headless_interrupt_agent = nullptr;
-            headless_turn_done = nullptr;
+            SetEvent(headless_turn_done_event);
         }
     }
 
     ~HeadlessInterrupts() {
-        if (turn_done_ != nullptr) SetEvent(turn_done_);
+        SetEvent(headless_turn_done_event);
         if (installed_) SetConsoleCtrlHandler(headlessConsoleHandler, FALSE);
         headless_interrupt_agent = nullptr;
-        headless_turn_done = nullptr;
-        if (turn_done_ != nullptr) CloseHandle(turn_done_);
     }
 
     HeadlessInterrupts(const HeadlessInterrupts&) = delete;
@@ -318,7 +319,6 @@ public:
 
 private:
     bool installed_ = false;
-    HANDLE turn_done_ = nullptr;
 };
 
 #else
