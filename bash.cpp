@@ -750,12 +750,64 @@ std::optional<std::string> printfEscapeOutput(const std::string& format, const s
         bool consumed = false;
         for (std::size_t index = 0; index < format.size(); ++index) {
             if (format[index] == static_cast<char>(92) && index + 1 < format.size()) {
-                switch (format[++index]) {
-                    case 'n': output += '\n'; break;
-                    case 't': output += '\t'; break;
-                    case 'r': output += '\r'; break;
-                    case static_cast<char>(92): output += static_cast<char>(92); break;
-                    default: return std::nullopt;
+                const char escape = format[++index];
+                auto appendUtf8 = [&output](const unsigned int codepoint) {
+                    if (codepoint < 0x80) output += static_cast<char>(codepoint);
+                    else if (codepoint < 0x800) {
+                        output += static_cast<char>(0xc0 | (codepoint >> 6));
+                        output += static_cast<char>(0x80 | (codepoint & 0x3f));
+                    } else if (codepoint < 0x10000) {
+                        output += static_cast<char>(0xe0 | (codepoint >> 12));
+                        output += static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
+                        output += static_cast<char>(0x80 | (codepoint & 0x3f));
+                    } else {
+                        output += static_cast<char>(0xf0 | (codepoint >> 18));
+                        output += static_cast<char>(0x80 | ((codepoint >> 12) & 0x3f));
+                        output += static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
+                        output += static_cast<char>(0x80 | (codepoint & 0x3f));
+                    }
+                };
+                auto hexValue = [](const char digit) -> int {
+                    if (digit >= '0' && digit <= '9') return digit - '0';
+                    if (digit >= 'a' && digit <= 'f') return digit - 'a' + 10;
+                    if (digit >= 'A' && digit <= 'F') return digit - 'A' + 10;
+                    return -1;
+                };
+                if (escape == 'n') output += '\n';
+                else if (escape == 't') output += '\t';
+                else if (escape == 'r') output += '\r';
+                else if (escape == 'a') output += '\a';
+                else if (escape == 'b') output += '\b';
+                else if (escape == 'e') output += static_cast<char>(27);
+                else if (escape == 'f') output += '\f';
+                else if (escape == 'v') output += '\v';
+                else if (escape == static_cast<char>(92)) output += static_cast<char>(92);
+                else if (escape >= '0' && escape <= '7') {
+                    unsigned int value = static_cast<unsigned int>(escape - '0');
+                    int digits = 1;
+                    while (digits < 3 && index + 1 < format.size() && format[index + 1] >= '0' && format[index + 1] <= '7') {
+                        value = value * 8 + static_cast<unsigned int>(format[++index] - '0');
+                        ++digits;
+                    }
+                    output += static_cast<char>(value & 0xff);
+                } else if (escape == 'x' || escape == 'u' || escape == 'U') {
+                    const int maximum_digits = escape == 'x' ? 2 : escape == 'u' ? 4 : 8;
+                    unsigned int value = 0;
+                    int digits = 0;
+                    while (digits < maximum_digits && index + 1 < format.size() && hexValue(format[index + 1]) >= 0) {
+                        value = value * 16 + static_cast<unsigned int>(hexValue(format[++index]));
+                        ++digits;
+                    }
+                    if (digits == 0) {
+                        output += static_cast<char>(92);
+                        output += escape;
+                    } else if (escape == 'x') output += static_cast<char>(value & 0xff);
+                    else appendUtf8(value);
+                } else {
+                    // Bash leaves unknown escapes intact (for example, a
+                    // Windows path like C:\logs keeps its backslash before l).
+                    output += static_cast<char>(92);
+                    output += escape;
                 }
                 continue;
             }
