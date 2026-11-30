@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "agent.h"
+#include "question.h"
 #include "api.h"
 #include "conversation.h"
 #include "edit.h"
@@ -112,6 +113,7 @@ struct UiState {
     std::string active_effort;
     // The open slash-command picker. While it is set it takes the keys.
     std::optional<microcodex::OpenPicker> picker;
+    std::optional<microcodex::UserQuestionRequest> question_request;
     // Selected row of the command menu. The menu's entries are not stored:
     // they are recomputed from `input`, so they always match the composer.
     std::size_t command_selection = 0;
@@ -1851,6 +1853,29 @@ bool handleScrollKey(UiState& state, const tb_event& event) {
 
 void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
                const microcodex::SlashCommandRegistry& commands, const tb_event& event) {
+    if (state.question_request && event.type == TB_EVENT_KEY) {
+        const auto& request = *state.question_request;
+        if (event.key == TB_KEY_ENTER) {
+            std::string answer = composerMessage(state);
+            if (answer.empty() && !request.options.empty()) answer = request.options.front();
+            microcodex::userQuestionBroker().answer(request.id, answer);
+            state.question_request.reset();
+            clearComposer(state);
+            state.status = "Answer sent";
+            state.dirty = true;
+            return;
+        }
+        if (event.ch >= '1' && event.ch <= '9') {
+            const std::size_t index = static_cast<std::size_t>(event.ch - '1');
+            if (index < request.options.size()) {
+                microcodex::userQuestionBroker().answer(request.id, request.options[index]);
+                state.question_request.reset();
+                state.status = "Answer sent";
+                state.dirty = true;
+                return;
+            }
+        }
+    }
     const std::size_t input_size = state.input.size();
     const bool handled = handlePickerKey(state, api, turn, commands, event) ||
                          handleCommandMenuKey(state, api, turn, commands, event) || handleQuitOrJumpKey(state, event) ||
@@ -1932,11 +1957,24 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
     const TerminalGuard terminal;
     auto configured = configureTerminal();
     if (!configured) return configured;
+    microcodex::userQuestionBroker().setInteractive(true);
 
     std::string terminal_error;
     while (!state.quitting) {
         applyPendingEvents(state, pending);
         collectFinishedTurn(state, api, pending, turn);
+        if (!state.question_request) {
+            if (auto question = microcodex::userQuestionBroker().pending()) {
+                state.question_request = *question;
+                std::string text = "Question: " + question->question;
+                for (std::size_t index = 0; index < question->options.size(); ++index) {
+                    text += "\n" + std::to_string(index + 1) + ". " + question->options[index];
+                }
+                text += "\nType an answer and press Enter" + std::string(question->options.empty() ? "" : ", or press an option number");
+                addMessage(state, EntryKind::Notice, text);
+                state.status = "Answer the question";
+            }
+        }
 
         if (state.dirty) {
             const int rendered = render(state, commands, turn.valid());

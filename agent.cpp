@@ -1,3 +1,4 @@
+#include "question.h"
 // SPDX-FileCopyrightText: 2026 Paolo Anzani
 // SPDX-License-Identifier: Apache-2.0
 
@@ -297,6 +298,7 @@ std::vector<std::shared_ptr<const ToolBase>> makeCodingTools() {
         "glob", "Expand a filesystem glob pattern and return matching paths separated by newlines.", glob,
         R"({"type":"object","properties":{"pattern":{"type":"string"}},"required":["pattern"],"additionalProperties":false})",
         executeGlob));
+    tools.emplace_back(makeQuestionTool());
     tools.emplace_back(std::make_shared<BashTool>(
         "bash",
         "Run a shell command in the user's login-shell environment and return JSON containing stdout, stderr, and "
