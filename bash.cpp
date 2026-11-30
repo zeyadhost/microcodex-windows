@@ -848,8 +848,26 @@ std::string findBashOnPath() {
     return found.data();
 }
 
-constexpr std::string_view bash_rc_prefix =
-    R"(if [ -z "$BASH_ENV" ] && [ -r "$HOME/.bashrc" ]; then . "$HOME/.bashrc"; fi; )";
+std::string shellSingleQuoted(const std::string_view value) {
+    std::string quoted("'");
+    for (const char character : value) {
+        if (character == '\'') {
+            quoted += "'\\''";
+        } else {
+            quoted += character;
+        }
+    }
+    quoted += '\'';
+    return quoted;
+}
+
+// Source startup in the current shell, but keep it from changing the command's
+// working directory or output. eval delays parsing the user's script until
+// after startup, so shell options enabled there (such as extglob) apply.
+std::string bashStartupCommand(const std::string_view script) {
+    return R"(__microcodex_pwd=$PWD; if [ -r "$HOME/.bashrc" ]; then . "$HOME/.bashrc" >/dev/null 2>&1; fi; cd -- "$__microcodex_pwd" 2>/dev/null || exit 1; unset __microcodex_pwd; eval )" +
+           shellSingleQuoted(script);
+}
 
 class UserShellContext {
 public:
@@ -879,7 +897,7 @@ public:
     [[nodiscard]] std::vector<std::string> command(const std::string_view script) const {
         // Source bash's interactive startup file without paying for a login
         // shell. This keeps PATH and exported variables available to tools.
-        if (bash_syntax_) return {shell_, "-c", std::string(bash_rc_prefix) + std::string(script)};
+        if (bash_syntax_) return {shell_, "-c", bashStartupCommand(script)};
         return {shell_, "/d", "/s", "/c", std::string(script)};
     }
 
