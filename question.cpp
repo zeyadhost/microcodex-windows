@@ -4,6 +4,7 @@
 #include "tool.h"
 
 #include <chrono>
+#include <mutex>
 
 using namespace std::chrono_literals;
 
@@ -76,6 +77,8 @@ public:
 
     std::expected<ToolResult, std::string> executeJson(const std::string_view arguments,
                                                        const std::stop_token stop_token) const override {
+        static std::mutex question_mutex;
+        const std::lock_guard question_lock(question_mutex);
         if (!userQuestionBroker().interactive()) return std::unexpected("User questions are unavailable outside the interactive terminal");
         ToolArguments parsed(arguments);
         auto question = parsed.string("question");
