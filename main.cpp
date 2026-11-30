@@ -717,10 +717,11 @@ static int microcodexMain(const int argc, char* argv[]) {
 
 #ifdef _WIN32
 static std::string utf8Argument(const wchar_t* argument) {
-    const int length = WideCharToMultiByte(CP_UTF8, 0, argument, -1, nullptr, 0, nullptr, nullptr);
-    if (length <= 1) return {};
-    std::string utf8(static_cast<std::size_t>(length - 1), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, argument, -1, utf8.data(), length, nullptr, nullptr);
+    const int wide_length = lstrlenW(argument);
+    const int length = WideCharToMultiByte(CP_UTF8, 0, argument, wide_length, nullptr, 0, nullptr, nullptr);
+    if (length <= 0) return {};
+    std::string utf8(static_cast<std::size_t>(length), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, argument, wide_length, utf8.data(), length, nullptr, nullptr);
     return utf8;
 }
 
