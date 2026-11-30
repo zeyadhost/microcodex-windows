@@ -16,6 +16,7 @@ CC  := gcc
 EXEEXT := .exe
 PLATFORM_FLAGS += -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -Iwin32
 PLATFORM_LIBS += -lws2_32 -lbcrypt -ladvapi32
+PEAK_RSS_LIBS := -lpsapi
 else ifeq ($(UNAME_S),Darwin)
 CXX := clang++
 CC  := clang
@@ -154,7 +155,7 @@ footprint: $(TARGET) build/peak-rss$(EXEEXT)
 build/peak-rss$(EXEEXT): tests/peak-rss.c
 	@mkdir -p $(dir $@)
 	@echo "Compiling $< -> $@"
-	@$(CC) $(CFLAGS) -O2 $< -o $@
+	@$(CC) $(CFLAGS) -O2 $< -o $@ $(PEAK_RSS_LIBS)
 
 FORCE:
 

@@ -755,7 +755,7 @@ std::optional<std::string> printfEscapeOutput(const std::string& format, const s
                     case 't': output += '\t'; break;
                     case 'r': output += '\r'; break;
                     case static_cast<char>(92): output += static_cast<char>(92); break;
-                    default: output += static_cast<char>(92); output += format[index]; break;
+                    default: return std::nullopt;
                 }
                 continue;
             }
@@ -890,7 +890,7 @@ std::string shellSingleQuoted(const std::string_view value) {
 // working directory or output. eval delays parsing the user's script until
 // after startup, so shell options enabled there (such as extglob) apply.
 std::string bashStartupCommand(const std::string_view script) {
-    return R"(__microcodex_pwd=$PWD; if [ -n "${HOME:-}" ] && [ -z "${BASH_ENV:-}" ] && [ -r "${HOME:-}/.bashrc" ]; then . "${HOME:-}/.bashrc" >/dev/null 2>&1; fi; cd -- "$__microcodex_pwd" 2>/dev/null || exit 1; unset __microcodex_pwd; eval )" +
+    return R"(__microcodex_pwd=$PWD; if [ -n "${HOME:-}" ] && [ -z "${BASH_ENV:-}" ] && [ -r "${HOME:-}/.bashrc" ]; then . "${HOME:-}/.bashrc" >/dev/null 2>&1; fi; builtin cd -- "$__microcodex_pwd" 2>/dev/null || exit 1; unset __microcodex_pwd; eval )" +
            shellSingleQuoted(script);
 }
 

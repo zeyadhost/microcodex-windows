@@ -18,6 +18,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <psapi.h>
 
 static char *quote_argument(const char *argument, char *output, size_t capacity) {
     size_t used = 0;
@@ -46,6 +47,27 @@ static char *quote_argument(const char *argument, char *output, size_t capacity)
     output[used++] = '"';
     output[used] = '\0';
     return output;
+}
+
+static unsigned long long job_working_set(const HANDLE job) {
+    // 256 process IDs are far beyond this benchmark's process tree, and the
+    // job list reports how many entries fit when Windows writes it.
+    unsigned char storage[sizeof(JOBOBJECT_BASIC_PROCESS_ID_LIST) + 255 * sizeof(ULONG_PTR)];
+    ZeroMemory(storage, sizeof(storage));
+    JOBOBJECT_BASIC_PROCESS_ID_LIST *processes = (JOBOBJECT_BASIC_PROCESS_ID_LIST *)storage;
+    if (!QueryInformationJobObject(job, JobObjectBasicProcessIdList, processes, sizeof(storage), NULL)) return 0;
+
+    unsigned long long bytes = 0;
+    for (DWORD index = 0; index < processes->NumberOfProcessIdsInList; ++index) {
+        const DWORD pid = (DWORD)processes->ProcessIdList[index];
+        HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+        if (process == NULL) continue;
+        PROCESS_MEMORY_COUNTERS memory;
+        ZeroMemory(&memory, sizeof(memory));
+        if (GetProcessMemoryInfo(process, &memory, sizeof(memory))) bytes += memory.WorkingSetSize;
+        CloseHandle(process);
+    }
+    return bytes;
 }
 
 int main(int argc, char *argv[]) {
@@ -92,16 +114,17 @@ int main(int argc, char *argv[]) {
         TerminateProcess(process.hProcess, 2);
     }
     ResumeThread(process.hThread);
-    WaitForSingleObject(process.hProcess, INFINITE);
+    unsigned long long peak_bytes = job_working_set(job);
+    while (WaitForSingleObject(process.hProcess, 1) == WAIT_TIMEOUT) {
+        const unsigned long long current = job_working_set(job);
+        if (current > peak_bytes) peak_bytes = current;
+    }
+    const unsigned long long final_bytes = job_working_set(job);
+    if (final_bytes > peak_bytes) peak_bytes = final_bytes;
 
     DWORD status = 1;
     GetExitCodeProcess(process.hProcess, &status);
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION information;
-    ZeroMemory(&information, sizeof(information));
-    unsigned long peak_kib = 0;
-    if (QueryInformationJobObject(job, JobObjectExtendedLimitInformation, &information, sizeof(information), NULL)) {
-        peak_kib = (unsigned long)(information.PeakJobMemoryUsed / 1024);
-    }
+    unsigned long peak_kib = (unsigned long)(peak_bytes / 1024);
 
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);

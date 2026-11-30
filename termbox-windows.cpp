@@ -5,6 +5,8 @@
 
 #include <termbox2.h>
 
+#include "terminal.h"
+
 #include <windows.h>
 
 #include <algorithm>
@@ -37,6 +39,7 @@ int cursor_y = -1;
 bool cursor_visible = true;
 int last_error = 0;
 std::deque<tb_event> pending_events;
+ULONGLONG paste_burst_until = 0;
 
 tb_cell clearCell() { return {.ch = ' ', .fg = clear_foreground, .bg = clear_background}; }
 
@@ -421,9 +424,38 @@ int tb_peek_event(tb_event* event, const int timeout_ms) {
             last_error = static_cast<int>(GetLastError());
             return TB_ERR_READ;
         }
+        std::vector<tb_event> converted_events;
+        int key_count = 0;
+        int printable_count = 0;
+        int enter_count = 0;
         for (DWORD index = 0; index < count; ++index) {
             tb_event converted{};
-            if (convertInputRecord(records[index], converted)) pending_events.push_back(converted);
+            if (!convertInputRecord(records[index], converted)) continue;
+            converted_events.push_back(converted);
+            if (converted.type == TB_EVENT_KEY) {
+                ++key_count;
+                if (converted.ch != 0) ++printable_count;
+                if (converted.key == TB_KEY_ENTER) ++enter_count;
+            }
+        }
+
+        // Windows Console has no paste events in ReadConsoleInput unless the
+        // application abandons input records for VT input. Pasted text does,
+        // however, arrive as a dense batch. Treat batches with several fast
+        // printable keys, or text around Enter, as paste so a multiline paste
+        // cannot submit at its first newline. A short continuation window
+        // covers a final Enter split into the next console-input batch.
+        const ULONGLONG now = GetTickCount64();
+        const bool continues_paste = (enter_count != 0 || printable_count != 0) && now <= paste_burst_until;
+        const bool paste_batch = key_count != 0 &&
+                                 ((enter_count != 0 && key_count > 1) || printable_count >= 6 || continues_paste);
+        if (paste_batch) {
+            pending_events.push_back({.type = microcodex::terminal::paste_start_event});
+            for (const tb_event& converted : converted_events) pending_events.push_back(converted);
+            pending_events.push_back({.type = microcodex::terminal::paste_end_event});
+            paste_burst_until = now + 150;
+        } else {
+            for (const tb_event& converted : converted_events) pending_events.push_back(converted);
         }
         if (!pending_events.empty()) {
             *event = pending_events.front();

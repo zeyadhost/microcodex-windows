@@ -265,6 +265,7 @@ int runLogout() {
 
 std::atomic<microcodex::CodexApi*> headless_interrupt_agent{nullptr};
 std::atomic<bool> headless_interrupt_sent{false};
+std::atomic<HANDLE> headless_turn_done{nullptr};
 
 BOOL WINAPI headlessConsoleHandler(const DWORD control_type) {
     if (control_type != CTRL_C_EVENT && control_type != CTRL_BREAK_EVENT && control_type != CTRL_CLOSE_EVENT) {
@@ -275,6 +276,12 @@ BOOL WINAPI headlessConsoleHandler(const DWORD control_type) {
         return TRUE;
     }
     if (microcodex::CodexApi* agent = headless_interrupt_agent.load()) agent->interrupt();
+    if (control_type == CTRL_CLOSE_EVENT) {
+        // Closing the console terminates the process shortly after this
+        // handler returns. Give cancellation a bounded chance to stop tools
+        // and persist the interrupted turn, while keeping Ctrl+C nonblocking.
+        if (HANDLE done = headless_turn_done.load()) WaitForSingleObject(done, 4000);
+    }
     return TRUE;
 }
 
@@ -287,13 +294,21 @@ public:
         microcodex::CodexApi* expected = nullptr;
         if (!headless_interrupt_agent.compare_exchange_strong(expected, &agent)) return;
         headless_interrupt_sent = false;
+        turn_done_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        headless_turn_done = turn_done_;
         installed_ = SetConsoleCtrlHandler(headlessConsoleHandler, TRUE) != 0;
-        if (!installed_) headless_interrupt_agent = nullptr;
+        if (!installed_) {
+            headless_interrupt_agent = nullptr;
+            headless_turn_done = nullptr;
+        }
     }
 
     ~HeadlessInterrupts() {
+        if (turn_done_ != nullptr) SetEvent(turn_done_);
         if (installed_) SetConsoleCtrlHandler(headlessConsoleHandler, FALSE);
         headless_interrupt_agent = nullptr;
+        headless_turn_done = nullptr;
+        if (turn_done_ != nullptr) CloseHandle(turn_done_);
     }
 
     HeadlessInterrupts(const HeadlessInterrupts&) = delete;
@@ -303,6 +318,7 @@ public:
 
 private:
     bool installed_ = false;
+    HANDLE turn_done_ = nullptr;
 };
 
 #else
