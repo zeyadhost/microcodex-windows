@@ -26,7 +26,8 @@ using IoSize = ssize_t;
 
 inline int openFile(const std::filesystem::path& path, const int flags, const int mode = 0) {
 #ifdef _WIN32
-    return ::_wopen(path.c_str(), flags, mode);
+    // Windows text mode rewrites newlines and invalidates byte offsets.
+    return ::_wopen(path.c_str(), flags | _O_BINARY, mode);
 #else
     return ::open(path.c_str(), flags, mode);
 #endif
