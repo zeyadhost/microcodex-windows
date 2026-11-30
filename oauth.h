@@ -13,6 +13,12 @@
 
 namespace microcodex {
 
+#ifdef _WIN32
+using OAuthSocketHandle = std::uintptr_t;
+#else
+using OAuthSocketHandle = int;
+#endif
+
 struct CodexApiConfig;
 
 // The complete token set returned by OpenAI. The access token and account
@@ -84,7 +90,7 @@ private:
     // Answers one browser request. Returns nothing while the login should keep
     // waiting, or the final result once a callback ends it.
     std::optional<std::expected<OAuthCredentials, std::string>> handleCallback(
-        int connection, std::chrono::steady_clock::time_point deadline);
+        OAuthSocketHandle connection, std::chrono::steady_clock::time_point deadline);
     std::unique_ptr<Impl> implementation_;
 };
 

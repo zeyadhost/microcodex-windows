@@ -102,7 +102,20 @@ cd microcodex
 make
 ```
 
-The executable is written to `build/microcodex`. Run the test suite with `make test`.
+The executable is written to `build/microcodex`. Run the test suite with `make test` and the size/memory footprint checks with `make footprint`.
+
+#### Native Windows (UCRT64)
+
+Install [MSYS2](https://www.msys2.org/), open an **MSYS2 UCRT64** shell, install the native toolchain and libcurl, then build normally:
+
+```shell
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-curl make
+git clone --recurse-submodules https://github.com/paoloanzn/microcodex.git
+cd microcodex
+make
+```
+
+This produces the native Windows executable `build/microcodex.exe`; it does not use WSL, Cygwin, or the MSYS POSIX emulation runtime. `make footprint` also builds the Windows peak-memory measurement helper and checks the same executable-size and memory budgets used on other platforms. If `bash.exe` is available on `PATH` it is used for POSIX-style bash tool commands; otherwise MicroCodex falls back to `cmd.exe` syntax.
 
 ## Known bugs and issues
 

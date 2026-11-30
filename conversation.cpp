@@ -4,8 +4,10 @@
 #include "conversation.h"
 
 #include <fcntl.h>
+#ifndef _WIN32
 #include <sys/types.h>
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cerrno>
@@ -28,6 +30,7 @@
 
 #include "json.h"
 #include "response-item.h"
+#include "win32/platform-io.h"
 
 namespace microcodex {
 
@@ -201,7 +204,7 @@ std::string checkpointRecord(const CompactionCheckpoint& checkpoint) {
 std::expected<void, std::string> writeAll(const int descriptor, const std::string_view bytes) {
     std::size_t written = 0;
     while (written < bytes.size()) {
-        const ssize_t count = ::write(descriptor, bytes.data() + written, bytes.size() - written);
+        const auto count = platform::writeFile(descriptor, bytes.data() + written, bytes.size() - written);
         if (count < 0) {
             if (errno == EINTR) continue;
             return std::unexpected(systemError("Could not write conversation"));
@@ -312,10 +315,10 @@ std::expected<std::filesystem::path, std::string> conversationDirectory() {
     if (const std::string_view codex_home = environmentValue("CODEX_HOME"); !codex_home.empty()) {
         return std::filesystem::path(codex_home) / "conversations";
     }
-    if (const std::string_view user_home = environmentValue("HOME"); !user_home.empty()) {
+    if (const std::string user_home = platform::homeDirectory(); !user_home.empty()) {
         return std::filesystem::path(user_home) / ".codex" / "conversations";
     }
-    return std::unexpected("Neither CODEX_HOME nor HOME is set");
+    return std::unexpected("Neither CODEX_HOME nor a user home directory is set");
 }
 
 std::expected<ConversationMetadata, std::string> readConversationMetadata(const std::filesystem::path& path) {
@@ -339,7 +342,7 @@ ConversationFile::ConversationFile(ConversationFile&& other) noexcept
 
 ConversationFile& ConversationFile::operator=(ConversationFile&& other) noexcept {
     if (this != &other) {
-        if (descriptor_ >= 0) ::close(descriptor_);
+        if (descriptor_ >= 0) platform::closeFile(descriptor_);
         path_ = std::move(other.path_);
         descriptor_ = std::exchange(other.descriptor_, -1);
         file_size_ = other.file_size_;
@@ -349,7 +352,7 @@ ConversationFile& ConversationFile::operator=(ConversationFile&& other) noexcept
 }
 
 ConversationFile::~ConversationFile() {
-    if (descriptor_ >= 0) ::close(descriptor_);
+    if (descriptor_ >= 0) platform::closeFile(descriptor_);
 }
 
 std::expected<ConversationFile, std::string> ConversationFile::create(const std::filesystem::path& directory,
@@ -364,15 +367,17 @@ std::expected<ConversationFile, std::string> ConversationFile::create(const std:
     if (error) {
         return std::unexpected("Could not create conversation directory: " + error.message());
     }
+#ifndef _WIN32
     std::filesystem::permissions(directory, std::filesystem::perms::owner_all, std::filesystem::perm_options::replace,
                                  error);
     if (error) {
         return std::unexpected("Could not protect conversation directory: " + error.message());
     }
+#endif
 
     const std::filesystem::path path = directory / (metadata.id + ".jsonl");
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic for its mode argument.
-    const int descriptor = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_APPEND, 0600);
+    const int descriptor = platform::openFile(path, O_WRONLY | O_CREAT | O_EXCL | O_APPEND, 0600);
     if (descriptor < 0) {
         return std::unexpected(systemError("Could not create conversation"));
     }
@@ -391,7 +396,7 @@ std::expected<ConversationFile, std::string> ConversationFile::open(const std::f
         return std::unexpected("Could not inspect conversation '" + path.string() + "': " + error.message());
     }
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic for its mode argument.
-    const int descriptor = ::open(path.c_str(), O_WRONLY | O_APPEND);
+    const int descriptor = platform::openFile(path, O_WRONLY | O_APPEND);
     if (descriptor < 0) {
         return std::unexpected(systemError("Could not open conversation for append"));
     }
@@ -419,14 +424,14 @@ std::expected<void, std::string> ConversationFile::appendRecord(const std::strin
     if (!written) {
         // A failed record is never allowed to become part of a later resume.
         // Best-effort truncation restores the last known durable boundary.
-        [[maybe_unused]] const int truncated = ::ftruncate(descriptor_, static_cast<off_t>(file_size_));
-        ::close(std::exchange(descriptor_, -1));
+        [[maybe_unused]] const int truncated = platform::truncateFile(descriptor_, file_size_);
+        platform::closeFile(std::exchange(descriptor_, -1));
         return written;
     }
-    if (::fsync(descriptor_) != 0) {
+    if (platform::syncFile(descriptor_) != 0) {
         const std::string error = systemError("Could not sync conversation");
-        [[maybe_unused]] const int truncated = ::ftruncate(descriptor_, static_cast<off_t>(file_size_));
-        ::close(std::exchange(descriptor_, -1));
+        [[maybe_unused]] const int truncated = platform::truncateFile(descriptor_, file_size_);
+        platform::closeFile(std::exchange(descriptor_, -1));
         return std::unexpected(error);
     }
     file_size_ += record.size() + 1;
@@ -475,10 +480,10 @@ std::expected<void, std::string> ConversationFile::removeUnterminatedTail(const 
     if (descriptor_ < 0) {
         return {};
     }
-    if (::ftruncate(descriptor_, static_cast<off_t>(record_offset)) != 0) {
+    if (platform::truncateFile(descriptor_, record_offset) != 0) {
         return std::unexpected(systemError("Could not repair conversation tail"));
     }
-    if (::fsync(descriptor_) != 0) {
+    if (platform::syncFile(descriptor_) != 0) {
         return std::unexpected(systemError("Could not sync repaired conversation"));
     }
     file_size_ = record_offset;
