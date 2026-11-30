@@ -190,6 +190,10 @@ private:
 };
 
 std::string systemError(const std::string_view operation, const int error_number = errno) {
+    return std::string(operation) + ": " + std::generic_category().message(error_number);
+}
+
+std::string socketError(const std::string_view operation, const int error_number) {
 #ifdef _WIN32
     return std::string(operation) + ": " + std::system_category().message(error_number);
 #else
@@ -449,17 +453,21 @@ std::expected<BoundListener, SocketError> bindListener(const std::uint16_t port)
     if (!initializeSockets()) {
         const int error = socketErrorNumber();
         return std::unexpected(
-            SocketError{.message = systemError("Could not initialize Windows sockets", error), .error_number = error});
+            SocketError{.message = socketError("Could not initialize Windows sockets", error), .error_number = error});
     }
     SocketDescriptor listener(::socket(AF_INET, SOCK_STREAM, 0));
     if (!listener) {
         const int error = socketErrorNumber();
         return std::unexpected(
-            SocketError{.message = systemError("Could not create OAuth listener", error), .error_number = error});
+            SocketError{.message = socketError("Could not create OAuth listener", error), .error_number = error});
     }
 
+#if !defined(_WIN32) || defined(SO_NOSIGPIPE)
     const int enabled = 1;
+#endif
+#ifndef _WIN32
     ::setsockopt(listener.get(), SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&enabled), sizeof(enabled));
+#endif
 #ifdef SO_NOSIGPIPE
     ::setsockopt(listener.get(), SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<const char*>(&enabled), sizeof(enabled));
 #endif
@@ -472,12 +480,12 @@ std::expected<BoundListener, SocketError> bindListener(const std::uint16_t port)
     if (::bind(listener.get(), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) < 0) {
         const int error = socketErrorNumber();
         return std::unexpected(
-            SocketError{.message = systemError("Could not bind OAuth listener", error), .error_number = error});
+            SocketError{.message = socketError("Could not bind OAuth listener", error), .error_number = error});
     }
     if (::listen(listener.get(), 4) < 0) {
         const int error = socketErrorNumber();
         return std::unexpected(
-            SocketError{.message = systemError("Could not listen for OAuth callback", error), .error_number = error});
+            SocketError{.message = socketError("Could not listen for OAuth callback", error), .error_number = error});
     }
 
 #ifdef _WIN32
@@ -488,7 +496,7 @@ std::expected<BoundListener, SocketError> bindListener(const std::uint16_t port)
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API takes sockaddr_in as sockaddr.
     if (::getsockname(listener.get(), reinterpret_cast<sockaddr*>(&address), &address_size) < 0) {
         const int error = socketErrorNumber();
-        return std::unexpected(SocketError{.message = systemError("Could not determine OAuth callback port", error),
+        return std::unexpected(SocketError{.message = socketError("Could not determine OAuth callback port", error),
                                            .error_number = error});
     }
     return BoundListener{.socket = std::move(listener), .port = ntohs(address.sin_port)};
@@ -521,7 +529,7 @@ std::expected<SocketDescriptor, std::string> acceptBefore(const SocketValue list
             if (socketInterrupted(error)) {
                 continue;
             }
-            return std::unexpected(systemError("Could not wait for OAuth callback", error));
+            return std::unexpected(socketError("Could not wait for OAuth callback", error));
         }
 
         SocketDescriptor connection(::accept(listener, nullptr, nullptr));
@@ -530,7 +538,7 @@ std::expected<SocketDescriptor, std::string> acceptBefore(const SocketValue list
             if (socketInterrupted(error)) {
                 continue;
             }
-            return std::unexpected(systemError("Could not accept OAuth callback", error));
+            return std::unexpected(socketError("Could not accept OAuth callback", error));
         }
 #ifdef SO_NOSIGPIPE
         const int enabled = 1;
@@ -569,7 +577,7 @@ std::expected<std::string, std::string> readHttpRequest(const SocketValue connec
             if (socketInterrupted(error)) {
                 continue;
             }
-            return std::unexpected(systemError("Could not wait for OAuth callback data", error));
+            return std::unexpected(socketError("Could not wait for OAuth callback data", error));
         }
 
 #ifdef _WIN32
@@ -585,7 +593,7 @@ std::expected<std::string, std::string> readHttpRequest(const SocketValue connec
             if (socketInterrupted(error)) {
                 continue;
             }
-            return std::unexpected(systemError("Could not read OAuth callback", error));
+            return std::unexpected(socketError("Could not read OAuth callback", error));
         }
         if (request.size() + static_cast<std::size_t>(received) > maximum_http_header_size) {
             return std::unexpected("OAuth callback headers are too large");

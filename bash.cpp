@@ -599,7 +599,19 @@ microcodex::BashCommandResult runProcess(
     WindowsHandle process_handle(process.hProcess);
     WindowsHandle thread_handle(process.hThread);
     WindowsHandle job(CreateJobObjectA(nullptr, nullptr));
-    if (job) AssignProcessToJobObject(job.get(), process_handle.get());
+    auto failSuspendedProcess = [&](const std::string& message) {
+        TerminateProcess(process_handle.get(), 1);
+        throw std::runtime_error(message);
+    };
+    if (!job) failSuspendedProcess(windowsError("Could not create command job", GetLastError()));
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION job_limits{};
+    job_limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (!SetInformationJobObject(job.get(), JobObjectExtendedLimitInformation, &job_limits, sizeof(job_limits))) {
+        failSuspendedProcess(windowsError("Could not configure command job", GetLastError()));
+    }
+    if (!AssignProcessToJobObject(job.get(), process_handle.get())) {
+        failSuspendedProcess(windowsError("Could not assign command job", GetLastError()));
+    }
     if (ResumeThread(thread_handle.get()) == static_cast<DWORD>(-1)) {
         const DWORD resume_error = GetLastError();
         TerminateProcess(process_handle.get(), 1);
@@ -891,7 +903,14 @@ public:
             return;
         }
         const char* configured = std::getenv("ComSpec");
-        shell_ = configured != nullptr && *configured != '\0' ? configured : "cmd.exe";
+        if (configured != nullptr && std::filesystem::path(configured).is_absolute()) {
+            shell_ = configured;
+        } else {
+            char system_directory[MAX_PATH]{};
+            const UINT length = GetSystemDirectoryA(system_directory, static_cast<UINT>(std::size(system_directory)));
+            shell_ = length != 0 && length < std::size(system_directory) ? std::string(system_directory) + "\\cmd.exe"
+                                                                         : "C:\\Windows\\System32\\cmd.exe";
+        }
     }
 
     [[nodiscard]] std::vector<std::string> command(const std::string_view script) const {
