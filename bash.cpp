@@ -31,6 +31,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <vector>
 
 #include "bash-safety.h"
@@ -646,6 +647,167 @@ microcodex::BashCommandResult runProcess(
     return result;
 }
 
+// Executes a small, non-interactive POSIX shell builtin subset natively.
+// Scripts using expansion, pipelines, redirection, or external commands
+// return nullopt and continue through the external shell below.
+std::optional<std::vector<std::vector<std::string>>> parseBuiltinShell(const std::string_view script) {
+    std::vector<std::vector<std::string>> commands;
+    std::vector<std::string> command;
+    std::string token;
+    bool started = false;
+    bool single = false;
+    bool doubled = false;
+    const auto finish = [&] {
+        if (started) {
+            command.push_back(token);
+            token.clear();
+            started = false;
+        }
+        if (!command.empty()) {
+            commands.push_back(command);
+            command.clear();
+        }
+    };
+    for (std::size_t index = 0; index < script.size(); ++index) {
+        const char c = script[index];
+        if (single) {
+            if (c == '\'') single = false; else token += c;
+            started = true;
+            continue;
+        }
+        if (doubled) {
+            if (c == '"') doubled = false;
+            else if (c == static_cast<char>(92) && index + 1 < script.size() &&
+                     (script[index + 1] == '"' || script[index + 1] == static_cast<char>(92))) {
+                token += script[++index];
+            }
+            else token += c;
+            started = true;
+            continue;
+        }
+        if (c == '\'') { single = true; started = true; }
+        else if (c == '"') { doubled = true; started = true; }
+        else if (c == static_cast<char>(92)) {
+            if (++index == script.size()) return std::nullopt;
+            token += script[index];
+            started = true;
+        } else if (c == ' ' || c == '\t' || c == '\r') {
+            if (started) {
+                command.push_back(token);
+                token.clear();
+                started = false;
+            }
+        } else if (c == ';' || c == '\n') {
+            finish();
+        } else if (std::string_view("|&<>$`*?[]()").find(c) != std::string_view::npos) {
+            return std::nullopt;
+        } else {
+            token += c;
+            started = true;
+        }
+    }
+    if (single || doubled) return std::nullopt;
+    finish();
+    if (commands.empty()) return std::nullopt;
+    return commands;
+}
+
+std::string printfEscapeOutput(const std::string& format, const std::vector<std::string>& arguments) {
+    std::string output;
+    std::size_t argument = 0;
+    do {
+        for (std::size_t index = 0; index < format.size(); ++index) {
+            if (format[index] == static_cast<char>(92) && index + 1 < format.size()) {
+                switch (format[++index]) {
+                    case 'n': output += '\n'; break;
+                    case 't': output += '\t'; break;
+                    case 'r': output += '\r'; break;
+                    case static_cast<char>(92): output += static_cast<char>(92); break;
+                    default: output += static_cast<char>(92); output += format[index]; break;
+                }
+                continue;
+            }
+            if (format[index] != '%' || index + 1 == format.size()) {
+                output += format[index];
+                continue;
+            }
+            const char conversion = format[++index];
+            if (conversion == '%') {
+                output += '%';
+                continue;
+            }
+            const std::string value = argument < arguments.size() ? arguments[argument++] : std::string{};
+            if (conversion == 's') {
+                output += value;
+            } else if (conversion == 'd' || conversion == 'i' || conversion == 'u') {
+                try {
+                    output += std::to_string(value.empty() ? 0 : std::stoll(value, nullptr, 0));
+                } catch (...) {
+                    output += '0';
+                }
+            } else {
+                output += '%';
+                output += conversion;
+            }
+        }
+    } while (argument < arguments.size());
+    return output;
+}
+
+std::optional<microcodex::BashCommandResult> runBuiltinShell(const std::string& script, const std::stop_token stop_token) {
+    const auto commands = parseBuiltinShell(script);
+    if (!commands) return std::nullopt;
+    microcodex::BashCommandResult combined{};
+    for (const std::vector<std::string>& command : *commands) {
+        if (command.empty()) return std::nullopt;
+        microcodex::BashCommandResult current{};
+        const std::string& name = command.front();
+        if (name == "true" && command.size() == 1) {
+        } else if (name == "false" && command.size() == 1) {
+            current.error_code = 1;
+        } else if (name == "pwd" && command.size() == 1) {
+            current.standard_output = std::filesystem::current_path().generic_string() + '\n';
+        } else if (name == "echo") {
+            bool newline = true;
+            std::size_t first = 1;
+            if (first < command.size() && command[first] == "-n") {
+                newline = false;
+                ++first;
+            }
+            for (std::size_t index = first; index < command.size(); ++index) {
+                if (index != first) current.standard_output += ' ';
+                current.standard_output += command[index];
+            }
+            if (newline) current.standard_output += '\n';
+        } else if (name == "printf" && command.size() >= 2) {
+            current.standard_output = printfEscapeOutput(command[1], std::vector<std::string>(command.begin() + 2, command.end()));
+        } else if (name == "sleep" && command.size() == 2) {
+            double seconds = 0;
+            try {
+                seconds = std::stod(command[1]);
+            } catch (...) {
+                current.standard_error = "sleep: invalid time interval '" + command[1] + "'\n";
+                current.error_code = 1;
+                combined.standard_output += current.standard_output;
+                combined.standard_error += current.standard_error;
+                combined.error_code = current.error_code;
+                continue;
+            }
+            const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+            while (!stop_token.stop_requested() && std::chrono::steady_clock::now() < end) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+        } else {
+            return std::nullopt;
+        }
+        combined.standard_output += current.standard_output;
+        combined.standard_error += current.standard_error;
+        combined.error_code = current.error_code;
+        if (stop_token.stop_requested()) break;
+    }
+    return combined;
+}
+
 class UserShellContext {
 public:
     explicit UserShellContext(const std::stop_token) {
@@ -668,7 +830,9 @@ public:
     }
 
     [[nodiscard]] std::vector<std::string> command(const std::string_view script) const {
-        if (bash_syntax_) return {shell_, "-c", std::string(script)};
+        // Login shells cost memory and startup time, so use one only when the
+        // script can observe environment exported by the user's shell rc.
+        if (bash_syntax_) return {shell_, script.find('$') == std::string_view::npos ? "-c" : "-lc", std::string(script)};
         return {shell_, "/d", "/s", "/c", std::string(script)};
     }
 
@@ -700,6 +864,14 @@ std::expected<BashCommandResult, std::string> bash(const std::string& cmd, const
         if (const auto reason = deniedBashCommandReason(cmd)) {
             return std::unexpected("command denied: " + std::string(*reason));
         }
+#ifdef _WIN32
+        if (auto builtin_result = runBuiltinShell(cmd, stop_token)) {
+            if (stop_token.stop_requested()) {
+                return std::unexpected("Command interrupted");
+            }
+            return *builtin_result;
+        }
+#endif
         BashCommandResult result = runProcess(userShellContext(stop_token).command(cmd), stop_token);
         if (stop_token.stop_requested()) {
             return std::unexpected("Command interrupted");

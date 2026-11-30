@@ -26,7 +26,7 @@ std::expected<int, std::string> write(const std::string& path, std::string_view 
         return std::unexpected("Overwriting an existing file is not allowed");
     }
 
-    std::ofstream file(path, std::ios::out | std::ios::trunc);
+    std::ofstream file(path, std::ios::out | std::ios::binary | std::ios::trunc);
     if (!file) {
         return std::unexpected("Could not create file");
     }

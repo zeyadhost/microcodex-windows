@@ -704,7 +704,10 @@ int main(const int argc, char* argv[]) {
     SetConsoleCP(CP_UTF8);
 #endif
     const std::span<char* const> arguments(argv, static_cast<std::size_t>(argc));
-    const std::string_view executable = arguments.empty() ? std::string_view("microcodex") : arguments.front();
+    std::string_view executable = arguments.empty() ? std::string_view("microcodex") : arguments.front();
+    const std::size_t name_start = executable.find_last_of("/\\");
+    if (name_start != std::string_view::npos) executable.remove_prefix(name_start + 1);
+    if (executable.ends_with(".exe")) executable.remove_suffix(4);
     if (const std::optional<int> status = runCommand(arguments, executable)) {
         return *status;
     }

@@ -115,7 +115,7 @@ cd microcodex
 make
 ```
 
-This produces the native Windows executable `build/microcodex.exe`; it does not use WSL, Cygwin, or the MSYS POSIX emulation runtime. `make footprint` also builds the Windows peak-memory measurement helper and checks the same executable-size and memory budgets used on other platforms. If `bash.exe` is available on `PATH` it is used for POSIX-style bash tool commands; otherwise MicroCodex falls back to `cmd.exe` syntax.
+This produces the native Windows executable `build/microcodex.exe`; it does not use WSL, Cygwin, or the MSYS POSIX emulation runtime. `make footprint` also builds the Windows peak-memory measurement helper and checks the same executable-size and memory budgets used on other platforms. Common non-interactive shell builtins such as `echo`, `printf`, `sleep`, `pwd`, `true`, and `false` run directly inside MicroCodex; other POSIX-style commands use `bash.exe` when available, with `cmd.exe` as the minimal-Windows fallback.
 
 ## Known bugs and issues
 
