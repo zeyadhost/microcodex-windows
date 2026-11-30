@@ -16,6 +16,7 @@
 
 #include <array>
 #include <cerrno>
+#include <cctype>
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
@@ -746,6 +747,12 @@ std::optional<std::vector<std::vector<std::string>>> parseBuiltinShell(const std
 std::optional<std::string> printfEscapeOutput(const std::string& format, const std::vector<std::string>& arguments) {
     std::string output;
     std::size_t argument = 0;
+    const char* locale = std::getenv("LC_ALL");
+    if (locale == nullptr || *locale == 0) locale = std::getenv("LC_CTYPE");
+    if (locale == nullptr || *locale == 0) locale = std::getenv("LANG");
+    std::string locale_name = locale != nullptr ? locale : "";
+    for (char& c : locale_name) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    const bool utf8_locale = locale_name.find("utf-8") != std::string::npos || locale_name.find("utf8") != std::string::npos;
     while (true) {
         bool consumed = false;
         for (std::size_t index = 0; index < format.size(); ++index) {
@@ -802,7 +809,19 @@ std::optional<std::string> printfEscapeOutput(const std::string& format, const s
                         output += static_cast<char>(92);
                         output += escape;
                     } else if (escape == 'x') output += static_cast<char>(value & 0xff);
-                    else appendUtf8(value);
+                    else if (utf8_locale) appendUtf8(value);
+                    else if (value <= 0xff) output += static_cast<char>(value);
+                    else {
+                        // Bash preserves non-representable Unicode escapes in
+                        // single-byte locales, normalized to uppercase hex.
+                        output += static_cast<char>(92);
+                        output += escape;
+                        const int width = escape == 'u' ? 4 : 8;
+                        constexpr char uppercase_hex[] = "0123456789ABCDEF";
+                        for (int shift = (width - 1) * 4; shift >= 0; shift -= 4) {
+                            output += uppercase_hex[(value >> shift) & 0xf];
+                        }
+                    }
                 } else {
                     // Bash leaves unknown escapes intact (for example, a
                     // Windows path like C:\logs keeps its backslash before l).
