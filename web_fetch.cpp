@@ -332,20 +332,36 @@ lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document) {
     return selected != nullptr ? selected : reinterpret_cast<lxb_dom_node_t*>(lxb_html_document_body_element(document));
 }
 
-std::string extractPdfText(const std::string& body) {
+int preferredPdfPage(const std::string& url) {
+    const std::size_t marker = url.find("#page=");
+    if (marker == std::string::npos) return 0;
+    const std::size_t start = marker + 6;
+    std::size_t end = start;
+    while (end < url.size() && url[end] >= '0' && url[end] <= '9') ++end;
+    if (end == start) return 0;
+    return std::atoi(url.substr(start, end - start).c_str());
+}
+
+std::string extractPdfText(const std::string& body, int preferred_page = 0) {
     std::unique_ptr<poppler::document> document(
         poppler::document::load_from_raw_data(body.data(), static_cast<int>(body.size())));
     if (!document) return {};
     std::string output;
     const int pages = document->pages();
-    for (int index = 0; index < pages; ++index) {
+    const int preferred_index = preferred_page > 0 && preferred_page <= pages ? preferred_page - 1 : -1;
+    const auto append_page = [&](int index) {
         std::unique_ptr<poppler::page> page(document->create_page(index));
-        if (!page) continue;
-        const poppler::byte_array bytes = page->text().to_utf8();
+        if (!page) return;
+        const poppler::byte_array bytes = page->text(poppler::rectf(), poppler::page::raw_order_layout).to_utf8();
         if (!bytes.empty()) {
+            output += "\n[PDF page " + std::to_string(index + 1) + "]\n";
             output.append(bytes.data(), bytes.size());
             output.push_back('\n');
         }
+    };
+    if (preferred_index >= 0) append_page(preferred_index);
+    for (int index = 0; index < pages; ++index) {
+        if (index != preferred_index) append_page(index);
     }
     return output;
 }
@@ -1537,6 +1553,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
     if (!offset) return std::unexpected(offset.error());
     auto raw = arguments.boolean("raw", false);
     if (!raw) return std::unexpected(raw.error());
+    const int requested_pdf_page = preferredPdfPage(*url);
     auto valid_url = validatedUrl(std::move(*url));
     if (!valid_url) return std::unexpected(valid_url.error());
     if (*max_characters == 0) return std::unexpected("max_chars must be greater than zero");
@@ -1630,7 +1647,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
     std::string published;
     std::string citation_doi;
     if (pdf) {
-        content = extractPdfText(response->body);
+        content = extractPdfText(response->body, requested_pdf_page);
         if (content.empty()) return std::unexpected("No readable PDF text could be extracted");
     } else if (!html || *raw) {
         content = response->body;
