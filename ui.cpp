@@ -865,11 +865,11 @@ void appendSplashLines(std::vector<StyledLine>& lines) {
     for (std::size_t index = 0; index < splash_logo_lines.size(); ++index) {
         StyledLine line;
         appendSpan(line, "  ");
-        appendSpan(line, splash_logo_lines[index], 16 | TB_BOLD);
+        appendSpan(line, splash_logo_lines[index], 15 | TB_BOLD);
         const std::string_view side = splash_side_lines[index];
         if (!side.empty()) {
             appendSpan(line, "   ");
-            appendSpan(line, side, index == 2 ? 16 | TB_BOLD : muted_foreground | TB_DIM);
+            appendSpan(line, side, index == 2 ? 15 | TB_BOLD : muted_foreground | TB_DIM);
         }
         lines.push_back(std::move(line));
     }

@@ -89,8 +89,8 @@ void appendColor(std::string& output, const uintattr_t attributes, const bool fo
     if ((attributes & 0x00ff) == 0 && (attributes & TB_HI_BLACK) == 0) return;
     if (output_mode == TB_OUTPUT_256) {
         int color = attributes & 0x00ff;
-        if ((attributes & TB_HI_BLACK) != 0) color = 1;
-        appendf(output, "\x1b[%d;5;%dm", foreground ? 38 : 48, std::max(0, color - 1));
+        if ((attributes & TB_HI_BLACK) != 0) color = 0;
+        appendf(output, "\x1b[%d;5;%dm", foreground ? 38 : 48, color);
         return;
     }
     const int color = (attributes & 0x000f) - 1;
