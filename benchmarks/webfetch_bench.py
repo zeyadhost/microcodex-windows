@@ -199,7 +199,7 @@ def normalized_answer_tokens(text: str) -> set[str]:
     text = "".join(character for character in text if not unicodedata.combining(character))
     words = re.findall(r"[a-z0-9]+", text)
     ignored = {"the", "a", "an", "of", "in", "on", "for", "and", "dr", "prof", "professor", "mr", "mrs", "ms"}
-    return {word for word in words if len(word) >= 3 and word not in ignored}
+    return {word for word in words if (len(word) >= 3 or word.isdigit()) and word not in ignored}
 
 
 async def judge_answer(client: CodexSubscriptionClient, question: str, reference: str, candidate: str) -> tuple[bool, str]:
@@ -266,6 +266,9 @@ async def run_item(
 
 async def run(args: argparse.Namespace) -> None:
     items = load_browsecomp_longcontext(args.limit, args.seed)
+    if args.only_ids:
+        wanted = {part.strip() for part in args.only_ids.split(",") if part.strip()}
+        items = [item for item in items if item["id"] in wanted]
     backends = args.backends.split(",")
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -302,6 +305,7 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=5)
+    parser.add_argument("--only-ids", default="")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--backends", default="microcodex,trafilatura")
     parser.add_argument("--output", default="benchmarks/results/browsecomp-longcontext.jsonl")

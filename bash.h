@@ -3,7 +3,9 @@
 
 #pragma once
 
+#include <chrono>
 #include <expected>
+#include <optional>
 #include <stop_token>
 #include <string>
 #include <vector>
@@ -27,5 +29,8 @@ std::expected<BashCommandResult, std::string> bash(const std::string& cmd, std::
 // MicroCodex sub-agent.
 std::expected<BashCommandResult, std::string> runProgram(const std::vector<std::string>& arguments,
                                                          std::string variable, std::stop_token stop_token);
+std::expected<BashCommandResult, std::string> runProgramWithTimeout(const std::vector<std::string>& arguments,
+                                                         std::string variable, std::stop_token stop_token,
+                                                         std::optional<std::chrono::seconds> timeout);
 
 }  // namespace microcodex

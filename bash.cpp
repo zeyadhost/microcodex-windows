@@ -1067,15 +1067,18 @@ std::expected<BashCommandResult, std::string> bash(const std::string& cmd, const
     }
 }
 
-std::expected<BashCommandResult, std::string> runProgram(const std::vector<std::string>& arguments,
-                                                         std::string variable, const std::stop_token stop_token) {
+std::expected<BashCommandResult, std::string> runProgramWithTimeout(const std::vector<std::string>& arguments,
+                                                         std::string variable, const std::stop_token stop_token,
+                                                         std::optional<std::chrono::seconds> timeout) {
     try {
         // getenv() returns the first match, so the variable goes first.
         std::vector<char*> environment{variable.data()};
         // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic): environ is a null-terminated C array.
         for (char** entry = environ; *entry != nullptr; ++entry) environment.push_back(*entry);
         environment.push_back(nullptr);
-        BashCommandResult result = runProcess(arguments, stop_token, std::nullopt, environment.data());
+        std::optional<std::chrono::steady_clock::time_point> deadline;
+        if (timeout) deadline = std::chrono::steady_clock::now() + *timeout;
+        BashCommandResult result = runProcess(arguments, stop_token, deadline, environment.data());
         if (stop_token.stop_requested()) {
             return std::unexpected("Command interrupted");
         }
@@ -1083,6 +1086,11 @@ std::expected<BashCommandResult, std::string> runProgram(const std::vector<std::
     } catch (const std::exception& error) {
         return std::unexpected(error.what());
     }
+}
+
+std::expected<BashCommandResult, std::string> runProgram(const std::vector<std::string>& arguments,
+                                                         std::string variable, const std::stop_token stop_token) {
+    return runProgramWithTimeout(arguments, std::move(variable), stop_token, std::nullopt);
 }
 
 }  // namespace microcodex

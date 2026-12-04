@@ -16,9 +16,11 @@
 #include <cctype>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <stop_token>
@@ -28,6 +30,7 @@
 #include <utility>
 #include <vector>
 
+#include "bash.h"
 #include "http.h"
 #include "json.h"
 
@@ -154,7 +157,7 @@ bool negativeMarker(lxb_dom_node_t* node) {
         "advert",   "banner",  "breadcrumb", "cookie", "comment", "footer",   "header",  "menu",
         "modal",    "nav",     "newsletter", "popup",   "promo",   "citation", "footnote",
         "bibliography", "related", "share",   "sidebar", "social",   "sponsor", "subscribe",  "toolbar",
-        "ambox",    "catlinks", "hatnote",  "metadata", "navbox",   "noprint", "print",
+        "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",
     };
     const std::string markers_text = identityMarkers(node);
     const std::string tag = elementName(node);
@@ -212,7 +215,8 @@ bool containerTag(const std::string_view tag) {
 }
 
 bool contentTag(const std::string_view tag) {
-    static constexpr std::array tags{"p", "h1", "h2", "h3", "h4", "h5", "h6", "pre", "li", "blockquote", "table"};
+    static constexpr std::array tags{"p",  "h1",         "h2",         "h3",         "h4",         "h5",         "h6",
+                                     "pre", "li",         "blockquote", "table",      "dt",         "dd"};
     return std::ranges::find(tags, tag) != tags.end();
 }
 
@@ -707,6 +711,157 @@ std::string firstMetaContent(lxb_dom_node_t* node, const std::string_view wanted
     return {};
 }
 
+void metaContents(lxb_dom_node_t* node, const std::string_view wanted, std::vector<std::string>& values) {
+    if (node == nullptr) return;
+    if (node->type == LXB_DOM_NODE_TYPE_ELEMENT && elementName(node) == "meta") {
+        const std::string key = lower(attribute(node, "name").empty() ? attribute(node, "property") : attribute(node, "name"));
+        const std::string content = normalizedWhitespace(attribute(node, "content"));
+        if (key == wanted && !content.empty()) values.push_back(content);
+    }
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) metaContents(child, wanted, values);
+}
+
+std::string joinedMetaContent(lxb_dom_node_t* node, const std::string_view wanted) {
+    std::vector<std::string> values;
+    metaContents(node, wanted, values);
+    if (values.empty()) return {};
+    if (values.size() == 1) return values.front();
+    std::string joined;
+    for (const std::string& value : values) {
+        if (!joined.empty()) joined += "; ";
+        joined += value;
+    }
+    return joined;
+}
+
+struct HtmlExtraction {
+    std::string content;
+    std::string title;
+    std::string description;
+    std::string author;
+    std::string keywords;
+    std::string journal;
+    std::string published;
+    std::string doi;
+};
+
+HtmlExtraction extractHtmlContent(const std::string& html, const std::string& base_url) {
+    HtmlExtraction extracted;
+    HtmlDocumentPtr document(lxb_html_document_create());
+    if (!document) return extracted;
+    if (lxb_html_document_parse(document.get(), reinterpret_cast<const lxb_char_t*>(html.data()), html.size()) != LXB_STATUS_OK) {
+        return extracted;
+    }
+    lxb_dom_node_t* document_node = reinterpret_cast<lxb_dom_node_t*>(document.get());
+    std::size_t title_length = 0;
+    const lxb_char_t* raw_title = lxb_html_document_title(document.get(), &title_length);
+    extracted.title = normalizedWhitespace(bytesView(raw_title, title_length));
+    const std::string citation_title = normalizedWhitespace(firstMetaContent(document_node, "citation_title"));
+    if (!citation_title.empty()) extracted.title = citation_title;
+    extracted.description = normalizedWhitespace(firstMetaContent(document_node, "description"));
+    if (extracted.description.empty()) extracted.description = normalizedWhitespace(firstMetaContent(document_node, "og:description"));
+    extracted.author = joinedMetaContent(document_node, "citation_author");
+    if (extracted.author.empty()) extracted.author = normalizedWhitespace(firstMetaContent(document_node, "author"));
+    if (extracted.author.empty()) extracted.author = normalizedWhitespace(firstMetaContent(document_node, "article:author"));
+    extracted.journal = normalizedWhitespace(firstMetaContent(document_node, "citation_journal_title"));
+    extracted.published = normalizedWhitespace(firstMetaContent(document_node, "citation_publication_date"));
+    if (extracted.published.empty()) extracted.published = normalizedWhitespace(firstMetaContent(document_node, "citation_online_date"));
+    extracted.doi = normalizedWhitespace(firstMetaContent(document_node, "citation_doi"));
+    extracted.keywords = joinedMetaContent(document_node, "citation_keywords");
+    if (extracted.keywords.empty()) extracted.keywords = joinedMetaContent(document_node, "keywords");
+    if (extracted.keywords.empty()) extracted.keywords = joinedMetaContent(document_node, "dc.subject");
+
+    lxb_dom_node_t* root = chooseContentRoot(document.get());
+    Renderer renderer{.base_url = base_url};
+    renderer.renderChildren(root, extracted.content);
+    if (extracted.content.size() < 240) {
+        std::string json_body;
+        findJsonLd(document_node, json_body);
+        if (json_body.size() > extracted.content.size()) extracted.content = normalizedWhitespace(json_body);
+    }
+    return extracted;
+}
+
+std::string browserExecutable() {
+    std::vector<std::string> candidates;
+#ifdef _WIN32
+    candidates = {
+        R"(C:\Program Files\Google\Chrome\Application\chrome.exe)",
+        R"(C:\Program Files (x86)\Google\Chrome\Application\chrome.exe)",
+        R"(C:\Program Files\Microsoft\Edge\Application\msedge.exe)",
+        R"(C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe)",
+    };
+    const auto add_env_candidates = [&candidates](const char* variable) {
+        const char* root = std::getenv(variable);
+        if (root == nullptr) return;
+        candidates.push_back(std::string(root) + R"(\Google\Chrome\Application\chrome.exe)");
+        candidates.push_back(std::string(root) + R"(\Microsoft\Edge\Application\msedge.exe)");
+    };
+    add_env_candidates("ProgramFiles");
+    add_env_candidates("PROGRAMFILES");
+    add_env_candidates("ProgramFiles(x86)");
+    add_env_candidates("LOCALAPPDATA");
+#else
+    candidates = {"google-chrome", "chrome", "chromium", "chromium-browser", "microsoft-edge"};
+#endif
+    for (const std::string& candidate : candidates) {
+#ifdef _WIN32
+        if (std::filesystem::exists(candidate)) return candidate;
+#else
+        return candidate;
+#endif
+    }
+    return {};
+}
+
+std::string browserFetchUrl(const std::string& url) {
+    const std::size_t scheme_end = url.find("://");
+    const std::size_t host_begin = scheme_end == std::string::npos ? 0 : scheme_end + 3;
+    const std::size_t host_end = url.find('/', host_begin);
+    const std::string host = lower(url.substr(host_begin, host_end == std::string::npos ? host_end : host_end - host_begin));
+    if (host != "oac.cdlib.org" && host != "www.oac.cdlib.org") return url;
+    const std::size_t ark_begin = url.find("/findaid/ark:");
+    if (ark_begin == std::string::npos) return url;
+    if (url.find("/entire_text", ark_begin) == std::string::npos) return url;
+    const std::size_t ark_start = ark_begin + 9;
+    const std::size_t first_slash = url.find('/', ark_start);
+    if (first_slash == std::string::npos) return url;
+    const std::size_t second_slash = url.find('/', first_slash + 1);
+    if (second_slash == std::string::npos) return url;
+    const std::size_t ark_end = url.find('/', second_slash + 1);
+    const std::string ark = url.substr(ark_start, ark_end == std::string::npos ? ark_end : ark_end - ark_start);
+    const std::string origin = host_end == std::string::npos ? url : url.substr(0, host_end);
+    return origin + "/findaid/static/" + ark;
+}
+
+std::string renderWithBrowser(const std::string& url, const std::stop_token stop_token) {
+    const std::string executable = browserExecutable();
+    if (executable.empty()) return {};
+    const std::filesystem::path profile = std::filesystem::temp_directory_path() /
+                                          ("microcodex-webfetch-" + std::to_string(std::hash<std::string>{}(
+                                               url + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()))));
+    std::error_code error;
+    std::filesystem::create_directories(profile, error);
+    const std::vector<std::string> arguments{
+        executable,
+        "--headless=new",
+        "--disable-gpu",
+        "--disable-extensions",
+        "--disable-background-networking",
+        "--no-first-run",
+        "--user-data-dir=" + profile.string(),
+        "--virtual-time-budget=12000",
+        "--dump-dom",
+        browserFetchUrl(url),
+    };
+    auto result = runProgramWithTimeout(arguments, "MICROCODEX_WEBFETCH_BROWSER=1", stop_token, std::chrono::seconds(20));
+    std::filesystem::remove_all(profile, error);
+    if (!result || result->error_code != 0 || result->standard_output.size() < 500) return {};
+    if (result->standard_output.find("<html") == std::string::npos && result->standard_output.find("<!DOCTYPE") == std::string::npos) return {};
+    if (result->standard_output.size() > maximum_fetch_bytes) result->standard_output.resize(maximum_fetch_bytes);
+    return result->standard_output;
+}
+
 bool queryStopWord(const std::string_view term) {
     static constexpr std::array words{
         "the", "and", "for", "that", "this", "with", "from", "their", "theirs", "they", "them", "was", "were",
@@ -782,6 +937,19 @@ std::string filterForQuery(const std::string& markdown, const std::string& query
     }
     if (!current_section.empty()) sections.push_back(std::move(current_section));
 
+    std::vector<std::string> lowercase_blocks;
+    lowercase_blocks.reserve(blocks.size());
+    for (const std::string& block : blocks) lowercase_blocks.push_back(lower(block));
+    std::vector<std::size_t> term_occurrences(terms.size(), 0);
+    for (std::size_t term_index = 0; term_index < terms.size(); ++term_index) {
+        for (const std::string& block : lowercase_blocks) {
+            if (block.find(terms[term_index]) != std::string::npos) ++term_occurrences[term_index];
+        }
+    }
+    const auto term_weight = [&blocks](const std::size_t occurrences) {
+        return 1.0 + std::log((static_cast<double>(blocks.size()) + 1.0) / (static_cast<double>(occurrences) + 1.0));
+    };
+
     const auto matches_query = [&terms](const std::string& text) {
         const std::string lowercase = lower(text);
         return std::ranges::any_of(terms, [&lowercase](const std::string& term) {
@@ -793,32 +961,83 @@ std::string filterForQuery(const std::string& markdown, const std::string& query
                (block.size() > 2 && std::isdigit(static_cast<unsigned char>(block.front())) != 0 && block[1] == '.');
     };
 
-    std::string filtered;
-    for (const std::vector<std::string>& section : sections) {
+    struct RankedSection {
+        std::string output;
+        double score = 0.0;
+        std::size_t original_index = 0;
+    };
+    std::vector<RankedSection> ranked_sections;
+    std::string lead_output;
+
+    for (std::size_t section_index = 0; section_index < sections.size(); ++section_index) {
+        const std::vector<std::string>& section = sections[section_index];
         const bool has_heading = !section.empty() && is_heading(section.front());
         const std::string& heading = has_heading ? section.front() : blocks.front();
-        if (has_heading && matches_query(heading)) {
-            for (const std::string& block : section) Renderer::appendBlock(filtered, block);
-            continue;
-        }
-        std::vector<bool> included(section.size(), false);
-        const std::size_t first_content = has_heading ? 1 : 0;
-        for (std::size_t index = first_content; index < section.size(); ++index) {
-            if (!matches_query(section[index])) continue;
-            included[index] = true;
-            if (index > first_content) included[index - 1] = true;
-            if (index + 1 < section.size() && structural_block(section[index + 1])) included[index + 1] = true;
-        }
-        bool heading_emitted = false;
-        for (std::size_t index = first_content; index < section.size(); ++index) {
-            if (!included[index]) continue;
-            if (has_heading && !heading_emitted) {
-                Renderer::appendBlock(filtered, heading);
-                heading_emitted = true;
+        double score = 0.0;
+        for (const std::string& block : section) {
+            const std::string lowercase = lower(block);
+            std::vector<bool> matched(terms.size(), false);
+            const auto weighted_term = [&terms, &term_weight, &term_occurrences](const std::size_t term_index) {
+                const double denominator = terms.size() <= 1 ? 1.0 : static_cast<double>(terms.size() - 1);
+                const double position = static_cast<double>(term_index) / denominator;
+                const double positional = 1.0 + 12.0 * position * position * position;
+                return term_weight(term_occurrences[term_index]) * positional;
+            };
+            for (std::size_t term_index = 0; term_index < terms.size(); ++term_index) {
+                if (lowercase.find(terms[term_index]) == std::string::npos) continue;
+                matched[term_index] = true;
+                score += weighted_term(term_index);
             }
-            Renderer::appendBlock(filtered, section[index]);
+            // Adjacent surviving query terms often represent a phrase. Reward their
+            // co-occurrence strongly so rare multi-term evidence outranks pages
+            // that merely repeat common clue words.
+            for (std::size_t term_index = 0; term_index + 1 < terms.size(); ++term_index) {
+                if (matched[term_index] && matched[term_index + 1]) {
+                    score += weighted_term(term_index) * weighted_term(term_index + 1);
+                }
+            }
+        }
+
+        std::string output;
+        std::size_t section_characters = 0;
+        for (const std::string& block : section) section_characters += block.size();
+        const bool compact_section = section.size() <= 18 && section_characters <= 5000;
+        if ((has_heading && matches_query(heading)) || (compact_section && score > 0.0)) {
+            for (const std::string& block : section) Renderer::appendBlock(output, block);
+        } else {
+            std::vector<bool> included(section.size(), false);
+            const std::size_t first_content = has_heading ? 1 : 0;
+            if (section_index == 0 && !has_heading && !section.empty()) included[0] = true;
+            for (std::size_t index = first_content; index < section.size(); ++index) {
+                if (!matches_query(section[index])) continue;
+                included[index] = true;
+                if (index > first_content) included[index - 1] = true;
+                if (index + 1 < section.size() && structural_block(section[index + 1])) included[index + 1] = true;
+            }
+            bool heading_emitted = false;
+            for (std::size_t index = first_content; index < section.size(); ++index) {
+                if (!included[index]) continue;
+                if (has_heading && !heading_emitted) {
+                    Renderer::appendBlock(output, heading);
+                    heading_emitted = true;
+                }
+                Renderer::appendBlock(output, section[index]);
+            }
+        }
+        if (output.empty()) continue;
+        if (section_index == 0 && !has_heading) {
+            lead_output = output;
+        } else {
+            ranked_sections.push_back({std::move(output), score, section_index});
         }
     }
+    std::ranges::stable_sort(ranked_sections, [](const RankedSection& left, const RankedSection& right) {
+        if (left.score != right.score) return left.score > right.score;
+        return left.original_index < right.original_index;
+    });
+
+    std::string filtered = lead_output;
+    for (const RankedSection& section : ranked_sections) filtered += section.output;
     return filtered.empty() ? markdown : filtered;
 }
 
@@ -867,6 +1086,429 @@ std::expected<std::string, std::string> validatedUrl(std::string url) {
     return url;
 }
 
+std::string percentEncode(const std::string_view value) {
+    static constexpr char hex[] = "0123456789ABCDEF";
+    std::string output;
+    for (const char raw_character : value) {
+        const auto character = static_cast<unsigned char>(raw_character);
+        const bool safe = std::isalnum(character) != 0 || character == '-' || character == '_' || character == '.' || character == '~';
+        if (safe) {
+            output.push_back(static_cast<char>(character));
+        } else {
+            output.push_back('%');
+            output.push_back(hex[character >> 4U]);
+            output.push_back(hex[character & 0x0fU]);
+        }
+    }
+    return output;
+}
+
+std::string extractDoi(const std::string& url) {
+    std::string lowercase = lower(url);
+    std::size_t start = lowercase.find("10.");
+    if (start == std::string::npos) return {};
+    while (start != std::string::npos && (start + 4 >= url.size() || std::isdigit(static_cast<unsigned char>(url[start + 3])) == 0)) {
+        start = lowercase.find("10.", start + 1);
+    }
+    if (start == std::string::npos) return {};
+    std::size_t end = start;
+    while (end < url.size()) {
+        const unsigned char character = static_cast<unsigned char>(url[end]);
+        if (std::isalnum(character) == 0 && character != '/' && character != '.' && character != '_' && character != '-' &&
+            character != '(' && character != ')' && character != ';') {
+            break;
+        }
+        ++end;
+    }
+    std::string doi = url.substr(start, end - start);
+    while (!doi.empty() && (doi.back() == '.' || doi.back() == ')' || doi.back() == ';')) doi.pop_back();
+    for (const std::string_view suffix : {"/html", "/pdf", "/epdf", "/full", "/abstract", "/meta"}) {
+        if (doi.size() > suffix.size() && lower(std::string_view(doi).substr(doi.size() - suffix.size())) == suffix) {
+            doi.resize(doi.size() - suffix.size());
+        }
+    }
+    return doi;
+}
+
+std::string jsonStringValue(const std::string_view object, const std::string_view key) {
+    auto member = json::findJsonMember(object, key);
+    if (!member || !*member) return {};
+    std::size_t position = 0;
+    auto parsed = json::parseJsonString(**member, position);
+    return parsed ? std::move(*parsed) : std::string{};
+}
+
+std::string firstJsonArrayString(const std::string_view object, const std::string_view key) {
+    auto member = json::findJsonMember(object, key);
+    if (!member || !*member) return {};
+    auto elements = json::jsonArrayElements(**member);
+    if (!elements || elements->empty()) return {};
+    std::size_t position = 0;
+    auto parsed = json::parseJsonString(elements->front(), position);
+    return parsed ? std::move(*parsed) : std::string{};
+}
+
+void appendUtf8(std::string& output, unsigned long codepoint) {
+    if (codepoint < 0x80) {
+        output.push_back(static_cast<char>(codepoint));
+    } else if (codepoint < 0x800) {
+        output.push_back(static_cast<char>(0xc0 | (codepoint >> 6)));
+        output.push_back(static_cast<char>(0x80 | (codepoint & 0x3f)));
+    } else if (codepoint < 0x10000) {
+        output.push_back(static_cast<char>(0xe0 | (codepoint >> 12)));
+        output.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f)));
+        output.push_back(static_cast<char>(0x80 | (codepoint & 0x3f)));
+    } else if (codepoint <= 0x10ffff) {
+        output.push_back(static_cast<char>(0xf0 | (codepoint >> 18)));
+        output.push_back(static_cast<char>(0x80 | ((codepoint >> 12) & 0x3f)));
+        output.push_back(static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f)));
+        output.push_back(static_cast<char>(0x80 | (codepoint & 0x3f)));
+    }
+}
+
+std::string decodeHtmlEntities(const std::string& input) {
+    std::string output;
+    output.reserve(input.size());
+    for (std::size_t index = 0; index < input.size();) {
+        if (input[index] != '&') {
+            output.push_back(input[index++]);
+            continue;
+        }
+        const std::size_t end = input.find(';', index + 1);
+        if (end == std::string::npos || end - index > 12) {
+            output.push_back(input[index++]);
+            continue;
+        }
+        const std::string entity = input.substr(index + 1, end - index - 1);
+        if (entity == "amp") output.push_back('&');
+        else if (entity == "lt") output.push_back('<');
+        else if (entity == "gt") output.push_back('>');
+        else if (entity == "quot") output.push_back('"');
+        else if (entity == "apos") output.push_back('\'');
+        else if (entity == "nbsp") output.push_back(' ');
+        else if (!entity.empty() && entity.front() == '#') {
+            try {
+                const unsigned long codepoint = entity.size() > 1 && (entity[1] == 'x' || entity[1] == 'X')
+                                                    ? std::stoul(entity.substr(2), nullptr, 16)
+                                                    : std::stoul(entity.substr(1), nullptr, 10);
+                appendUtf8(output, codepoint);
+            } catch (...) {
+                output.append(input, index, end - index + 1);
+            }
+        } else {
+            output.append(input, index, end - index + 1);
+        }
+        index = end + 1;
+    }
+    return output;
+}
+
+std::string stripMarkup(const std::string& input) {
+    std::string output;
+    output.reserve(input.size());
+    bool in_tag = false;
+    for (const char character : input) {
+        if (character == '<') {
+            in_tag = true;
+            output.push_back(' ');
+            continue;
+        }
+        if (character == '>' && in_tag) {
+            in_tag = false;
+            continue;
+        }
+        if (!in_tag) output.push_back(character);
+    }
+    return normalizedWhitespace(decodeHtmlEntities(output));
+}
+
+std::string fetchCrossrefMetadata(const std::string& doi, const std::stop_token stop_token) {
+    if (doi.empty()) return {};
+    const std::array<std::string, 1> headers{"Accept: application/json"};
+    const std::string api_url = "https://api.crossref.org/works/" + percentEncode(doi);
+    auto response = performHttpRequest({.method = HttpMethod::Get,
+                                        .url = api_url,
+                                        .headers = headers,
+                                        .body = {},
+                                        .idle_timeout_seconds = 5,
+                                        .total_timeout_seconds = 8,
+                                        .maximum_response_bytes = 1024 * 1024,
+                                        .stop_token = stop_token,
+                                        .redirect_limit = 3,
+                                        .user_agent = browser_user_agent});
+    if (!response || response->status != 200 || response->body.empty()) return {};
+    auto message_member = json::findJsonMember(response->body, "message");
+    if (!message_member || !*message_member) return {};
+    const std::string_view message = **message_member;
+
+    const std::string title = firstJsonArrayString(message, "title");
+    const std::string journal = firstJsonArrayString(message, "container-title");
+    const std::string abstract = stripMarkup(jsonStringValue(message, "abstract"));
+    std::string authors;
+    auto authors_member = json::findJsonMember(message, "author");
+    if (authors_member && *authors_member) {
+        auto elements = json::jsonArrayElements(**authors_member);
+        if (elements) {
+            for (const std::string_view author : *elements) {
+                const std::string given = jsonStringValue(author, "given");
+                const std::string family = jsonStringValue(author, "family");
+                std::string name = normalizedWhitespace(given + " " + family);
+                if (name.empty()) continue;
+                if (!authors.empty()) authors += "; ";
+                authors += name;
+            }
+        }
+    }
+
+    std::string output;
+    if (!title.empty()) output += "Title: " + title + "\n";
+    if (!authors.empty()) output += "Authors: " + authors + "\n";
+    if (!journal.empty()) output += "Journal: " + journal + "\n";
+    output += "DOI: " + doi + "\n";
+    if (!abstract.empty()) output += "\nAbstract\n" + abstract + "\n";
+    return output;
+}
+
+std::expected<std::string, std::string> fetchSimpleText(const std::string& url, const std::stop_token stop_token) {
+    const std::array<std::string, 1> headers{"Accept: application/json,text/plain;q=0.8,*/*;q=0.5"};
+    auto response = performHttpRequest({.method = HttpMethod::Get,
+                                        .url = url,
+                                        .headers = headers,
+                                        .body = {},
+                                        .idle_timeout_seconds = 5,
+                                        .total_timeout_seconds = 8,
+                                        .maximum_response_bytes = 1024 * 1024,
+                                        .stop_token = stop_token,
+                                        .redirect_limit = 3,
+                                        .user_agent = browser_user_agent});
+    if (!response) return std::unexpected(response.error());
+    if (response->status < 200 || response->status >= 300 || response->body.empty()) return std::unexpected("metadata endpoint unavailable");
+    return response->body;
+}
+
+std::vector<std::string> jsonStringValues(const std::string_view json, const std::string_view key) {
+    const std::string needle = "\"" + std::string(key) + "\":";
+    std::vector<std::string> values;
+    std::size_t position = 0;
+    while ((position = json.find(needle, position)) != std::string_view::npos) {
+        position += needle.size();
+        while (position < json.size() && std::isspace(static_cast<unsigned char>(json[position])) != 0) ++position;
+        if (position < json.size() && json[position] == '"') {
+            auto value = json::parseJsonString(json, position);
+            if (value && !value->empty()) values.push_back(std::move(*value));
+        }
+    }
+    return values;
+}
+
+std::string hostFromUrl(const std::string& url);
+
+std::string fetchOpenAlexPdf(const std::string& doi, const std::string& origin_host, const std::stop_token stop_token) {
+    if (doi.empty()) return {};
+    const std::string api = "https://api.openalex.org/works/https://doi.org/" + percentEncode(doi);
+    auto body = fetchSimpleText(api, stop_token);
+    if (!body) return {};
+    const std::vector<std::string> pdf_urls = jsonStringValues(*body, "pdf_url");
+    const auto try_pdf = [&](const std::string& pdf_url) -> std::string {
+        auto valid = validatedUrl(pdf_url);
+        if (!valid) return {};
+        const std::array<std::string, 1> headers{"Accept: application/pdf,*/*;q=0.5"};
+        auto pdf = performHttpRequest({.method = HttpMethod::Get,
+                                       .url = *valid,
+                                       .headers = headers,
+                                       .body = {},
+                                       .idle_timeout_seconds = 6,
+                                       .total_timeout_seconds = 12,
+                                       .maximum_response_bytes = maximum_fetch_bytes,
+                                       .stop_token = stop_token,
+                                       .redirect_limit = 4,
+                                       .user_agent = browser_user_agent});
+        if (!pdf || pdf->status < 200 || pdf->status >= 300) return {};
+        if (!pdf->body.starts_with("%PDF-") && pdf->content_type.find("pdf") == std::string::npos) return {};
+        return extractPdfText(pdf->body);
+    };
+    for (const bool alternate_only : {true, false}) {
+        for (const std::string& pdf_url : pdf_urls) {
+            if (alternate_only && hostFromUrl(pdf_url) == origin_host) continue;
+            std::string text = try_pdf(pdf_url);
+            if (!text.empty()) return text;
+        }
+    }
+    return {};
+}
+
+std::string hostFromUrl(const std::string& url) {
+    const std::size_t scheme_end = url.find("://");
+    if (scheme_end == std::string::npos) return {};
+    const std::size_t begin = scheme_end + 3;
+    std::size_t end = url.find_first_of("/?", begin);
+    std::string authority = url.substr(begin, end == std::string::npos ? end : end - begin);
+    if (!authority.empty() && authority.front() == '[') {
+        const std::size_t closing = authority.find(']');
+        return lower(authority.substr(1, closing == std::string::npos ? closing : closing - 1));
+    }
+    return lower(authority.substr(0, authority.find(':')));
+}
+
+std::string lastUrlPathSegment(const std::string& url) {
+    std::size_t end = url.find_first_of("?#");
+    if (end == std::string::npos) end = url.size();
+    std::size_t begin = end;
+    while (begin > 0 && url[begin - 1] != '/') --begin;
+    std::string segment = url.substr(begin, end - begin);
+    if (segment.empty() && begin > 1) {
+        --begin;
+        end = begin;
+        while (begin > 0 && url[begin - 1] != '/') --begin;
+        segment = url.substr(begin, end - begin);
+    }
+    return segment;
+}
+
+std::string fetchWikitreeMetadata(const std::string& url, const std::stop_token stop_token) {
+    const std::string host = hostFromUrl(url);
+    if (host != "www.wikitree.com" && host != "wikitree.com") return {};
+    const std::size_t wiki = url.find("/wiki/");
+    if (wiki == std::string::npos) return {};
+    std::size_t begin = wiki + 6;
+    std::size_t end = url.find_first_of("/?#", begin);
+    const std::string key = url.substr(begin, end == std::string::npos ? end : end - begin);
+    if (key.empty()) return {};
+    const std::string api = "https://api.wikitree.com/api.php?action=getProfile&key=" + percentEncode(key) +
+                            "&fields=FirstName,MiddleName,LastNameAtBirth,LastNameCurrent,BirthDate,BirthLocation,DeathDate,DeathLocation,Bio&format=json";
+    auto body = fetchSimpleText(api, stop_token);
+    if (!body) return {};
+    auto rows = json::jsonArrayElements(*body);
+    if (!rows || rows->empty()) return {};
+    auto profile_member = json::findJsonMember(rows->front(), "profile");
+    if (!profile_member || !*profile_member) return {};
+    const std::string_view profile = **profile_member;
+    auto field = [&profile](const std::string_view name) { return jsonStringValue(profile, name); };
+    const std::string first = field("FirstName");
+    const std::string middle = field("MiddleName");
+    const std::string birth_name = field("LastNameAtBirth");
+    const std::string current_name = field("LastNameCurrent");
+    std::string output;
+    if (!birth_name.empty() && birth_name != current_name) {
+        output += "Full name with birth and married surnames: " + normalizedWhitespace(first + " " + middle + " " + birth_name + " " + current_name) + "\n";
+    }
+    output += "Name: " + normalizedWhitespace(first + " " + middle + " " + current_name) + "\n";
+    output += "Birth name: " + normalizedWhitespace(first + " " + middle + " " + birth_name) + "\n";
+    if (!field("BirthDate").empty()) output += "Birth date: " + field("BirthDate") + "\n";
+    if (!field("BirthLocation").empty()) output += "Birth location: " + field("BirthLocation") + "\n";
+    if (!field("DeathDate").empty()) output += "Death date: " + field("DeathDate") + "\n";
+    if (!field("DeathLocation").empty()) output += "Death location: " + field("DeathLocation") + "\n";
+    const std::string bio = field("bio");
+    if (!bio.empty()) output += "\nBiography\n" + bio + "\n";
+    return output;
+}
+
+std::string renderedJsonString(const std::string_view object, const std::string_view key) {
+    auto member = json::findJsonMember(object, key);
+    if (!member || !*member) return {};
+    return jsonStringValue(**member, "rendered");
+}
+
+std::string percentDecode(const std::string_view value) {
+    std::string output;
+    for (std::size_t index = 0; index < value.size(); ++index) {
+        if (value[index] == '%' && index + 2 < value.size()) {
+            const auto hex = [](const char character) -> int {
+                if (character >= '0' && character <= '9') return character - '0';
+                if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+                if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+                return -1;
+            };
+            const int high = hex(value[index + 1]);
+            const int low_digit = hex(value[index + 2]);
+            if (high >= 0 && low_digit >= 0) {
+                output.push_back(static_cast<char>((high << 4) + low_digit));
+                index += 2;
+                continue;
+            }
+        }
+        output.push_back(value[index]);
+    }
+    return output;
+}
+
+std::string jsonStringAt(const std::string_view json, const std::size_t position) {
+    std::size_t cursor = position;
+    json::skipWhitespace(json, cursor);
+    auto parsed = json::parseJsonString(json, cursor);
+    return parsed ? std::move(*parsed) : std::string{};
+}
+
+std::string mediaWikiParseText(const std::string_view json) {
+    const std::size_t text_key = json.find("\"text\"");
+    if (text_key == std::string_view::npos) return {};
+    const std::size_t star_key = json.find("\"*\"", text_key);
+    if (star_key == std::string_view::npos) return {};
+    const std::size_t colon = json.find(':', star_key + 3);
+    if (colon == std::string_view::npos) return {};
+    return jsonStringAt(json, colon + 1);
+}
+
+std::string fetchMediaWikiMetadata(const std::string& url, const std::stop_token stop_token) {
+    const std::size_t scheme_end = url.find("://");
+    if (scheme_end == std::string::npos) return {};
+    const std::size_t path_start = url.find('/', scheme_end + 3);
+    if (path_start == std::string::npos) return {};
+    const std::size_t wiki = url.find("/wiki/", path_start);
+    if (wiki != path_start) return {};
+    std::string title = percentDecode(std::string_view(url).substr(wiki + 6));
+    const std::size_t title_end = title.find_first_of("?#");
+    if (title_end != std::string::npos) title.resize(title_end);
+    while (!title.empty() && title.back() == '/') title.pop_back();
+    if (title.empty()) return {};
+    const std::string origin = url.substr(0, path_start);
+    const std::string api = origin + "/api.php?action=parse&page=" + percentEncode(title) +
+                            "&prop=text%7Cdisplaytitle&format=json&redirects=1";
+    auto body = fetchSimpleText(api, stop_token);
+    if (!body) return {};
+    const std::string html = mediaWikiParseText(*body);
+    if (html.empty()) return {};
+    const HtmlExtraction extracted = extractHtmlContent("<html><body>" + html + "</body></html>", url);
+    std::string content = extracted.content;
+    if (content.empty()) content = stripMarkup(html);
+    if (content.empty()) return {};
+    std::string display_title;
+    const std::size_t display_key = body->find("\"displaytitle\"");
+    if (display_key != std::string::npos) {
+        const std::size_t display_colon = body->find(':', display_key + 15);
+        if (display_colon != std::string::npos) display_title = jsonStringAt(*body, display_colon + 1);
+    }
+    if (!display_title.empty()) content += "\n\nPage title: " + stripMarkup(display_title) + "\n";
+    return content;
+}
+
+std::string fetchWordpressMetadata(const std::string& url, const std::stop_token stop_token) {
+    const std::string slug = lastUrlPathSegment(url);
+    if (slug.empty() || slug.find('.') != std::string::npos) return {};
+    const std::size_t scheme_end = url.find("://");
+    const std::size_t path = url.find('/', scheme_end + 3);
+    const std::string origin = path == std::string::npos ? url : url.substr(0, path);
+    const std::string api = origin + "/wp-json/wp/v2/posts?slug=" + percentEncode(slug);
+    auto body = fetchSimpleText(api, stop_token);
+    if (!body) return {};
+    auto posts = json::jsonArrayElements(*body);
+    if (!posts || posts->empty()) return {};
+    const std::string_view post = posts->front();
+    const std::string title = stripMarkup(renderedJsonString(post, "title"));
+    std::string content_html = renderedJsonString(post, "content");
+    if (content_html.empty()) content_html = renderedJsonString(post, "excerpt");
+    const HtmlExtraction extracted = extractHtmlContent("<html><body>" + content_html + "</body></html>", url);
+    std::string content = extracted.content;
+    if (content.empty()) content = stripMarkup(content_html);
+    if (title.empty() && content.empty()) return {};
+    std::string output = content;
+    if (!title.empty()) {
+        if (!output.empty()) output += "\n\n";
+        output += "Page title: " + title + "\n";
+    }
+    return output;
+}
+
 std::string sliceOutput(const std::string& content, const std::size_t offset, const std::size_t max_characters) {
     if (offset >= content.size()) return {};
     std::size_t begin = offset;
@@ -904,6 +1546,54 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
         "Accept: text/html,application/xhtml+xml,text/plain,application/json,application/xml;q=0.8,*/*;q=0.5",
         "Accept-Language: en-US,en;q=0.8",
     };
+    const std::string doi = extractDoi(*valid_url);
+    const auto metadata_fallback = [&](const bool allow_browser) -> std::optional<ToolResult> {
+        std::string metadata = fetchWikitreeMetadata(*valid_url, stop_token);
+        std::string metadata_source = "WikiTree API";
+        if (metadata.empty()) {
+            metadata = fetchMediaWikiMetadata(*valid_url, stop_token);
+            metadata_source = "MediaWiki API";
+        }
+        if (metadata.empty()) {
+            metadata = fetchWordpressMetadata(*valid_url, stop_token);
+            metadata_source = "WordPress REST API";
+        }
+        if (metadata.empty() && allow_browser) {
+            const std::string rendered = renderWithBrowser(*valid_url, stop_token);
+            if (!rendered.empty()) {
+                const HtmlExtraction extracted = extractHtmlContent(rendered, *valid_url);
+                if (!extracted.content.empty()) {
+                    if (!extracted.title.empty()) metadata += "Title: " + extracted.title + "\n";
+                    if (!extracted.author.empty()) metadata += "Author: " + extracted.author + "\n";
+                    if (!extracted.journal.empty()) metadata += "Journal: " + extracted.journal + "\n";
+                    if (!extracted.published.empty()) metadata += "Published: " + extracted.published + "\n";
+                    if (!extracted.doi.empty()) metadata += "DOI: " + extracted.doi + "\n";
+                    if (!extracted.description.empty()) metadata += "Description: " + extracted.description + "\n";
+                    if (!extracted.keywords.empty()) metadata += "Keywords: " + extracted.keywords + "\n";
+                    if (!metadata.empty()) metadata += "\n";
+                    metadata += extracted.content;
+                    metadata_source = "browser-rendered origin";
+                }
+            }
+        }
+        if (metadata.empty()) {
+            metadata = fetchOpenAlexPdf(doi, hostFromUrl(*valid_url), stop_token);
+            metadata_source = "OpenAlex alternate PDF";
+        }
+        if (metadata.empty()) {
+            metadata = fetchCrossrefMetadata(doi, stop_token);
+            metadata_source = "Crossref API";
+        }
+        if (metadata.empty()) return std::nullopt;
+        if (!query->empty()) metadata = filterForQuery(metadata, *query);
+        metadata = sliceOutput(metadata, *offset, *max_characters);
+        std::string output;
+        output += "Source: " + *valid_url + "\n";
+        output += "Status: 200\n";
+        output += "Metadata-Source: " + metadata_source + " (origin unavailable)\n\n";
+        output += metadata;
+        return ToolResult{.output = std::move(output), .edit = {}};
+    };
     auto response = performHttpRequest({.method = HttpMethod::Get,
                                         .url = *valid_url,
                                         .headers = headers,
@@ -914,11 +1604,18 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
                                         .stop_token = stop_token,
                                         .redirect_limit = 5,
                                         .user_agent = browser_user_agent});
-    if (!response) return std::unexpected(response.error());
+    if (!response) {
+        if (auto fallback = metadata_fallback(true)) return *fallback;
+        return std::unexpected(response.error());
+    }
     if (response->status < 200 || response->status >= 300) {
+        if (auto fallback = metadata_fallback(response->status == 202 || response->status == 429)) return *fallback;
         return std::unexpected("Fetch returned HTTP " + std::to_string(response->status));
     }
-    if (response->body.empty()) return std::unexpected("Fetch returned an empty response");
+    if (response->body.empty()) {
+        if (auto fallback = metadata_fallback(true)) return *fallback;
+        return std::unexpected("Fetch returned an empty response");
+    }
 
     const std::string content_type = lower(response->content_type);
     const bool pdf = content_type.find("pdf") != std::string::npos || response->body.starts_with("%PDF-");
@@ -928,36 +1625,29 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
     std::string title;
     std::string description;
     std::string author;
+    std::string keywords;
+    std::string journal;
+    std::string published;
+    std::string citation_doi;
     if (pdf) {
         content = extractPdfText(response->body);
         if (content.empty()) return std::unexpected("No readable PDF text could be extracted");
     } else if (!html || *raw) {
         content = response->body;
     } else {
-        HtmlDocumentPtr document(lxb_html_document_create());
-        if (!document) return std::unexpected("Could not allocate HTML parser");
-        if (lxb_html_document_parse(document.get(), reinterpret_cast<const lxb_char_t*>(response->body.data()),
-                                    response->body.size()) != LXB_STATUS_OK) {
-            return std::unexpected("Could not parse HTML document");
+        const HtmlExtraction extracted = extractHtmlContent(response->body, response->effective_url.empty() ? *valid_url : response->effective_url);
+        content = extracted.content;
+        title = extracted.title;
+        description = extracted.description;
+        author = extracted.author;
+        keywords = extracted.keywords;
+        journal = extracted.journal;
+        published = extracted.published;
+        citation_doi = extracted.doi;
+        if (content.empty()) {
+            if (auto fallback = metadata_fallback(true)) return *fallback;
+            return std::unexpected("No readable main content could be extracted");
         }
-        lxb_dom_node_t* document_node = reinterpret_cast<lxb_dom_node_t*>(document.get());
-        std::size_t title_length = 0;
-        const lxb_char_t* raw_title = lxb_html_document_title(document.get(), &title_length);
-        title = normalizedWhitespace(bytesView(raw_title, title_length));
-        description = normalizedWhitespace(firstMetaContent(document_node, "description"));
-        if (description.empty()) description = normalizedWhitespace(firstMetaContent(document_node, "og:description"));
-        author = normalizedWhitespace(firstMetaContent(document_node, "author"));
-        if (author.empty()) author = normalizedWhitespace(firstMetaContent(document_node, "article:author"));
-
-        lxb_dom_node_t* root = chooseContentRoot(document.get());
-        Renderer renderer{.base_url = response->effective_url.empty() ? *valid_url : response->effective_url};
-        renderer.renderChildren(root, content);
-        if (content.size() < 240) {
-            std::string json_body;
-            findJsonLd(document_node, json_body);
-            if (json_body.size() > content.size()) content = normalizedWhitespace(json_body);
-        }
-        if (content.empty()) return std::unexpected("No readable main content could be extracted");
     }
 
     if (!query->empty()) content = filterForQuery(content, *query);
@@ -969,6 +1659,10 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
     if (!title.empty()) output += "Title: " + title + "\n";
     if (!description.empty()) output += "Description: " + description + "\n";
     if (!author.empty()) output += "Author: " + author + "\n";
+    if (!journal.empty()) output += "Journal: " + journal + "\n";
+    if (!published.empty()) output += "Published: " + published + "\n";
+    if (!citation_doi.empty()) output += "DOI: " + citation_doi + "\n";
+    if (!keywords.empty()) output += "Keywords: " + keywords + "\n";
     output += "\n" + content;
     return ToolResult{.output = std::move(output), .edit = {}};
 }
