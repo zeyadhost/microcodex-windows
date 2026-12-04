@@ -27,11 +27,15 @@ struct HttpRequest {
     long total_timeout_seconds;
     std::size_t maximum_response_bytes;
     std::stop_token stop_token;
+    long redirect_limit = 0;
+    std::string_view user_agent;
 };
 
 struct HttpResponse {
     long status;
     std::string body;
+    std::string effective_url;
+    std::string content_type;
 };
 
 using HttpDataHandler = std::expected<void, std::string> (*)(std::string_view data, void* user_data);

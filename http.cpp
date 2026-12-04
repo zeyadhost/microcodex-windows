@@ -175,6 +175,7 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
         .error = {},
     };
     const std::string url(request.url);
+    const std::string user_agent(request.user_agent.empty() ? "microcodex" : request.user_agent);
     std::array<char, CURL_ERROR_SIZE> curl_error{};
     const auto set_option = [&curl](const CURLoption option, const auto value) {
         return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
@@ -194,8 +195,8 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
         !set_option(CURLOPT_HEADERFUNCTION, &receiveHeader) || !set_option(CURLOPT_HEADERDATA, &state) ||
         !set_option(CURLOPT_XFERINFOFUNCTION, &transferProgress) || !set_option(CURLOPT_XFERINFODATA, &state) ||
         !set_option(CURLOPT_NOPROGRESS, 0L) || !set_option(CURLOPT_ERRORBUFFER, curl_error.data()) ||
-        !set_option(CURLOPT_USERAGENT, "microcodex") || !set_option(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS) ||
-        !set_option(CURLOPT_NOSIGNAL, 1L)) {
+        !set_option(CURLOPT_USERAGENT, user_agent.c_str()) || !set_option(CURLOPT_ACCEPT_ENCODING, "") ||
+        !set_option(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS) || !set_option(CURLOPT_NOSIGNAL, 1L)) {
         return std::unexpected("Could not configure HTTP request");
     }
 
@@ -214,10 +215,20 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
     if (request.total_timeout_seconds > 0 && !set_option(CURLOPT_TIMEOUT, request.total_timeout_seconds)) {
         return std::unexpected("Could not configure HTTP timeout");
     }
+    if (request.redirect_limit > 0 &&
+        (!set_option(CURLOPT_FOLLOWLOCATION, 1L) || !set_option(CURLOPT_MAXREDIRS, request.redirect_limit) ||
+         !set_option(CURLOPT_PROTOCOLS_STR, "http,https") ||
+         !set_option(CURLOPT_REDIR_PROTOCOLS_STR, "http,https"))) {
+        return std::unexpected("Could not configure HTTP redirects");
+    }
 
     const CURLcode result = curl_easy_perform(curl.get());
     long status = 0;
     curl_easy_getinfo(curl.get(), CURLINFO_RESPONSE_CODE, &status);
+    char* effective_url = nullptr;
+    curl_easy_getinfo(curl.get(), CURLINFO_EFFECTIVE_URL, &effective_url);
+    char* content_type = nullptr;
+    curl_easy_getinfo(curl.get(), CURLINFO_CONTENT_TYPE, &content_type);
 
     if (request.stop_token.stop_requested()) return std::unexpected("HTTP request interrupted");
     if (!state.error.empty()) return std::unexpected(std::move(state.error));
@@ -226,7 +237,10 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
             curl_error[0] != '\0' ? std::string(curl_error.data()) : std::string(curl_easy_strerror(result));
         return std::unexpected("HTTP request failed: " + detail);
     }
-    return HttpResponse{.status = status, .body = std::move(state.body)};
+    return HttpResponse{.status = status,
+                        .body = std::move(state.body),
+                        .effective_url = effective_url == nullptr ? std::string{} : std::string(effective_url),
+                        .content_type = content_type == nullptr ? std::string{} : std::string(content_type)};
 }
 
 }  // namespace microcodex

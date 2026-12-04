@@ -14,19 +14,19 @@ ifeq ($(WINDOWS_HOST),1)
 CXX := g++
 CC  := gcc
 EXEEXT := .exe
-PLATFORM_FLAGS += -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -Iwin32
-PLATFORM_LIBS += -lws2_32 -lbcrypt -ladvapi32
+PLATFORM_FLAGS += -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DLEXBOR_STATIC -Iwin32
+PLATFORM_LIBS += -lws2_32 -lbcrypt -ladvapi32 -l:liblexbor_static.a -lpoppler-cpp -lpoppler
 PEAK_RSS_LIBS := -lpsapi
 else ifeq ($(UNAME_S),Darwin)
 CXX := clang++
 CC  := clang
 SDKROOT := $(shell xcrun --sdk macosx --show-sdk-path)
 PLATFORM_FLAGS += -isysroot $(SDKROOT)
-PLATFORM_LIBS += -lcrypto
+PLATFORM_LIBS += -lcrypto -llexbor
 else ifeq ($(UNAME_S),Linux)
 CXX := g++
 CC  := gcc
-PLATFORM_LIBS += -lcrypto
+PLATFORM_LIBS += -lcrypto -llexbor
 else
 $(error Unsupported operating system: $(UNAME_S))
 endif
@@ -96,6 +96,16 @@ $(UNSTRIPPED_TARGET): $(OBJECTS)
 
 $(TARGET): $(UNSTRIPPED_TARGET)
 	$(STRIP) -o $@ $<
+
+WEBFETCH_FIXTURE_SOURCES := tests/webfetch-fixture.cpp http.cpp json.cpp tool.cpp edit.cpp read.cpp
+build/webfetch-fixture$(EXEEXT): $(WEBFETCH_FIXTURE_SOURCES) web_fetch.cpp $(HEADERS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(filter-out -municode,$(LDFLAGS)) $(WEBFETCH_FIXTURE_SOURCES) $(LDLIBS) -o $@
+
+WEBFETCH_CLI_SOURCES := benchmarks/webfetch-cli.cpp http.cpp json.cpp tool.cpp edit.cpp read.cpp
+build/webfetch-cli$(EXEEXT): $(WEBFETCH_CLI_SOURCES) web_fetch.cpp $(HEADERS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(filter-out -municode,$(LDFLAGS)) $(WEBFETCH_CLI_SOURCES) $(LDLIBS) -o $@
 
 build/%.cpp.o: %.cpp
 	@mkdir -p $(dir $@)

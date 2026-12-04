@@ -35,6 +35,7 @@
 #include "skills.h"
 #include "system-prompt.h"
 #include "tool.h"
+#include "web_fetch.h"
 #include "write.h"
 
 namespace {
@@ -299,6 +300,7 @@ std::vector<std::shared_ptr<const ToolBase>> makeCodingTools() {
         R"({"type":"object","properties":{"pattern":{"type":"string"}},"required":["pattern"],"additionalProperties":false})",
         executeGlob));
     tools.emplace_back(makeQuestionTool());
+    tools.emplace_back(makeWebFetchTool());
     tools.emplace_back(std::make_shared<BashTool>(
         "bash",
         "Run a shell command in the user's login-shell environment and return JSON containing stdout, stderr, and "

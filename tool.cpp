@@ -40,6 +40,19 @@ std::expected<std::size_t, std::string> ToolArguments::size(const std::string_vi
     return result;
 }
 
+std::expected<std::size_t, std::string> ToolArguments::size(const std::string_view name, const std::size_t default_value) const {
+    auto value = json::findJsonMember(json_, name);
+    if (!value) return std::unexpected(value.error());
+    const std::optional<std::string_view>& member = *value;
+    if (!member) return default_value;
+    std::size_t result = 0;
+    const auto [end, error] = std::from_chars(member->data(), member->data() + member->size(), result);
+    if (error != std::errc{} || end != member->data() + member->size()) {
+        return std::unexpected("JSON member '" + std::string(name) + "' is not a non-negative integer");
+    }
+    return result;
+}
+
 std::expected<bool, std::string> ToolArguments::boolean(const std::string_view name) const {
     auto value = json::scalarMember(json_, name);
     if (!value) return std::unexpected(value.error());
