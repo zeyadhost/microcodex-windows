@@ -1,0 +1,5482 @@
+{
+  "benchmark": "WebMainBench",
+  "dataset": "C:\\Users\\Administrator\\repos\\WebMainBench\\data\\WebMainBench_545.jsonl",
+  "samples": 545,
+  "metric": "ROUGE-5 F1 using jieba tokenization; MicroCodex output is already Markdown",
+  "precision": 0.634641625923139,
+  "recall": 0.7072696598156653,
+  "f1": 0.6373984249557894,
+  "by_level": {
+    "hard": {
+      "n": 164,
+      "precision": 0.5308175816642132,
+      "recall": 0.6098961411850484,
+      "f1": 0.5225895663920442
+    },
+    "mid": {
+      "n": 218,
+      "precision": 0.6284984320994599,
+      "recall": 0.7149818864154471,
+      "f1": 0.640353230590477
+    },
+    "simple": {
+      "n": 163,
+      "precision": 0.7473186781441566,
+      "recall": 0.7949260503473751,
+      "f1": 0.7489598064042081
+    }
+  },
+  "empty_outputs": 47,
+  "rows": [
+    {
+      "track_id": "33e291cd-5b26-48b1-977f-3c63b45e6d13",
+      "url": "https://www.creativia.ch/en/product-page/logo-palm-institute",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7111111111111111,
+      "recall": 0.7111111111111111,
+      "f1": 0.7111111111111111,
+      "output_chars": 279
+    },
+    {
+      "track_id": "93898d00-0d6c-451d-9f99-4c386c6c2918",
+      "url": "https://www.15shuba.net/html/58/58618/index.html",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.13834463110869696,
+      "recall": 0.39943349576322046,
+      "f1": 0.2055103280055165,
+      "output_chars": 772475
+    },
+    {
+      "track_id": "09507bda-4020-44d3-8ebc-68b54fdf6365",
+      "url": "http://vintagewatchforums.com/viewtopic.php?f=39&t=9715&view=previous",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.5204359673024523,
+      "recall": 0.9794871794871794,
+      "f1": 0.6797153024911031,
+      "output_chars": 996
+    },
+    {
+      "track_id": "d80cf991-ba87-4068-80b4-3e9bd49ac8fd",
+      "url": "http://www.autochina360.com/finance/jingxiaoshanggonggao/898917.html",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.8188256122750074,
+      "recall": 0.7097186700767263,
+      "f1": 0.7603781339909577,
+      "output_chars": 11926
+    },
+    {
+      "track_id": "2f432640-2615-43ee-a5b5-7302f233c45a",
+      "url": "https://v.daum.net/v/20240513125214547",
+      "level": "mid",
+      "language": null,
+      "precision": 0.552482902170681,
+      "recall": 0.9717573221757322,
+      "f1": 0.7044549763033175,
+      "output_chars": 3706
+    },
+    {
+      "track_id": "3026972b-8a26-48c3-bc00-c181138702f2",
+      "url": "https://www.triumphhq.com/terms-of-use/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9885445002107199,
+      "recall": 0.9934162399414777,
+      "f1": 0.9909743826093635,
+      "output_chars": 73709
+    },
+    {
+      "track_id": "b5477868-92da-458a-9a68-b6ea88839664",
+      "url": "https://scpolicycouncil.org/research/whats-in-the-senate-budget",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.790089552238806,
+      "recall": 0.8468134118249296,
+      "f1": 0.8174686515535241,
+      "output_chars": 22830
+    },
+    {
+      "track_id": "15ba247e-de3b-4b42-bf7c-a35a70676621",
+      "url": "http://www.cnn.com/TRANSCRIPTS/1108/27/bn.03.html",
+      "level": "hard",
+      "language": null,
+      "precision": 0.9304327992244967,
+      "recall": 0.9392160248661716,
+      "f1": 0.9348037811515324,
+      "output_chars": 42638
+    },
+    {
+      "track_id": "4c631939-b5d2-4750-a19e-687459751b91",
+      "url": "https://money.cnn.com/2008/01/31/smbusiness/China_outsourcing.fsb/index.htm?postversion=2008020111",
+      "level": "mid",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "6384f153-6abd-4bec-8d36-c5be5385a878",
+      "url": "http://english.china.org.cn/english/2006lh/161224.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.3609712762807225,
+      "recall": 0.8003939592908733,
+      "f1": 0.4975510204081633,
+      "output_chars": 9128
+    },
+    {
+      "track_id": "841cd1f1-7262-40e4-b09c-1e8225f99be7",
+      "url": "https://www.developers.pub/faq/1312719",
+      "level": "mid",
+      "language": null,
+      "precision": 0.15254237288135594,
+      "recall": 0.75,
+      "f1": 0.2535211267605634,
+      "output_chars": 124
+    },
+    {
+      "track_id": "451151b7-eafb-4130-91c6-6fcebbf2d40d",
+      "url": "https://ohnotheydidnt.livejournal.com/128386917.html",
+      "level": "mid",
+      "language": null,
+      "precision": 0.46059782608695654,
+      "recall": 0.10475896168108777,
+      "f1": 0.1706948640483384,
+      "output_chars": 2179
+    },
+    {
+      "track_id": "7e6b2138-6d0d-44b4-aa02-030662854a0a",
+      "url": "http://news.china.com.cn/2024-05/13/content_117184963.shtml",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9772117962466488,
+      "recall": 0.9516971279373369,
+      "f1": 0.9642857142857143,
+      "output_chars": 1327
+    },
+    {
+      "track_id": "204247e5-33cf-408a-90a6-30e01926a7d8",
+      "url": "https://politics.stackexchange.com/questions/88539/have-the-results-of-any-u-s-presidential-election-other-than-2000-2020-been-wi",
+      "level": "mid",
+      "language": null,
+      "precision": 0.7348434377081945,
+      "recall": 0.9052113254000821,
+      "f1": 0.8111785254642396,
+      "output_chars": 8453
+    },
+    {
+      "track_id": "a11bd2b9-04d2-40bf-970e-1417b80e994f",
+      "url": "https://www.kunena.org/forum/general-questions-and-how-tos/168417-social-login-options-like-facebook",
+      "level": "mid",
+      "language": null,
+      "precision": 0.27925531914893614,
+      "recall": 0.9170305676855895,
+      "f1": 0.42813455657492355,
+      "output_chars": 1977
+    },
+    {
+      "track_id": "4fe41300-7917-4a1c-9b23-6add9545b465",
+      "url": "http://demo.designwall.com/dwqa/question/a-few-quick-pre-sale-questions/",
+      "level": "hard",
+      "language": null,
+      "precision": 0.851373182552504,
+      "recall": 0.9039451114922813,
+      "f1": 0.8768718801996672,
+      "output_chars": 1532
+    },
+    {
+      "track_id": "ddf805f7-e683-4cc7-8270-e9a0b2e08272",
+      "url": "http://japanese.china.org.cn/life/txt/2010-08/27/content_20809258.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9508196721311475,
+      "recall": 0.8982300884955752,
+      "f1": 0.9237770193401592,
+      "output_chars": 543
+    },
+    {
+      "track_id": "86ce8fb6-8e4f-47a0-967f-62cfc0673d7d",
+      "url": "https://www.gm-trucks.com/forums/profile/189979-sevenall/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.38810425996095993,
+      "recall": 0.8788351534061363,
+      "f1": 0.538430904022302,
+      "output_chars": 22473
+    },
+    {
+      "track_id": "3f5ddb5c-68d8-4adc-a9a9-134fb2cab452",
+      "url": "https://piyao.kepuchina.cn/rumor/rumordetail?id=agqQ",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9558823529411765,
+      "recall": 0.9831932773109243,
+      "f1": 0.9693454846727424,
+      "output_chars": 1034
+    },
+    {
+      "track_id": "66d99d9e-30be-42cd-b430-14a88264b11e",
+      "url": "http://portuguese.news.cn/20230715/6a2edc0fc4d94bdc88415f232bfbdb4f/c.html",
+      "level": "mid",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 161
+    },
+    {
+      "track_id": "3b274f30-6f59-48e2-8faf-8d2bd6e39cbc",
+      "url": "http://www.money.cnn.com/2012/04/23/pf/stocks-bonds-best-deals.moneymag/index.htm",
+      "level": "hard",
+      "language": null,
+      "precision": 0.722983870967742,
+      "recall": 0.9055555555555556,
+      "f1": 0.8040358744394619,
+      "output_chars": 6345
+    },
+    {
+      "track_id": "878ae5d9-a53b-4ecb-a509-626880230c52",
+      "url": "http://yn.news.cn/20231210/8874add6a4b24ea687e109b0a60177b8/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9212121212121213,
+      "f1": 0.9589905362776024,
+      "output_chars": 240
+    },
+    {
+      "track_id": "7cdb7231-9337-4104-a562-9b8f285add7d",
+      "url": "https://www.w3school.com.cn/python/numpy_creating_arrays.asp",
+      "level": "hard",
+      "language": null,
+      "precision": 0.7825015403573629,
+      "recall": 0.9541697971450037,
+      "f1": 0.8598510494245092,
+      "output_chars": 2580
+    },
+    {
+      "track_id": "a467bce5-cc8c-4b83-89d4-a6d6caa19d47",
+      "url": "https://m.weibo.cn/detail/5061814331376054",
+      "level": "simple",
+      "language": null,
+      "precision": 0.680672268907563,
+      "recall": 0.1937799043062201,
+      "f1": 0.30167597765363136,
+      "output_chars": 202
+    },
+    {
+      "track_id": "76621bb2-8a15-42d1-8f0a-c2059b4fda48",
+      "url": "http://visen.knau.kharkov.ua/201942_31.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8260001597061407,
+      "recall": 0.788895668090299,
+      "f1": 0.8070216500877707,
+      "output_chars": 28648
+    },
+    {
+      "track_id": "b115dc5f-bb53-46ed-ba92-8a19b107a953",
+      "url": "http://www.linuxdoc.org/HOWTO/Soundblaster-AWE-4.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7340966921119593,
+      "recall": 0.8180529300567108,
+      "f1": 0.7738042020563255,
+      "output_chars": 5089
+    },
+    {
+      "track_id": "ecc35774-1762-47a7-9ab1-c5bc23de2da0",
+      "url": "https://patternmemommy.com/tag/sheet-cake/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.759493670886076,
+      "recall": 0.6030150753768844,
+      "f1": 0.6722689075630252,
+      "output_chars": 411
+    },
+    {
+      "track_id": "1901f91c-ee23-47b1-afc0-35ea9c7001bd",
+      "url": "https://chocswirl.wordpress.com/2010/04/07/hot-cross-buns-and-a-bread-butter-pudding/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8943298969072165,
+      "recall": 0.8167908983915261,
+      "f1": 0.8538035677670699,
+      "output_chars": 5567
+    },
+    {
+      "track_id": "c85e14d1-b0be-4c7b-a396-108c1a895474",
+      "url": "http://unitrabbits.365blog.jp/e463205.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7224231464737794,
+      "recall": 0.03298926507018993,
+      "f1": 0.06309721235094369,
+      "output_chars": 1207
+    },
+    {
+      "track_id": "69e1b81d-0ed7-4555-ba57-4161cff5dc9a",
+      "url": "http://tifloloskimuzej.hr/news_en.aspx?idNews=431",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "536ad619-ad03-4c1c-a05b-ecdf38cdf4ed",
+      "url": "http://essaysforstudent.com/essay/Fidelity-Gene/6445.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "e76e6c7c-f3bd-456e-86e3-95d1e75f4688",
+      "url": "https://www.delaware.pro/en-nl/info/employees-first",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8333333333333334,
+      "recall": 0.5708661417322834,
+      "f1": 0.677570093457944,
+      "output_chars": 1069
+    },
+    {
+      "track_id": "64a6b13c-b476-4ff8-9f95-20df9d965149",
+      "url": "http://german.china.org.cn/txt/2024-03/25/content_117082501.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9479041916167664,
+      "recall": 0.9507507507507508,
+      "f1": 0.9493253373313343,
+      "output_chars": 5798
+    },
+    {
+      "track_id": "ec9dc1a1-9858-49e6-93a7-70fe632a85a7",
+      "url": "https://kepu.gmw.cn/2022-01/04/content_35425530.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9387442572741195,
+      "recall": 0.9259818731117825,
+      "f1": 0.932319391634981,
+      "output_chars": 1117
+    },
+    {
+      "track_id": "a51449eb-3969-4e8a-bd95-ab3092d2dd40",
+      "url": "https://jp.news.cn/20231208/915f939d6c5b48aba1145d821210d66d/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9258920402561757,
+      "recall": 0.9125338142470695,
+      "f1": 0.9191643960036331,
+      "output_chars": 1234
+    },
+    {
+      "track_id": "4326f7b6-8d26-475f-875a-12197eb8ab33",
+      "url": "https://news.gmw.cn/2018-09/02/content_30925412.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.7666666666666667,
+      "recall": 0.8846153846153846,
+      "f1": 0.8214285714285715,
+      "output_chars": 545
+    },
+    {
+      "track_id": "4d998011-cada-49c3-85ea-18faa7156f8a",
+      "url": "https://kepu.gmw.cn/2023-08/18/content_36773345.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.6016949152542372,
+      "recall": 0.7553191489361702,
+      "f1": 0.6698113207547169,
+      "output_chars": 217
+    },
+    {
+      "track_id": "8e739642-317c-40d6-976a-96158bfb36d3",
+      "url": "https://citycollegenews.com/6196/features/one-world-week/?print=true",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "1a957513-9bc0-408f-9575-3e077d4fab3e",
+      "url": "http://www.sx.news.cn/20240401/7859d8f491f24f8f886565321258980d/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9514563106796117,
+      "f1": 0.9751243781094527,
+      "output_chars": 562
+    },
+    {
+      "track_id": "342e0a30-5b4d-4982-ada7-d9a47351fb9f",
+      "url": "https://forum.squarespace.com/topic/298933-how-to-hide-specific-product-variant-options-from-product-detail-page/",
+      "level": "mid",
+      "language": null,
+      "precision": 0.967948717948718,
+      "recall": 0.3081632653061224,
+      "f1": 0.46749226006191946,
+      "output_chars": 376
+    },
+    {
+      "track_id": "ce681234-2135-41c7-baf1-2b3f290d7113",
+      "url": "https://v.gmw.cn/2018-07/25/content_30083387.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9144144144144144,
+      "f1": 0.9552941176470588,
+      "output_chars": 668
+    },
+    {
+      "track_id": "1745184f-92d4-4be5-8b35-dd2039fe08c1",
+      "url": "https://www.engadget.com/pre-orders-for-ghost-of-tsushima-on-pc-are-being-canceled-in-countries-without-psn-access-155429366.html",
+      "level": "mid",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 700
+    },
+    {
+      "track_id": "9b380ce5-1392-4b19-85e7-840d8341263a",
+      "url": "http://www.animenewsservice.com/archives-oct2/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9252,
+      "recall": 0.922555341354783,
+      "f1": 0.9238757780514597,
+      "output_chars": 82482
+    },
+    {
+      "track_id": "e63c6521-2b37-45e5-9190-393a80d28d10",
+      "url": "https://www.anan.gov.cn/anan/fgbz/202103/829379b26ce14a38a484ae95f9cce238.shtml",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.980986871887732,
+      "recall": 0.9805429864253393,
+      "f1": 0.980764878931885,
+      "output_chars": 20777
+    },
+    {
+      "track_id": "4d0f20e7-ee39-4337-83d2-d49b8bff9080",
+      "url": "https://mossyskull.com/reading/tempests-challenge/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.5615425250924458,
+      "recall": 0.8317683881064163,
+      "f1": 0.6704509618416903,
+      "output_chars": 9447
+    },
+    {
+      "track_id": "72e38c76-399e-4b69-865a-5525aa9be7b6",
+      "url": "https://www.scienceforums.net/topic/131993-sum-of-prime-numbers/",
+      "level": "simple",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 266
+    },
+    {
+      "track_id": "75b0c1e9-d112-46d0-adc8-d1d09aa48731",
+      "url": "http://www.nashvillebusinessnetworking.com/why-you-should-opt-for-dmi-office-furniture/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "9ac50a30-4e84-4e1e-811d-147e3baef626",
+      "url": "https://nasional.kompas.com/read/2024/05/13/14045651/momen-jokowi-bersimpuh-sambil-makan-pisang-saat-kunjungi-pasar-di-sultra",
+      "level": "hard",
+      "language": null,
+      "precision": 0.7067307692307693,
+      "recall": 0.7567567567567568,
+      "f1": 0.7308887507768801,
+      "output_chars": 2533
+    },
+    {
+      "track_id": "c0d04080-d473-47ce-b886-a63ddded895f",
+      "url": "http://www.china.org.cn/video/2010-08/05/content_20647826.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9818456883509834,
+      "f1": 0.9908396946564886,
+      "output_chars": 1994
+    },
+    {
+      "track_id": "92933804-56b4-4a4c-8718-e2d123f92498",
+      "url": "http://www.thesinclairmethod.com/community/viewtopic.php?f=5&t=19",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.4957885912738014,
+      "recall": 0.9983280817953829,
+      "f1": 0.6625448764796569,
+      "output_chars": 358868
+    },
+    {
+      "track_id": "63cfc5dd-1737-485f-9bc9-cacc65299ba8",
+      "url": "https://tianya.im/t.php?id=4439",
+      "level": "mid",
+      "language": null,
+      "precision": 0.5563164534150298,
+      "recall": 0.8857962697274031,
+      "f1": 0.6834181979189727,
+      "output_chars": 9394
+    },
+    {
+      "track_id": "7dd22837-8b51-4541-b4c5-34fabcf49b4f",
+      "url": "http://www.xuehuahua.cc/e/action/ListInfo/?classid=120",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.4340677408747123,
+      "recall": 0.842911877394636,
+      "f1": 0.5730410245278924,
+      "output_chars": 6051
+    },
+    {
+      "track_id": "bf4e0084-5d96-430b-ae1d-95c79249819b",
+      "url": "http://m.gmw.cn/2024-04/04/content_37246113.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9842696629213483,
+      "recall": 0.9501084598698482,
+      "f1": 0.966887417218543,
+      "output_chars": 756
+    },
+    {
+      "track_id": "b2cffd45-69be-449f-bb0b-e0f33b0dfa68",
+      "url": "http://guoxue.whu.edu.cn/index.php/teacher/show/id/167",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "3f1b5e80-ca8f-4e88-a805-3927c707e20b",
+      "url": "http://www.ppsuliaoban.com/news/254.html",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.8140845070422535,
+      "recall": 0.9059561128526645,
+      "f1": 0.857566765578635,
+      "output_chars": 593
+    },
+    {
+      "track_id": "545e8df0-8995-49d0-8d01-278412874893",
+      "url": "https://uk.bodylap.com/collections/tops/products/lucina-mesh-top",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6820083682008368,
+      "recall": 0.7874396135265701,
+      "f1": 0.7309417040358744,
+      "output_chars": 615
+    },
+    {
+      "track_id": "3cc861ef-a73f-4c68-89eb-6b18d45b8fa9",
+      "url": "https://prettybuyers.com/products/led-meteor-shower-rain-lights-30cm-50cm-waterproof-xmas-decoration-light-falling-string-lights-for-party-christmas-lights-d30",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4420253164556962,
+      "recall": 0.8765060240963856,
+      "f1": 0.587680915516661,
+      "output_chars": 5630
+    },
+    {
+      "track_id": "9538a989-291a-475a-bf87-4fd49af1cdf4",
+      "url": "http://csj.news.cn/20240320/7d96894ab172478e936be61a74e92d5d/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9740566037735849,
+      "f1": 0.986857825567503,
+      "output_chars": 732
+    },
+    {
+      "track_id": "650d4f85-2dbb-44a8-822c-bf50bcea9e19",
+      "url": "https://xczx.news.cn/20240313/0d0826f0839347188731b1aeb3311da1/c.html",
+      "level": "mid",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9591836734693877,
+      "f1": 0.9791666666666666,
+      "output_chars": 432
+    },
+    {
+      "track_id": "5a486eb4-e159-4cf9-ac8f-d68c40f19a4a",
+      "url": "https://www.theorychina.org.cn/llzg-xs/qkyl/zgzydxgjxzxyxb_949/2022nd4q/",
+      "level": "hard",
+      "language": null,
+      "precision": 0.9725274725274725,
+      "recall": 0.9340369393139841,
+      "f1": 0.9528936742934051,
+      "output_chars": 643
+    },
+    {
+      "track_id": "313599c7-bd34-4025-b479-aa2a78a234f1",
+      "url": "http://www.talitacaselato.com.br/blog/f93001-how-to-make-custard-without-custard-powder",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.3169877408056042,
+      "recall": 0.9962042133232112,
+      "f1": 0.48094190947407006,
+      "output_chars": 39024
+    },
+    {
+      "track_id": "add6bde9-c1f4-46a1-95e8-6f15a4c3aab5",
+      "url": "http://essaysforstudent.com/essay/Marketing-Plan-Training-School/86121.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "60c0c748-e1de-4bb1-bc8e-d0365659ae21",
+      "url": "http://drdavidchangmd.com/the-link-between-childhood-tbis-and-adhd/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "bfaf0844-440c-466b-b55a-f82c88a54a4e",
+      "url": "https://aniruddhadeb.com/articles/2021/understanding-jacobians/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8505529225908373,
+      "recall": 0.878016960208741,
+      "f1": 0.8640667629593966,
+      "output_chars": 6578
+    },
+    {
+      "track_id": "6640e028-4700-4eed-b046-11d4ecd884de",
+      "url": "http://livewithjt.com/the-good-stuff/228-if-tomorrow-starts-without-me.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7130647130647131,
+      "recall": 0.647450110864745,
+      "f1": 0.6786751888436955,
+      "output_chars": 1823
+    },
+    {
+      "track_id": "b88a2314-635a-4677-97cc-3204a73ffecd",
+      "url": "https://frankston.adventist.org.au/predictions-of-hope",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9734513274336283,
+      "recall": 0.8943089430894309,
+      "f1": 0.9322033898305085,
+      "output_chars": 305
+    },
+    {
+      "track_id": "26a62b10-13d9-4c45-9260-4706ee621356",
+      "url": "https://kscuisine.com/orange-cake/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 49
+    },
+    {
+      "track_id": "34eb4e00-eadd-4af9-b8ff-a5a14263f9cf",
+      "url": "http://reqmana.com/index.php/art/detail/id/6019.html",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "7ba96b6c-9ea9-4ae4-842f-2942383ab63e",
+      "url": "https://www.codeproject.com/Questions/5382597/How-I-can-integrate-EID-reader-with-tablet",
+      "level": "hard",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 89
+    },
+    {
+      "track_id": "30b05f1d-56b3-48d3-b587-aea4e99bc003",
+      "url": "https://www.hcqyfuwu.com/261.html",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.9985244309884783,
+      "recall": 0.9998468887800098,
+      "f1": 0.9991852223042524,
+      "output_chars": 223639
+    },
+    {
+      "track_id": "3ecdcec7-0ba2-4d2f-a9a2-676a60ca80ea",
+      "url": "https://blogs.iis.net/mvolo/My-first-IIS-guide-IISRESET-pool-recycles-and-site-warmup?__r=8dc4f19ec94b827",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5714285714285714,
+      "recall": 0.0005347732598515261,
+      "f1": 0.0010685465170206846,
+      "output_chars": 656
+    },
+    {
+      "track_id": "a6f7e370-4ca4-4865-a2fd-b1c54cc4c5b8",
+      "url": "http://www.ryanpreeceracing.com/meet-ryan.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "c7e5dab1-4aad-4426-a9c7-fdfaf3f9433d",
+      "url": "https://health.gmw.cn/2018-05/29/content_29035321.htm",
+      "level": "mid",
+      "language": null,
+      "precision": 0.9367088607594937,
+      "recall": 0.9736842105263158,
+      "f1": 0.9548387096774194,
+      "output_chars": 448
+    },
+    {
+      "track_id": "e7c3e1b0-e2bf-4f9e-a825-21712779642e",
+      "url": "http://jinlanmeng.cn/hotNews/shownews.php?id=454",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.9633507853403142,
+      "recall": 0.9154228855721394,
+      "f1": 0.9387755102040817,
+      "output_chars": 315
+    },
+    {
+      "track_id": "3cd19b42-03d8-4c87-ba9d-d363dba8c2ea",
+      "url": "https://fitnessquotesblog.com/category/apps/page/26/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8186046511627907,
+      "recall": 0.9002557544757033,
+      "f1": 0.8574908647990255,
+      "output_chars": 1231
+    },
+    {
+      "track_id": "6bc3f127-f27c-44f4-b129-92f3af7c8f27",
+      "url": "https://www.coopersburgchiropractor.com/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.31746641074856047,
+      "recall": 0.7450450450450451,
+      "f1": 0.44522207267833114,
+      "output_chars": 7606
+    },
+    {
+      "track_id": "7aa2724b-a523-4592-b1d4-0736589c3e48",
+      "url": "https://www.employmentnewsin.com/dadasaheb-phalke-award-indias-highest-award-in-cinema/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9810379241516967,
+      "recall": 0.8063986874487284,
+      "f1": 0.885186852769023,
+      "output_chars": 2824
+    },
+    {
+      "track_id": "eee3877a-79db-4de8-bde8-77fb3e40e9f2",
+      "url": "https://todayshomeinspector.com/ir-thermometer-accuracy/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7630057803468208,
+      "recall": 0.8766603415559773,
+      "f1": 0.8158940397350992,
+      "output_chars": 3035
+    },
+    {
+      "track_id": "bdac307d-b950-4046-9757-a55338c0efa4",
+      "url": "https://thesmartmonk.com/how-to-change-facebook-page-name/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7755495564982645,
+      "recall": 0.869433635970601,
+      "f1": 0.8198124745209946,
+      "output_chars": 6248
+    },
+    {
+      "track_id": "a856cd53-3821-4f2f-9954-92ed8bf10ca1",
+      "url": "https://www.fdm-travel.dk/italien/peschiera-del-garda/san-benedetto",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9856459330143541,
+      "recall": 0.9944827586206897,
+      "f1": 0.9900446275317543,
+      "output_chars": 2452
+    },
+    {
+      "track_id": "40eac074-2b14-460d-9498-6c3f12d7c649",
+      "url": "https://www.thurrock.gov.uk/public-notices/high-street-grays-0",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9287128712871288,
+      "recall": 0.9268774703557312,
+      "f1": 0.9277942631058358,
+      "output_chars": 1315
+    },
+    {
+      "track_id": "f7c7818e-367a-45e6-a14f-4ebccdd74521",
+      "url": "https://aniruddhadeb.com/articles/2022/filtrations/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8404411764705882,
+      "recall": 0.8642722117202268,
+      "f1": 0.8521901211556384,
+      "output_chars": 5963
+    },
+    {
+      "track_id": "57498f6f-407f-49a8-bcd1-380161d4ebf8",
+      "url": "http://smccpit.cn/ztShow.Asp?ArticleID=149&ClassID=7",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.9232533889468196,
+      "recall": 0.9890527256478999,
+      "f1": 0.9550210333297379,
+      "output_chars": 8487
+    },
+    {
+      "track_id": "3f87d868-4ff5-4d8e-b995-28095df737c8",
+      "url": "http://arabic.china.org.cn/china/China_Key_Words/2019-04/15/content_74683149.htm",
+      "level": "hard",
+      "language": null,
+      "precision": 0.9855072463768116,
+      "recall": 0.996742671009772,
+      "f1": 0.9910931174089069,
+      "output_chars": 2057
+    },
+    {
+      "track_id": "fdabc869-818b-4010-b91c-0a27d1026519",
+      "url": "https://ecosustainablehouse.com.au/collections/concrete-basins/products/ergo-concrete-basin",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.008785046728971962,
+      "recall": 0.6731770833333334,
+      "f1": 0.017343755241705526,
+      "output_chars": 282986
+    },
+    {
+      "track_id": "48333a41-b72f-4eb2-906a-5a61d794b457",
+      "url": "https://www.ask.com/tv-movies/james-bond-movies-ranked",
+      "level": "mid",
+      "language": null,
+      "precision": 0.7337410501193318,
+      "recall": 0.8062612686444846,
+      "f1": 0.7682936352987115,
+      "output_chars": 16508
+    },
+    {
+      "track_id": "9e6acb97-c836-47f2-b393-bcf1502946cd",
+      "url": "https://m.weibo.cn/detail/5061619134762053",
+      "level": "simple",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 39
+    },
+    {
+      "track_id": "2c7d9087-7c78-46a7-b657-c8e81e1699f3",
+      "url": "http://www.nationalautismcenter.org/resources/remedio-allegra-d-da-sono-173/33/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 101
+    },
+    {
+      "track_id": "aa2a0095-dc9c-45db-ba6b-2de5c2c3144c",
+      "url": "http://carolynbrent.com/essay-writing-style-online-service-a-quick-introduction/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9571859296482412,
+      "recall": 0.955074207781789,
+      "f1": 0.9561289027206104,
+      "output_chars": 13945
+    },
+    {
+      "track_id": "bd6b3534-6b73-48b3-a39a-c4ebaac8696b",
+      "url": "https://aniruddhadeb.com/articles/2023/luck-skill-both/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8681660899653979,
+      "recall": 0.8871994342291372,
+      "f1": 0.8775795732773696,
+      "output_chars": 6506
+    },
+    {
+      "track_id": "e89261d4-bad5-4dae-8c4b-1227ff759aa0",
+      "url": "https://www.ipsa.ru/en-gb/news/ipsa-psi-russia-2020-new-vanue.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.94375,
+      "recall": 0.9235474006116208,
+      "f1": 0.9335394126738794,
+      "output_chars": 1833
+    },
+    {
+      "track_id": "1bc6f63c-a52c-4de8-b053-a94fd0f669b7",
+      "url": "http://www.weather.com.cn/index/2024/06/3783903.shtml",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9319826338639653,
+      "recall": 0.9428989751098097,
+      "f1": 0.9374090247452693,
+      "output_chars": 1177
+    },
+    {
+      "track_id": "ba247a42-b08e-42e3-a736-17713b6ade71",
+      "url": "https://xlatio.de/artikel/alan-parsons-symphonic---6774336-827795-YWxhbiBwYXJzb25zIHN5bXBob25pYw==/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9506615307318708,
+      "recall": 0.9412662090007627,
+      "f1": 0.9459405412611651,
+      "output_chars": 87390
+    },
+    {
+      "track_id": "0702acba-c9a5-41f0-8d73-04d7a979ba95",
+      "url": "https://smythblandregionallibrary.wordpress.com/2017/05/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4936553417928776,
+      "recall": 0.8861131520940485,
+      "f1": 0.6340694006309148,
+      "output_chars": 6636
+    },
+    {
+      "track_id": "342cc742-2b77-49c3-85f9-4f967332fb64",
+      "url": "https://www.stage.bbc.com/food/lasagne",
+      "level": "hard",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "5e8a746e-81c6-4ab4-af59-e794c71bf95a",
+      "url": "https://newcanaanfarms.com/product/merry-mulling-spice/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.2643171806167401,
+      "recall": 0.967741935483871,
+      "f1": 0.41522491349480967,
+      "output_chars": 1184
+    },
+    {
+      "track_id": "46af99ed-6fe4-4a13-8570-8187bc325c3a",
+      "url": "http://economy.caijing.com.cn/20240520/5012641.shtml",
+      "level": "hard",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.7532467532467533,
+      "f1": 0.8592592592592593,
+      "output_chars": 108
+    },
+    {
+      "track_id": "df3ca748-d891-450e-8248-3848b2fd7bf5",
+      "url": "http://www.trialitfirst.com/kajabi-review/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9129476584022038,
+      "recall": 0.9370994093251225,
+      "f1": 0.9248658873143353,
+      "output_chars": 43752
+    },
+    {
+      "track_id": "2a8a69eb-1ed4-4715-9a52-103e84f39d31",
+      "url": "https://www.od-os.com/premium/navilas-ecasebook-aao2019/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "99037df0-9fed-445c-83bc-3ca39a15b038",
+      "url": "http://sports.news.cn/20240118/004c869467144ec091afe9772446bc5d/c.html",
+      "level": "mid",
+      "language": null,
+      "precision": 0.969147005444646,
+      "recall": 0.9638989169675091,
+      "f1": 0.9665158371040725,
+      "output_chars": 853
+    },
+    {
+      "track_id": "994a11d8-7048-482c-b99d-43ca24c5680f",
+      "url": "https://zayzoon.com/partners/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8678223185265439,
+      "recall": 0.9324796274738067,
+      "f1": 0.898989898989899,
+      "output_chars": 2586
+    },
+    {
+      "track_id": "edb04c12-ded0-4eb8-b4f2-4092a3a4751a",
+      "url": "https://m.weibo.cn/detail/5061843552830608",
+      "level": "simple",
+      "language": null,
+      "precision": 0.5,
+      "recall": 0.01092896174863388,
+      "f1": 0.0213903743315508,
+      "output_chars": 17
+    },
+    {
+      "track_id": "81124f29-d785-4234-9ef9-87dfde5a99e4",
+      "url": "http://sh.news.cn/20230629/a6244c0270844682b67ab82615b98df8/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9833852544132918,
+      "f1": 0.9916230366492146,
+      "output_chars": 1630
+    },
+    {
+      "track_id": "2c182fa3-aeac-4ca4-bd57-6966ed35f65c",
+      "url": "http://wenyi.gmw.cn/2016-05/09/content_34035569.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9833333333333333,
+      "f1": 0.9915966386554621,
+      "output_chars": 225
+    },
+    {
+      "track_id": "8e5b3288-0df9-46a8-9013-0b3b1c747f81",
+      "url": "http://www.china.org.cn/travel/2010-08/06/content_20652343.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.91015625,
+      "f1": 0.9529652351738241,
+      "output_chars": 650
+    },
+    {
+      "track_id": "aebc5451-51b9-4333-9b0f-5ceee2616ca1",
+      "url": "https://edition-m.cnn.com/audio/podcasts/chasing-life/episodes/e27ac734-8efa-11ee-ae9c-b31a780abd7f",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9672095548317047,
+      "recall": 0.9184136366760602,
+      "f1": 0.9421802284586095,
+      "output_chars": 34197
+    },
+    {
+      "track_id": "61ceccb8-c4bf-4565-8ffb-6bb495fdf56f",
+      "url": "https://www.ask.com/lifestyle/hensel-twins-inside-the-lives-of-abby-and-brittany-hensel",
+      "level": "mid",
+      "language": null,
+      "precision": 0.8889212403552191,
+      "recall": 0.9068765780484183,
+      "f1": 0.8978091457138656,
+      "output_chars": 18697
+    },
+    {
+      "track_id": "aea9f57b-0d0a-4a24-9b1d-72026e33d27c",
+      "url": "https://zhidao.baidu.com/question/1247295277789522099.html?fr=search&word=%E5%9C%B0%E9%9C%87%E5%8F%B0",
+      "level": "mid",
+      "language": null,
+      "precision": 0.3490759753593429,
+      "recall": 0.8564231738035264,
+      "f1": 0.49598832968636036,
+      "output_chars": 1786
+    },
+    {
+      "track_id": "a6184b98-e9d6-4f3e-aacf-1d8bccba9161",
+      "url": "http://shuhua.gmw.cn/2021-11/02/content_35279646.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.8772893772893773,
+      "recall": 0.8788990825688073,
+      "f1": 0.8780934922089826,
+      "output_chars": 1004
+    },
+    {
+      "track_id": "0ed88efa-a77a-4670-86b2-b864921b8bba",
+      "url": "https://client.hrace009.com/knowledgebase/3/Apache-plus-PHP-FPM-plus-MySQL-on-CentOS-65.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9001591089896579,
+      "recall": 0.9052,
+      "f1": 0.9026725169525329,
+      "output_chars": 5794
+    },
+    {
+      "track_id": "e46647cf-6706-4b48-8fb5-7936049438be",
+      "url": "https://teneohg.com/member-hotel/radisson-collection-hotel-royal-copenhagen/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.854066985645933,
+      "recall": 0.5517774343122102,
+      "f1": 0.6704225352112676,
+      "output_chars": 1154
+    },
+    {
+      "track_id": "a5d51484-9886-4d81-b1a9-53e6a275a6cb",
+      "url": "http://de.ws.q3df.org/level_design/clipper/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6786953504510757,
+      "recall": 0.867790594498669,
+      "f1": 0.7616822429906542,
+      "output_chars": 3621
+    },
+    {
+      "track_id": "13f76352-c2e6-4c61-a6e3-bada5948d376",
+      "url": "https://chicagorentals.com/apartment/the-wyndham/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7192342752962625,
+      "recall": 0.6368038740920097,
+      "f1": 0.6755136986301369,
+      "output_chars": 2865
+    },
+    {
+      "track_id": "019f4d9a-b7cf-424e-a993-da96cf16ce47",
+      "url": "https://vintagebooks.wordpress.com/2010/04/27/word-on-the-street-nyc-on-the-w-between-queensboro-plaza-and-lexington-ave/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.574468085106383,
+      "recall": 0.7366211962224554,
+      "f1": 0.6455172413793103,
+      "output_chars": 2892
+    },
+    {
+      "track_id": "8090ca57-3af6-45af-bbd1-ca5db59f7e65",
+      "url": "https://lostandforgotten.wordpress.com/2009/02/04/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9914712153518124,
+      "recall": 0.9647302904564315,
+      "f1": 0.9779179810725552,
+      "output_chars": 2138
+    },
+    {
+      "track_id": "79c27090-9d6f-4457-b2a7-e464ddba7185",
+      "url": "https://zh.stats.tessie.com/versions/2022.45.15",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.9655486416755198,
+      "recall": 0.983307573415765,
+      "f1": 0.974347193506394,
+      "output_chars": 10736
+    },
+    {
+      "track_id": "357c9ba1-1c6c-4d8f-a75e-0bc4a3bc9b3c",
+      "url": "https://sunseafashion.com/content/23-intimate-apparel-manufacturers",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.960927960927961,
+      "recall": 0.9408248655110579,
+      "f1": 0.9507701600724856,
+      "output_chars": 4981
+    },
+    {
+      "track_id": "25eb26e1-4d2a-493d-8dc9-d84e1fa3aea7",
+      "url": "https://tabletennis.ph/forum/international-events/john-russel-misal-started-strong-at-southeast-asian-regional-olympic-qualification/#post-147",
+      "level": "mid",
+      "language": null,
+      "precision": 0.9105504587155964,
+      "recall": 0.9635922330097088,
+      "f1": 0.9363207547169812,
+      "output_chars": 1091
+    },
+    {
+      "track_id": "6524db15-d4ac-44d9-9471-89c0a0190735",
+      "url": "https://doctororganic.net/product/100-teeth-whiting-activated-carbon-teeth-whitening-organic-natural-bamboo-charcoal-toothpaste-powder-wash-your-teeth-white/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5689655172413793,
+      "recall": 0.03810623556581986,
+      "f1": 0.07142857142857142,
+      "output_chars": 166
+    },
+    {
+      "track_id": "2089fb2a-6060-43bb-a54d-0deca55b8f71",
+      "url": "https://vote.gmw.cn/2021-02/05/content_34599615.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.8385185185185186,
+      "recall": 0.8927444794952681,
+      "f1": 0.8647822765469824,
+      "output_chars": 1142
+    },
+    {
+      "track_id": "65726c37-a637-4d67-b997-ecb375c2c995",
+      "url": "http://yn.news.cn/20231119/673f8b960eec4c5a876174224b8cbcd3/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9446640316205533,
+      "f1": 0.9715447154471545,
+      "output_chars": 432
+    },
+    {
+      "track_id": "053ff0f9-3f32-4a4a-b66a-8db6d4d012b6",
+      "url": "https://sports.gmw.cn/2021-12/16/content_35385902.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.825,
+      "recall": 0.8461538461538461,
+      "f1": 0.8354430379746836,
+      "output_chars": 140
+    },
+    {
+      "track_id": "7c81df72-2ae3-4e7a-9af9-928375a39314",
+      "url": "https://magazine.tabelog.com/articles/373020",
+      "level": "hard",
+      "language": null,
+      "precision": 0.5508672016567434,
+      "recall": 0.9386854874283194,
+      "f1": 0.6942903752039151,
+      "output_chars": 7028
+    },
+    {
+      "track_id": "18ba52aa-4412-4d8f-959a-0540fe5a81d9",
+      "url": "http://arabic.china.org.cn/photos/txt/2014-10/23/content_33851545.htm",
+      "level": "hard",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 198
+    },
+    {
+      "track_id": "3aaa0668-f93c-4037-99b4-df2e5eeab6f7",
+      "url": "http://w88178com.guangzhouaris.cn/",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "074011e4-8924-4750-bb25-a804bf48dade",
+      "url": "https://www.ask.com/tv-movies/best-tv-shows-stream-free-cw-seed",
+      "level": "simple",
+      "language": null,
+      "precision": 0.7417085427135678,
+      "recall": 0.8478860294117647,
+      "f1": 0.7912512061756192,
+      "output_chars": 12507
+    },
+    {
+      "track_id": "2fe1c202-b131-4295-a336-418e91ae3612",
+      "url": "https://www.toutiao.com/article/7370966182997787176/?log_from=4b999d443846b8_1716187507795",
+      "level": "mid",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.8939393939393939,
+      "f1": 0.944,
+      "output_chars": 208
+    },
+    {
+      "track_id": "e7de7dd3-8353-45cf-8b29-19d0f3c97f49",
+      "url": "http://yn.news.cn/20240321/a22638d043e845d8b0011c25c53c4e38/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9685414680648237,
+      "recall": 0.9630331753554502,
+      "f1": 0.9657794676806084,
+      "output_chars": 1657
+    },
+    {
+      "track_id": "97b99d59-574f-4be3-bbf3-c618650bf14c",
+      "url": "http://korean.china.org.cn/2015-07/15/content_36065195.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.21666666666666667,
+      "recall": 0.6610169491525424,
+      "f1": 0.3263598326359833,
+      "output_chars": 301
+    },
+    {
+      "track_id": "0b71c1cf-56f8-4473-98e3-20b6101e2e65",
+      "url": "https://m.elong.com/lvyou/5266959/tour/a9daogcd.html",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.4549950544015826,
+      "recall": 0.8863198458574181,
+      "f1": 0.6013071895424836,
+      "output_chars": 1877
+    },
+    {
+      "track_id": "8d7b3fda-892a-480a-a2f0-d12f3b6cf0c3",
+      "url": "https://clashguideswithdusk.net/2019/04/29/day-204-another-aq-level/?like_comment=16263&_wpnonce=1968346797&replytocom=16268",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7571428571428571,
+      "recall": 0.3229519295870007,
+      "f1": 0.4527764594209777,
+      "output_chars": 1547
+    },
+    {
+      "track_id": "b04babc4-dc06-4a51-824c-2070e3bf51c2",
+      "url": "https://www.pinshiwen.com/gsdq/dushi/2019050315127.html",
+      "level": "hard",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 44
+    },
+    {
+      "track_id": "0dcc2cd9-444b-48f4-843f-dcf653388c78",
+      "url": "https://magiciansandmagic.com/forums/topic/top-3-mentalists-time/",
+      "level": "mid",
+      "language": null,
+      "precision": 0.0609597924773022,
+      "recall": 0.7121212121212122,
+      "f1": 0.11230585424133811,
+      "output_chars": 8562
+    },
+    {
+      "track_id": "ab6ab5eb-f29a-4a06-bbb6-af5b2c6e9989",
+      "url": "https://x.com/PKU1898/status/1734240373080572056",
+      "level": "simple",
+      "language": null,
+      "precision": 0.3212121212121212,
+      "recall": 0.654320987654321,
+      "f1": 0.4308943089430894,
+      "output_chars": 378
+    },
+    {
+      "track_id": "b209bf6e-c07c-4c5d-8830-eb85fa9b6352",
+      "url": "http://spanish.china.org.cn/txt/2024-01/16/content_116943775.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.45936395759717313,
+      "recall": 0.8227848101265823,
+      "f1": 0.5895691609977324,
+      "output_chars": 628
+    },
+    {
+      "track_id": "4cf6f146-3ee2-4280-b9be-9e5e1527d701",
+      "url": "https://www.ksrinc.com/about-us/10-questions/?qid=37",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8117647058823529,
+      "recall": 0.7953890489913544,
+      "f1": 0.8034934497816593,
+      "output_chars": 3366
+    },
+    {
+      "track_id": "0913f415-61da-4332-b8a2-eece92011373",
+      "url": "https://yourdigiguide.com/how-to-embed-a-youtube-video-on-your-website/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7914951989026063,
+      "recall": 0.9144215530903328,
+      "f1": 0.8485294117647058,
+      "output_chars": 1723
+    },
+    {
+      "track_id": "77bf4234-ee17-4fa5-9d1e-f1b3ea034920",
+      "url": "https://cnn.com/interactive/2017/politics/state/michael-brown-trump-disaster-response/",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9731643682445025,
+      "recall": 0.9717156680312616,
+      "f1": 0.97243947858473,
+      "output_chars": 6885
+    },
+    {
+      "track_id": "bb1112fd-9233-419a-afd9-d976c157f12d",
+      "url": "http://p.china.org.cn/2020-02/19/content_75720966_9.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.40186915887850466,
+      "recall": 0.9555555555555556,
+      "f1": 0.5657894736842105,
+      "output_chars": 298
+    },
+    {
+      "track_id": "9dbd135a-d70c-4bf1-baba-8c9b024935b1",
+      "url": "http://en.people.cn/n3/2022/1123/c90000-10175286.html",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9756606397774688,
+      "recall": 0.9887244538407329,
+      "f1": 0.9821491074553729,
+      "output_chars": 4298
+    },
+    {
+      "track_id": "397c11d4-868c-4ad7-9e8d-35c55cd173aa",
+      "url": "http://www.talitacaselato.com.br/blog/f93001-chinese-mystery-snail-aquarium",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.5080106197930971,
+      "recall": 0.9912468738835298,
+      "f1": 0.6717511046546819,
+      "output_chars": 27321
+    },
+    {
+      "track_id": "a1330033-a1d9-4cbd-ba35-b5b450561b99",
+      "url": "http://www.knottyboy.com/blog/fighting-dreadlock-discrimination/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7982608695652174,
+      "recall": 0.45535714285714285,
+      "f1": 0.5799115603284902,
+      "output_chars": 1365
+    },
+    {
+      "track_id": "73cbb48e-1c5f-433c-a44c-d313e763f865",
+      "url": "https://crm-c.com/services/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9881889763779528,
+      "recall": 0.9920948616600791,
+      "f1": 0.990138067061144,
+      "output_chars": 2368
+    },
+    {
+      "track_id": "c46e1307-826c-499f-a393-e967f6b08b00",
+      "url": "https://aniruddhadeb.com/articles/2021/function-transforms.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8154320987654321,
+      "recall": 0.8871725990597716,
+      "f1": 0.8497909295593438,
+      "output_chars": 7229
+    },
+    {
+      "track_id": "904010ec-ec1a-43de-9779-ed8484f60f27",
+      "url": "https://en.wikipedia.org/wiki/Commodity_support_program",
+      "level": "mid",
+      "language": null,
+      "precision": 0.36127167630057805,
+      "recall": 0.6775067750677507,
+      "f1": 0.471253534401508,
+      "output_chars": 1981
+    },
+    {
+      "track_id": "7effe98e-5016-4392-8685-5ee7aea0d62f",
+      "url": "https://stalbans.org.au/event/2018-church-camp/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5352112676056338,
+      "recall": 0.8444444444444444,
+      "f1": 0.6551724137931035,
+      "output_chars": 887
+    },
+    {
+      "track_id": "a126d2f5-dd95-4baa-bd0b-06c806470a4e",
+      "url": "http://www.weather.com.cn/guangxi/gxgqtp/2891101.shtml",
+      "level": "simple",
+      "language": null,
+      "precision": 0.0410958904109589,
+      "recall": 0.6,
+      "f1": 0.07692307692307691,
+      "output_chars": 730
+    },
+    {
+      "track_id": "d68393e0-b16c-49bf-a3aa-401410af6698",
+      "url": "https://aniruddhadeb.com/articles/2020/algorithms-in-c.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9256161480985837,
+      "recall": 0.9484630327962519,
+      "f1": 0.9369003273507168,
+      "output_chars": 17946
+    },
+    {
+      "track_id": "fefcb37f-dc14-40e8-ac93-a70efbd91100",
+      "url": "https://branchantlers.wordpress.com/2016/10/18/50/",
+      "level": "mid",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.9786700125470514,
+      "f1": 0.9892200380469245,
+      "output_chars": 1745
+    },
+    {
+      "track_id": "8eb2c65f-6856-41f5-856b-57a8b9ed008b",
+      "url": "https://www.qidian.com/chapter/1034360760/720619827/",
+      "level": "simple",
+      "language": null,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 72
+    },
+    {
+      "track_id": "2c38095b-f65f-494e-9752-d847dc6afca0",
+      "url": "https://lenblackwood.com/category/france/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8725968436154949,
+      "recall": 0.9065434490982263,
+      "f1": 0.8892462899334747,
+      "output_chars": 34580
+    },
+    {
+      "track_id": "b7172623-7b1b-4b58-8cd9-233052910575",
+      "url": "http://711press.com/dna-david-noble-alien/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.6363636363636364,
+      "recall": 0.07246376811594203,
+      "f1": 0.13011152416356878,
+      "output_chars": 209
+    },
+    {
+      "track_id": "1b44e480-f657-4759-b7d2-80613a04e08b",
+      "url": "https://www.haber7.com/hayat/haber/3423593-hulya-kocyigitten-aciklama-kibarca-uyardi",
+      "level": "hard",
+      "language": null,
+      "precision": 0.7568555758683729,
+      "recall": 0.7040816326530612,
+      "f1": 0.7295154185022026,
+      "output_chars": 1272
+    },
+    {
+      "track_id": "8ec3baea-f43f-4f57-bde4-b67507bd56c1",
+      "url": "http://www.rbej.com/content/10/1/90",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7886929394537467,
+      "recall": 0.5387258099586867,
+      "f1": 0.6401736344374968,
+      "output_chars": 43392
+    },
+    {
+      "track_id": "96831dbb-7d47-4732-8b69-6b6f99846987",
+      "url": "http://www.gat55.com/2011xwzx/2011xqxkj/2011xkjdt/202103/t20210324_574182.html",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.42589928057553955,
+      "recall": 0.9932885906040269,
+      "f1": 0.5961732124874118,
+      "output_chars": 1279
+    },
+    {
+      "track_id": "87da087c-8168-4796-9f8c-c493d4b2a6a5",
+      "url": "https://poynder.blogspot.com/2018/03/the-open-access-big-deal-back-to-future.html?showComment=1522409938835",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9389887957819414,
+      "recall": 0.46841388380066695,
+      "f1": 0.6250313361744798,
+      "output_chars": 29124
+    },
+    {
+      "track_id": "97bda7dc-fe9e-4dee-a4d2-ec82edcd4820",
+      "url": "https://www.quora.com/What-is-the-value-of-sport-culture-participation-in-school",
+      "level": "simple",
+      "language": null,
+      "precision": 0.8788443616029823,
+      "recall": 0.9236043095004897,
+      "f1": 0.9006685768863419,
+      "output_chars": 2927
+    },
+    {
+      "track_id": "b4db0d88-c163-44d5-9934-c8cef331ecd2",
+      "url": "https://www.toutiao.com/article/7367007067191640576/?log_from=194eba7dc9a22_1715309867993",
+      "level": "simple",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.912308930008045,
+      "f1": 0.9541438788388724,
+      "output_chars": 2046
+    },
+    {
+      "track_id": "340bfc7b-d61b-420c-b928-b0561c1ad6b3",
+      "url": "https://aniruddhadeb.com/articles/2023/batch-normalization/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8492857142857143,
+      "recall": 0.8866517524235645,
+      "f1": 0.8675665815395841,
+      "output_chars": 5987
+    },
+    {
+      "track_id": "4991f733-f57c-4fda-b393-8870b79adc27",
+      "url": "http://difang.gmw.cn/nx/2022-06/11/content_35803640.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9679343773303505,
+      "recall": 0.979992449981125,
+      "f1": 0.9739260926655411,
+      "output_chars": 5073
+    },
+    {
+      "track_id": "93b13c8a-d7ae-4ece-93af-e482cf0ccc6e",
+      "url": "http://www.he.news.cn/20240329/ff3447772eee4a2a9a27834d5d06f157/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9498432601880877,
+      "recall": 0.9588607594936709,
+      "f1": 0.9543307086614173,
+      "output_chars": 593
+    },
+    {
+      "track_id": "c1990809-2298-45f7-b274-488c3e2baffb",
+      "url": "https://www.theorychina.org.cn/c/2024-05-05/1499615.shtml",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9923806068302418,
+      "recall": 0.9946361198236283,
+      "f1": 0.9935070831819833,
+      "output_chars": 39875
+    },
+    {
+      "track_id": "0b7ac530-19ea-4a14-a8bd-adb9cd646351",
+      "url": "http://www.yn.news.cn/20240103/e809eeff5e1d457d877be7422e2a10cc/c.html",
+      "level": "mid",
+      "language": null,
+      "precision": 1.0,
+      "recall": 0.9516129032258065,
+      "f1": 0.9752066115702479,
+      "output_chars": 367
+    },
+    {
+      "track_id": "1250ad3c-691e-48bf-ad4b-7d91060e93a5",
+      "url": "http://www.wellsve.com/jobs_marketing_communications_manager.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9258202567760342,
+      "recall": 0.7599531615925058,
+      "f1": 0.8347266881028937,
+      "output_chars": 2133
+    },
+    {
+      "track_id": "8131e9b9-481e-42d7-acf0-c59c3f994f81",
+      "url": "http://rammmpa.blogspot.com/2010/11/safari-night-at-zoobic-safari.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9726858877086495,
+      "recall": 0.9187768752986144,
+      "f1": 0.944963144963145,
+      "output_chars": 4845
+    },
+    {
+      "track_id": "7775d82f-66f3-4952-821d-e8b35a217338",
+      "url": "https://politics.stackexchange.com/questions/88178/why-are-uk-general-elections-near-the-start-of-a-month",
+      "level": "mid",
+      "language": null,
+      "precision": 0.7129251700680272,
+      "recall": 0.940754039497307,
+      "f1": 0.8111455108359132,
+      "output_chars": 3913
+    },
+    {
+      "track_id": "3f9597d3-312b-4b5d-919e-048915122bdc",
+      "url": "https://www.repubblica.it/tecnologia/2024/05/18/news/xcom_prende_il_post_di_twittercom_cambio_di_nome_elon_musk-423024909/",
+      "level": "mid",
+      "language": null,
+      "precision": 0.5767045454545454,
+      "recall": 0.6527331189710611,
+      "f1": 0.6123680241327301,
+      "output_chars": 2714
+    },
+    {
+      "track_id": "6c5057e5-d9c0-478d-acef-cfab704e4b29",
+      "url": "http://gpls.cns.umass.edu/nsb/alumns/ms",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8603392277156261,
+      "recall": 0.6002014098690835,
+      "f1": 0.707103663057986,
+      "output_chars": 8743
+    },
+    {
+      "track_id": "f77e36f0-f2fb-4a52-b2f0-267ad89aa7b7",
+      "url": "https://artisanhardware.com/barn-door-hardware",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9910714285714286,
+      "recall": 0.8087431693989071,
+      "f1": 0.8906720160481445,
+      "output_chars": 1235
+    },
+    {
+      "track_id": "9aaa47bb-3391-4a9c-83fb-4c380e3fbeea",
+      "url": "http://www.pinhuba.com/health/101545.htm",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.007366482504604052,
+      "recall": 0.0022123893805309734,
+      "f1": 0.0034028073160357296,
+      "output_chars": 1156
+    },
+    {
+      "track_id": "367ae0cc-9a80-454c-9336-b3d43e72bb36",
+      "url": "https://www.ask.com/culture/ask-approved-best-reads-2020",
+      "level": "mid",
+      "language": null,
+      "precision": 0.711161912334758,
+      "recall": 0.9096109839816934,
+      "f1": 0.7982372956992247,
+      "output_chars": 27259
+    },
+    {
+      "track_id": "2917ce28-b5ea-4a98-8263-8add311f609a",
+      "url": "https://auditcop.es/kabhi-khushi-kabhie-gham-full-movie-download-for-mobile/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4184324738320143,
+      "recall": 0.8133995037220844,
+      "f1": 0.552596089008766,
+      "output_chars": 5923
+    },
+    {
+      "track_id": "766950e1-0087-4c3b-8bb6-292c734fd7de",
+      "url": "https://batsov.com/articles/2018/11/05/back-in-black/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7443082311733801,
+      "recall": 0.7469244288224957,
+      "f1": 0.7456140350877193,
+      "output_chars": 1359
+    },
+    {
+      "track_id": "90605236-2d5e-48b2-871d-b7e22e506716",
+      "url": "http://lemmy.javant.xyz/post/811300?scrollToComments=true",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9567307692307693,
+      "recall": 0.03993578165763596,
+      "f1": 0.07667116162589097,
+      "output_chars": 575
+    },
+    {
+      "track_id": "c253f222-7c26-4f83-894a-470c479c8518",
+      "url": "http://dvb.no/news/burmese-minister-assures-rohingya-bangladesh-repatriation-priority/80508",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "29b2ccea-e015-45ee-b7b3-6c20b2a4e50a",
+      "url": "https://www.nytimes.com/interactive/2016/07/31/magazine/brynn-saito-stone-on-watch-at-dawn.html",
+      "level": "hard",
+      "language": null,
+      "precision": 0.7905604719764012,
+      "recall": 0.6925064599483204,
+      "f1": 0.7382920110192838,
+      "output_chars": 892
+    },
+    {
+      "track_id": "49ea53a8-652e-4d0b-b39d-c7518dbbe3b9",
+      "url": "https://hiphopocracy.com/tag/valerie-saiving-goldstein/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8175542406311637,
+      "recall": 0.9606025492468134,
+      "f1": 0.8833244539158231,
+      "output_chars": 8318
+    },
+    {
+      "track_id": "ccb6033c-0a12-4f9c-8c68-794f26129841",
+      "url": "http://langrensha.163.com/wanfa/guize/2017/10/18/26899_719311.html",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.824845929289653,
+      "recall": 0.8814558058925477,
+      "f1": 0.8522117962466488,
+      "output_chars": 4803
+    },
+    {
+      "track_id": "339ec255-183a-43f5-ae96-ec04b44d2bc6",
+      "url": "https://nauticalstudies.org/category/psychico/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7747747747747747,
+      "recall": 0.8525402726146221,
+      "f1": 0.8117994100294986,
+      "output_chars": 1428
+    },
+    {
+      "track_id": "f5fbd610-b7fd-4029-906a-e151c4f83ec1",
+      "url": "https://www.duoao.cn/portal.php?mod=view&aid=701",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.636604774535809,
+      "recall": 0.712166172106825,
+      "f1": 0.6722689075630252,
+      "output_chars": 663
+    },
+    {
+      "track_id": "a9602559-c2ee-4e4a-b91a-6dc4f91a8a7a",
+      "url": "http://www.yn.news.cn/20240403/6a81e3017f5c497b97d966f69e06dabe/c.html",
+      "level": "simple",
+      "language": null,
+      "precision": 0.9681197137280416,
+      "recall": 0.9247980111870727,
+      "f1": 0.9459631277813096,
+      "output_chars": 2614
+    },
+    {
+      "track_id": "0c4d320b-a60d-4181-92df-c5f06e011bcf",
+      "url": "http://www.china.org.cn/english/2006lh/161505.htm",
+      "level": "mid",
+      "language": null,
+      "precision": 0.07011070110701106,
+      "recall": 0.31666666666666665,
+      "f1": 0.11480362537764349,
+      "output_chars": 1666
+    },
+    {
+      "track_id": "96fac55e-eaad-4f68-95e3-04e86bf26c11",
+      "url": "http://herpindiego.com/whatsnew.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.07573102112351258,
+      "recall": 0.46568349404424275,
+      "f1": 0.13027610282450014,
+      "output_chars": 30339
+    },
+    {
+      "track_id": "6495eb57-1eb4-479d-a57a-4ad689fee952",
+      "url": "http://sjgswj.lishui.gov.cn/art/2024/10/1/art_1229677813_58888441.html",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.39665354330708663,
+      "recall": 0.750465549348231,
+      "f1": 0.5189954925949775,
+      "output_chars": 3776
+    },
+    {
+      "track_id": "4e764069-c6d2-4e14-b81e-5deac0e3d3ff",
+      "url": "http://japanese.china.org.cn/olympic/2008-08/01/content_16115816.htm",
+      "level": "mid",
+      "language": null,
+      "precision": 0.23684210526315788,
+      "recall": 0.7450980392156863,
+      "f1": 0.35943247503941145,
+      "output_chars": 2121
+    },
+    {
+      "track_id": "c42e7f28-f109-459b-8423-2ce20f651ac9",
+      "url": "https://en.wikipedia.org/wiki/Pantacordis_scotinella",
+      "level": "hard",
+      "language": null,
+      "precision": 0.021246458923512748,
+      "recall": 0.02459016393442623,
+      "f1": 0.022796352583586626,
+      "output_chars": 1749
+    },
+    {
+      "track_id": "81acdfb8-1fca-40fe-b6de-3b5b35c30926",
+      "url": "http://www.hood.army.mil/div_west/1awEO.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4691358024691358,
+      "recall": 0.27602905569007263,
+      "f1": 0.3475609756097561,
+      "output_chars": 624
+    },
+    {
+      "track_id": "be936aa5-b660-4271-aed7-4ecd825bc54d",
+      "url": "https://en.wikipedia.org/wiki/File:Bukit_Timah_Railway_Station,_Singapore_(1).jpg",
+      "level": "mid",
+      "language": null,
+      "precision": 0.1473414477898783,
+      "recall": 0.2393340270551509,
+      "f1": 0.18239492466296592,
+      "output_chars": 3738
+    },
+    {
+      "track_id": "c217e06e-aff7-487a-b60d-0dfa9fc27864",
+      "url": "https://www.stage.bbc.com/sport/cricket/scorecard/ECKE1220531",
+      "level": "mid",
+      "language": null,
+      "precision": 0.6873857404021938,
+      "recall": 0.5339392218119853,
+      "f1": 0.6010230179028133,
+      "output_chars": 5409
+    },
+    {
+      "track_id": "0bb0a986-2435-440f-987e-7b70bd33b3a3",
+      "url": "http://spanish.china.org.cn/sports/archive/olympics/2009-01/12/content_17091352.htm",
+      "level": "simple",
+      "language": null,
+      "precision": 0.06060606060606061,
+      "recall": 0.4229607250755287,
+      "f1": 0.10602044680045437,
+      "output_chars": 5004
+    },
+    {
+      "track_id": "ab6e4720-1194-459b-b46d-0f10df0eba32",
+      "url": "http://cimar.org/jyxw/341.html",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.20182555780933062,
+      "recall": 0.7171171171171171,
+      "f1": 0.3149980213692125,
+      "output_chars": 3038
+    },
+    {
+      "track_id": "72dd5ff7-8cb5-4660-8941-c1846a43a15d",
+      "url": "http://boonescreekchurch.com/News235460",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7835164835164835,
+      "recall": 0.7792349726775957,
+      "f1": 0.7813698630136986,
+      "output_chars": 2328
+    },
+    {
+      "track_id": "e63a2db0-f325-477e-89e1-08c5700b3c9d",
+      "url": "https://en.wikipedia.org/wiki/Harrisburg,_Portsmouth,_Mountjoy_and_Lancaster_Rail-Road",
+      "level": "mid",
+      "language": null,
+      "precision": 0.3019305019305019,
+      "recall": 0.2530744336569579,
+      "f1": 0.27535211267605636,
+      "output_chars": 6218
+    },
+    {
+      "track_id": "34b822a2-f7d6-4b69-b6af-133a1ca21326",
+      "url": "https://www.linuxdoc.org/linuxfocus/English/January1998/article22.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.438659217877095,
+      "recall": 0.8685840707964602,
+      "f1": 0.5829250185597624,
+      "output_chars": 22835
+    },
+    {
+      "track_id": "cb45f64a-76c5-4eb7-a892-300c30e5182f",
+      "url": "https://hia-sales.hilcobid.com/lot-details/index/catalog/339/lot/26404/10-Ton-TOWER-CRANE-EVERDIGM-KH310-10?url=%2Fauctions%2Fcatalog%2Fid%2F339%3Futm_source%3DXinDeMArineNews%26utm_medium%3Dbanner%26utm_campaign%3DHanjin",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "8b37b7f5-1759-48b1-a4c4-e97d3d16f945",
+      "url": "http://french.china.org.cn/lianghui2011/2011-03/14/content_22130893.htm",
+      "level": "mid",
+      "language": null,
+      "precision": 0.41164241164241167,
+      "recall": 0.8148148148148148,
+      "f1": 0.5469613259668508,
+      "output_chars": 4792
+    },
+    {
+      "track_id": "c423816a-a181-4bb2-ba93-ef1bfd4524bf",
+      "url": "http://cnn.com/CNNI/Programs/mme/blog/2008/07/many-discussions-few-solutions.html",
+      "level": "mid",
+      "language": null,
+      "precision": 0.25600244685731766,
+      "recall": 0.8615542974781266,
+      "f1": 0.39471822683329405,
+      "output_chars": 16652
+    },
+    {
+      "track_id": "04973d67-3905-4b2e-8272-0e6a134b79cd",
+      "url": "https://cnn.com/ALLPOLITICS/stories/1998/12/01/transcripts/",
+      "level": "hard",
+      "language": null,
+      "precision": 0.5383277591973245,
+      "recall": 0.8266228430566968,
+      "f1": 0.6520294903994167,
+      "output_chars": 18679
+    },
+    {
+      "track_id": "e6ac1015-452e-4c70-aec2-b7f586313a1c",
+      "url": "http://www.china.org.cn/government/central_government/2008-12/09/content_16918818.htm",
+      "level": "mid",
+      "language": null,
+      "precision": 0.10557723204039476,
+      "recall": 0.6318681318681318,
+      "f1": 0.1809242871189774,
+      "output_chars": 10681
+    },
+    {
+      "track_id": "949e1468-eed2-43ab-96e6-5dcb07c52d4b",
+      "url": "http://wvinbath.com/podcasts/sports-",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 2346
+    },
+    {
+      "track_id": "33ad3a32-2485-44de-aadf-caf178191ca6",
+      "url": "http://www.maa.org/programs/faculty-and-departments/classroom-capsules-and-notes/the-existence-of-multiplicative-inverses?device=mobile",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4936708860759494,
+      "recall": 0.8813559322033898,
+      "f1": 0.6328600405679513,
+      "output_chars": 827
+    },
+    {
+      "track_id": "f284c2b3-75e4-42b9-b289-d65e05fbb301",
+      "url": "https://www.quantconnect.com/tutorials/strategy-library/residual-momentum",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6396814863968149,
+      "recall": 0.8835930339138405,
+      "f1": 0.7421093148575828,
+      "output_chars": 4262
+    },
+    {
+      "track_id": "06e4419c-37d1-447b-80c6-acb4634ff672",
+      "url": "https://www.bbc.com/news/articles/c03ded49zw2o",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9562519391870927,
+      "recall": 0.9887712544112929,
+      "f1": 0.9722397476340693,
+      "output_chars": 8528
+    },
+    {
+      "track_id": "19a3e3f4-e174-49d8-90f7-04064c1901a4",
+      "url": "https://aniruddhadeb.com/articles/2021/note-on-conditional-probability/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8744900407967363,
+      "recall": 0.8795558773835385,
+      "f1": 0.8770156438026475,
+      "output_chars": 9041
+    },
+    {
+      "track_id": "6e7206ad-37f8-4e2b-abe1-02e5750f3d9a",
+      "url": "http://cnnfn.cnn.com/2012/07/25/real_estate/mortgage-rates/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9259927797833934,
+      "recall": 0.9597754911131899,
+      "f1": 0.9425815342214056,
+      "output_chars": 2952
+    },
+    {
+      "track_id": "80cff880-f74b-455b-8cd3-4d388b996e68",
+      "url": "https://money.cnn.com/2006/01/13/news/companies/enronoriginal_fortune/index.htm",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8876293740758995,
+      "recall": 0.9620726495726496,
+      "f1": 0.9233529864137401,
+      "output_chars": 16167
+    },
+    {
+      "track_id": "2ff876e4-64a6-40c4-9792-345bb1a82c1c",
+      "url": "https://journals.biologists.com/jeb/article/225/19/jeb245121/277218",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9368827823100043,
+      "recall": 0.9653443444919628,
+      "f1": 0.9509006391632772,
+      "output_chars": 17620
+    },
+    {
+      "track_id": "cccccbc0-0057-414f-9393-25db345ebe70",
+      "url": "https://arxiv.org/abs/1607.07979",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7805456702253856,
+      "recall": 0.8989071038251366,
+      "f1": 0.8355555555555555,
+      "output_chars": 2261
+    },
+    {
+      "track_id": "9a4ffbc9-f68a-497b-932f-81fa743a060f",
+      "url": "https://wiki.aalto.fi/display/ITSP/Neural+networks?focusedCommentId=175511444",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8975887045016961,
+      "recall": 0.8752793920429146,
+      "f1": 0.886293680970487,
+      "output_chars": 26739
+    },
+    {
+      "track_id": "04b9c93b-3825-4e25-ad4c-a40ec4b98ed1",
+      "url": "https://cracku.in/59-a-travelled-a-total-distance-of-3990-km-he-travell-x-srcc-gbo-2010",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9517684887459807,
+      "recall": 0.6016260162601627,
+      "f1": 0.7372353673723536,
+      "output_chars": 654
+    },
+    {
+      "track_id": "9b778381-c1ee-4f4b-bea6-aa2f0e9ca519",
+      "url": "https://www.esaral.com/tag/chemistry-chapter-3-class-11-important-questions/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.05788235294117647,
+      "recall": 0.8621495327102804,
+      "f1": 0.10848155225635749,
+      "output_chars": 15912
+    },
+    {
+      "track_id": "efaf54b9-dcda-448e-9290-2346a6581787",
+      "url": "http://www.canadianbusiness.com/lifestyle/the-case-for-repairing-fine-clothing/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9025389025389026,
+      "recall": 0.7440918298446996,
+      "f1": 0.8156920799407845,
+      "output_chars": 3124
+    },
+    {
+      "track_id": "2c3ccfcc-1c89-47ae-9782-744a3599b41f",
+      "url": "http://www.money.cnn.com/2009/12/10/news/economy/TARP_hearing/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5,
+      "recall": 0.5965417867435159,
+      "f1": 0.5440210249671485,
+      "output_chars": 4476
+    },
+    {
+      "track_id": "a2c143dc-b18e-446c-8134-abb7a205ca04",
+      "url": "https://lifehacker.com/tech/what-an-e-ink-tablet-is-and-isnt-useful-for",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9283901888920214,
+      "recall": 0.955046403712297,
+      "f1": 0.941529664045747,
+      "output_chars": 8706
+    },
+    {
+      "track_id": "661c6422-3f53-4995-a1ee-0d335fee8f3e",
+      "url": "http://money.cnn.com/2006/09/05/news/newsmakers/viacom_freston/index.htm",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4690348212199112,
+      "recall": 0.8262659530671058,
+      "f1": 0.5983899821109123,
+      "output_chars": 11213
+    },
+    {
+      "track_id": "3b5fbc5a-05d9-4206-b6f8-7058878e946e",
+      "url": "https://www.bloodyelbow.com/2016/2/22/11044086/nate-quarry-no-reason-someone-shouldnt-be-both-the-ufc-and-bellator",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.5915492957746479,
+      "recall": 0.006183745583038869,
+      "f1": 0.012239545388314146,
+      "output_chars": 184
+    },
+    {
+      "track_id": "b70e50c3-ac41-4670-b784-1a6c318b5732",
+      "url": "https://m.scirp.org/papers/100052",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9089237967914439,
+      "recall": 0.8460102659822678,
+      "f1": 0.8763393216788851,
+      "output_chars": 16164
+    },
+    {
+      "track_id": "75e51f61-8463-444c-8f84-32f319062a18",
+      "url": "https://exp.idk.ru/print_post.php?src=595992",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "c6fc74e6-e164-4a4e-9916-729cef33b9f8",
+      "url": "https://www.aspi.org.au/report/working-smarter-not-harder",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9369271505193836,
+      "recall": 0.9636198589483974,
+      "f1": 0.9500860585197934,
+      "output_chars": 45597
+    },
+    {
+      "track_id": "65abd8d6-977a-47e8-a018-644c695f07a0",
+      "url": "http://www.doversaddlery.com/fiebings-hoof-dress-w%2F-brush/p/X1-22433/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.25555555555555554,
+      "recall": 0.7237762237762237,
+      "f1": 0.3777372262773722,
+      "output_chars": 2310
+    },
+    {
+      "track_id": "56a1d696-be4d-4ddc-b35f-300d7452ed40",
+      "url": "https://www.georgiahealthnews.com/2016/10/amendment-fund-programs-sex-trafficking-victims-broad-political-support/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9543810848400557,
+      "recall": 0.9752700397953382,
+      "f1": 0.9647124982426544,
+      "output_chars": 10067
+    },
+    {
+      "track_id": "6ffa855d-1fda-42db-bc96-19dba313391d",
+      "url": "https://www.mojvideo.com/video-9-11-pentagon-missing-2-3-trillion-rumsfeld-exposed-9-10-2001/a2307b1c927a59e080b5",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5869918699186992,
+      "recall": 0.8148984198645598,
+      "f1": 0.6824196597353498,
+      "output_chars": 1680
+    },
+    {
+      "track_id": "3329e05e-11de-4aa1-916f-0566cc056406",
+      "url": "http://www.techeye.net/business/rumours-suggest-that-microsoft-might-go-private",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7885714285714286,
+      "recall": 0.8961038961038961,
+      "f1": 0.8389057750759877,
+      "output_chars": 1851
+    },
+    {
+      "track_id": "b381647c-9980-43ee-b0d7-8f7ff7978d9f",
+      "url": "https://www.bnreport.com/en/ftse-100-closes-up-but-off-its-afternoon-high-us-tech-stocks-drive-midday-decline/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9236491373075731,
+      "recall": 0.9874088800530152,
+      "f1": 0.954465381946298,
+      "output_chars": 27153
+    },
+    {
+      "track_id": "3d05a75c-e12c-4aab-8c86-acb123ac89a4",
+      "url": "https://www.apeainthepod.com/products/full-coverage-maternity-and-nursing-sleep-bra-006-19295-006-001",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8775510204081632,
+      "recall": 0.6935483870967742,
+      "f1": 0.7747747747747746,
+      "output_chars": 391
+    },
+    {
+      "track_id": "733b2c72-6922-47a2-86b3-7e31db35a246",
+      "url": "https://kb.osu.edu/handle/1811/17789",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 105
+    },
+    {
+      "track_id": "09929c46-5619-4acc-bd71-af8837e66f65",
+      "url": "https://www.homecrux.com/lighthouse-security-camera-uses-3d-sensing-identify-people-pets/69342/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 12
+    },
+    {
+      "track_id": "b58149fc-b544-4db5-a219-c761bf9df880",
+      "url": "https://ediblecrafts.craftgossip.com/brisbane-to-host-the-international-cake-show-australia-in-may/2019/04/07/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "c8e7af9a-e722-43a7-b8b1-b8fdf3026510",
+      "url": "https://www.ask.com/tv-movies/best-movies-to-watch-on-hulu?ueid=7d64c019-4a45-446d-93f7-db8ca75a7d44",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6779661016949152,
+      "recall": 0.8795074758135444,
+      "f1": 0.7656967840735068,
+      "output_chars": 11512
+    },
+    {
+      "track_id": "c30774fb-e206-45cc-b9c7-fc7403d04021",
+      "url": "https://iranianredneck.wordpress.com/2018/02/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9699248120300752,
+      "recall": 0.9376947040498442,
+      "f1": 0.9535374868004224,
+      "output_chars": 2505
+    },
+    {
+      "track_id": "26487abc-da5b-44c3-b8c2-de855a855d3d",
+      "url": "https://holzmann-cfd.com/en/openfoam/numerical-schemes/code-explanation",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8931415002095264,
+      "recall": 0.8692224034801522,
+      "f1": 0.8810196348604891,
+      "output_chars": 17336
+    },
+    {
+      "track_id": "1c7b1303-7f08-4193-86e4-afbb365872ca",
+      "url": "https://flyingcoloursmaths.co.uk/a-step-expansion/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9660714285714286,
+      "recall": 0.9695340501792115,
+      "f1": 0.9677996422182468,
+      "output_chars": 8854
+    },
+    {
+      "track_id": "d0816322-cc8e-4c37-bda5-42d799c87ac4",
+      "url": "https://www.workhoppers.com/en/workhopper/19375",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6022408963585434,
+      "recall": 0.6913183279742765,
+      "f1": 0.6437125748502993,
+      "output_chars": 1651
+    },
+    {
+      "track_id": "26d6d88d-6c43-49c9-82e5-b8055c6dad94",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Postcards/Business-Executive-Coach-Postcard-Templates-PN0040201D.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "b869df94-e725-46fa-a9be-3109ea7a08e0",
+      "url": "http://blog.ae.com/2013/07/28/denim-done-right-original-taper/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4236760124610592,
+      "recall": 0.7195767195767195,
+      "f1": 0.5333333333333333,
+      "output_chars": 1455
+    },
+    {
+      "track_id": "9903c770-a7fa-4062-bb9d-8be59f766337",
+      "url": "http://spie.org/about-spie/press-room/press-releases/cellino-wins-spie-startup-challenge-with-pitch-for-gene-therapy-enabled-by-lasers-and-nonfabricated-materials-3-feb-2017?pf=true",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.235,
+      "recall": 0.7262693156732892,
+      "f1": 0.35509983810037776,
+      "output_chars": 11999
+    },
+    {
+      "track_id": "fd20cada-33c6-499d-a9b4-99c3affb47da",
+      "url": "https://picclick.at/42Stil-Stencil-Cutting-Dies-DIY-Scrapbook-Karte-Tagebuch-172936508207.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.5193199381761978,
+      "recall": 0.8983957219251337,
+      "f1": 0.6581782566111655,
+      "output_chars": 5643
+    },
+    {
+      "track_id": "2d818847-b8ac-4459-813a-a8620b9c1c42",
+      "url": "https://www.hepdata.net/search/?q=title%3A%22photon+collisions%22&collaboration=TASSO&page=1&author=Bell,+Kenneth+Watson&cmenergies=4.0,5.0&reactions=GAMMA+GAMMA+--%3E+PHI+RHO0&size=25&sort_by=collaborations&sort_order=",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9285714285714286,
+      "recall": 0.6480938416422287,
+      "f1": 0.7633851468048358,
+      "output_chars": 525
+    },
+    {
+      "track_id": "efd15a96-8b82-4eb0-b478-b8c666efae73",
+      "url": "https://www.gardeningchannel.com/starting-a-market-garden/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "24d87506-4837-4772-b135-75efb36ed77f",
+      "url": "https://excitingcommerce.de/2011/01/18/extras-social-commerce-tesco-gilt-use-a-brand-apple-virtuelle-guter/?replytocom=6388",
+      "level": "hard",
+      "language": "de",
+      "precision": 0.606842400448682,
+      "recall": 0.8697749196141479,
+      "f1": 0.7148992401717873,
+      "output_chars": 9767
+    },
+    {
+      "track_id": "7086fe85-8abf-4e05-8bb6-579c140772c1",
+      "url": "http://acc.blogs.starnewsonline.com/36365/kay-yow-memorial-spring-football-game-still-planned-as-scheduled/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8742632612966601,
+      "recall": 0.7224025974025974,
+      "f1": 0.791111111111111,
+      "output_chars": 1353
+    },
+    {
+      "track_id": "9b7a99a9-71fb-4f08-884c-10153614eb43",
+      "url": "http://dspace.nwu.ac.za/handle/10394/4840",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9142280524722503,
+      "recall": 0.9216683621566633,
+      "f1": 0.9179331306990882,
+      "output_chars": 2924
+    },
+    {
+      "track_id": "0888287d-3fc5-486f-bbae-4fb2415a808f",
+      "url": "http://www.igougo.com/print.aspx?JournalID=6589",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "5ce3e18b-6e28-48d3-a1f1-ba34dee7f692",
+      "url": "https://aniruddhadeb.com/articles/2020/inorganic-heterocycles.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.780878128846943,
+      "recall": 0.8959510357815442,
+      "f1": 0.8344661258495943,
+      "output_chars": 5845
+    },
+    {
+      "track_id": "50e6495f-1ade-4908-a45b-f0f5f0025584",
+      "url": "https://www.speakoutwireless.ca/speak/phone-features/need-some-help-setting-up-data-on-android-phone/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8818164544936348,
+      "recall": 0.9146629877808435,
+      "f1": 0.8979394408435717,
+      "output_chars": 12664
+    },
+    {
+      "track_id": "0681ed6f-e0c1-4320-90ca-39e6ed739060",
+      "url": "https://www.maths.ox.ac.uk/node/39848",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7752904505525645,
+      "recall": 0.9331514324693042,
+      "f1": 0.8469277201671569,
+      "output_chars": 9071
+    },
+    {
+      "track_id": "4d730d4b-6506-4924-9b62-01d84a049eef",
+      "url": "https://aniruddhadeb.com/articles/2020/inorganic-heterocycles/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8208333333333333,
+      "recall": 0.8914027149321267,
+      "f1": 0.8546637744034709,
+      "output_chars": 5751
+    },
+    {
+      "track_id": "55deb83c-413a-412c-a240-b2fdaf839bf5",
+      "url": "https://www.hanspub.org/journal/paperinformation?paperid=99800",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "6e61930d-e817-4e9a-bef2-cff62bfe9116",
+      "url": "http://www.maa.org/publications/periodicals/convergence/the-great-calculation-according-to-the-indians-of-maximus-planudes-on-multiplication?device=mobile",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8355691835952472,
+      "recall": 0.9356223175965666,
+      "f1": 0.8827697914557604,
+      "output_chars": 5869
+    },
+    {
+      "track_id": "e6f07d2a-dae7-416d-92d2-57b53b685efa",
+      "url": "https://bigenc.ru/c/kegel-ea4934",
+      "level": "hard",
+      "language": "ru",
+      "precision": 0.6842650103519669,
+      "recall": 0.482305727836556,
+      "f1": 0.565803552321849,
+      "output_chars": 2086
+    },
+    {
+      "track_id": "9c50cea2-767f-4833-8396-18aefba30365",
+      "url": "https://www.freelancer.pk/projects/Javascript/creating-chromecast-api/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.42857142857142855,
+      "recall": 0.2727272727272727,
+      "f1": 0.33333333333333326,
+      "output_chars": 168
+    },
+    {
+      "track_id": "6d153a2e-42c8-4f53-8a5c-4572919ac0aa",
+      "url": "https://www.bizpacreview.com/2010/10/15/the-real-rick-scott-49341/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9521121942876689,
+      "recall": 0.9869692403155749,
+      "f1": 0.969227421109902,
+      "output_chars": 32390
+    },
+    {
+      "track_id": "ad16e66d-77dc-4a88-bc3c-6b906bae3bea",
+      "url": "https://www.esaral.com/q/in-a-simultaneous-throw-of-pair-of-dice-find-the-probability-of-getting-39328/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.979,
+      "recall": 0.9697870232788509,
+      "f1": 0.9743717342622543,
+      "output_chars": 6945
+    },
+    {
+      "track_id": "65ed2a55-b41c-4e02-9deb-168190b370cf",
+      "url": "http://www.peartreegreetings.com/Graduation/Graduation-Announcements--Invitations/index.cat?categoryId=1231&parentCategoryId=1228&refIds=330000128",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.001837109614206981,
+      "recall": 0.02027027027027027,
+      "f1": 0.003368893879842785,
+      "output_chars": 9824
+    },
+    {
+      "track_id": "59f32691-76ec-4b25-805d-359602dc7800",
+      "url": "https://cracku.in/jee-advanced-2015-paper-2-question-paper-solved?page=2",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7010869565217391,
+      "recall": 0.6241935483870967,
+      "f1": 0.6604095563139932,
+      "output_chars": 5036
+    },
+    {
+      "track_id": "e975382f-be96-4b20-a76d-ba5a9449215c",
+      "url": "https://www.esaral.com/tag/class-12-chemistry-electrochemistry-important-questions/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.03115264797507788,
+      "recall": 0.8971553610503282,
+      "f1": 0.0602144220884124,
+      "output_chars": 27375
+    },
+    {
+      "track_id": "bb4655dd-6c8d-4301-97b4-bc1cf03581da",
+      "url": "https://rosalind.info/problems/perm/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.64,
+      "recall": 0.869340232858991,
+      "f1": 0.7372462973121229,
+      "output_chars": 2819
+    },
+    {
+      "track_id": "eed02eb3-a7b4-4114-b8c4-65b95948fca4",
+      "url": "https://picclick.ca/ANTIOCHOS-III-Megas-222BC-RARE-R1-Ancient-Greek-352096221547.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.6887981228817242,
+      "recall": 0.9932330827067669,
+      "f1": 0.8134653871811978,
+      "output_chars": 32192
+    },
+    {
+      "track_id": "98266365-6a8e-4594-8cc0-a8e7b7782dc5",
+      "url": "https://arxiv.org/abs/2108.04693",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "fe566b08-bdc6-4726-bbdd-d8cee357b1c1",
+      "url": "https://www.bkmag.com/2016/02/22/30-under-30-honoree-winston-scarlett-faces-multiple-allegations-of-assault/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9710486979781292,
+      "recall": 0.9894188376753507,
+      "f1": 0.9801477011037878,
+      "output_chars": 32655
+    },
+    {
+      "track_id": "e3da2bf6-be61-4de8-9ec3-d84eee9ba8a1",
+      "url": "https://scirp.org/journal/paperinformation.aspx?paperid=106625",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "db457f51-39e0-4298-84cf-f7386de9e90d",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Tri-Fold-Brochures/Law-Firm-Tri-Fold-Brochure-Templates-LG0062301D.aspx",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "50649363-0e1a-4f72-95a4-c7d60b600a0a",
+      "url": "http://www.abeka.com/ABekaOnline/BookDescription.aspx?sbn=319406",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "368d0b5e-6e93-4657-aff7-eb699249f5f9",
+      "url": "https://www.biblemoneymatters.com/buying-homeowners-insurance-how-to-keep-your-rates-low/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "bbd847f1-73ae-4215-a634-ed70b50d686c",
+      "url": "http://books.openedition.org/uop/1619",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9585216808973716,
+      "recall": 0.7055796900514527,
+      "f1": 0.8128272019024296,
+      "output_chars": 68898
+    },
+    {
+      "track_id": "9228bd71-c2ae-4290-b3ac-25d7fd84ee13",
+      "url": "https://www.cookscountry.com/equipment_reviews/1683-canning-jar-lifters",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9738562091503268,
+      "recall": 0.5775193798449613,
+      "f1": 0.7250608272506084,
+      "output_chars": 414
+    },
+    {
+      "track_id": "b5aa8ece-e733-4034-9f2f-97d767e16d3f",
+      "url": "https://aniruddhadeb.com/articles/2020/math-notes-1/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8690596562184024,
+      "recall": 0.8655589123867069,
+      "f1": 0.867305751765893,
+      "output_chars": 3317
+    },
+    {
+      "track_id": "48179d86-21e1-4e89-9d23-a32da25f4a2d",
+      "url": "https://flyingcoloursmaths.co.uk/ask-uncle-colin-two-triangles/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9368088467614534,
+      "recall": 0.9382911392405063,
+      "f1": 0.9375494071146245,
+      "output_chars": 1460
+    },
+    {
+      "track_id": "cdd550a3-4b8b-4212-9e53-4a39fb535e08",
+      "url": "https://aniruddhadeb.com/articles/2021/note-on-conditional-probability.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8617424242424242,
+      "recall": 0.8785903934347091,
+      "f1": 0.8700848571770049,
+      "output_chars": 9207
+    },
+    {
+      "track_id": "2ef588f0-f7df-4262-94d8-fb9d8245ad66",
+      "url": "http://koreascience.or.kr/article/JAKO201127250031821.page?lang=ko",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8609221466364324,
+      "recall": 0.9956293706293706,
+      "f1": 0.9233887312525334,
+      "output_chars": 9948
+    },
+    {
+      "track_id": "d93ee8a2-e141-4d04-858e-453ba94149cc",
+      "url": "http://koreascience.or.kr/article/JAKO201125136122510.page",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8900152052711606,
+      "recall": 0.9473116345980939,
+      "f1": 0.9177700348432055,
+      "output_chars": 15109
+    },
+    {
+      "track_id": "8844ba8c-995d-4a11-8566-a125931ae648",
+      "url": "https://3dmdb.com/3d-model-view/2246488",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0013467157921483927,
+      "recall": 0.828125,
+      "f1": 0.0026890585758136934,
+      "output_chars": 84103
+    },
+    {
+      "track_id": "93a8876e-969a-463b-9857-834b0bec7fdd",
+      "url": "https://cracku.in/190-the-general-expression-for-the-bm-of-a-beam-of-len-x-ssc-je-civil-engineering-24th-jan-2018-shift-1",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.48507462686567165,
+      "recall": 0.4012345679012346,
+      "f1": 0.4391891891891892,
+      "output_chars": 283
+    },
+    {
+      "track_id": "ebb1f12d-9db5-4aeb-96ce-21cfb332d8c9",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Datasheets/Computer-IT-Services-Datasheet-Templates-TC0130901D.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "39d168ab-ec08-4ab7-b54b-57cd3590d8c7",
+      "url": "https://midwestcouponclippers.net/amazon-caterpillar-mens-2nd-shift-6-plain-soft-toe-work-boot-52-29-reg-104-95/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "75bf45e1-2abc-4421-9116-5c4266c9a3c1",
+      "url": "https://aniruddhadeb.com/articles/2020/interesting-electronics-problem.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7553324968632371,
+      "recall": 0.806970509383378,
+      "f1": 0.780298120544394,
+      "output_chars": 1681
+    },
+    {
+      "track_id": "3efa9e00-6cfa-49e5-8005-fb954d10eb84",
+      "url": "https://holzmann-cfd.com/community/developments/mesh-quality",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8974789915966387,
+      "recall": 0.9352014010507881,
+      "f1": 0.9159519725557461,
+      "output_chars": 1738
+    },
+    {
+      "track_id": "191edf9a-7073-4830-ac5a-2fd92a158664",
+      "url": "https://www.theprovocativeclub.cc/blog/archives/03-2020",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "23d750be-a840-4eba-8924-7691b908731f",
+      "url": "https://aniruddhadeb.com/articles/2020/good-jee-main-problem.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7632575757575758,
+      "recall": 0.8387096774193549,
+      "f1": 0.7992067426871592,
+      "output_chars": 2142
+    },
+    {
+      "track_id": "9fd27afc-c9e4-44cb-ac69-0190584f9b48",
+      "url": "https://www.ask.com/culture/christmas-songs-ranked",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9254647175600073,
+      "recall": 0.9786259541984733,
+      "f1": 0.9513032186253595,
+      "output_chars": 28556
+    },
+    {
+      "track_id": "c50fb7e3-5cbd-4cf3-bd32-ebfe2b028bd5",
+      "url": "https://www.hepdata.net/search/?q=title%3Acollisions&author=Sharma%2C+Archana&page=1&sort_by=collaborations&sort_order=",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8008415147265077,
+      "recall": 0.7374085234610418,
+      "f1": 0.7678171223666517,
+      "output_chars": 10524
+    },
+    {
+      "track_id": "3a2b58d3-e524-4f38-b348-2d791b0a9954",
+      "url": "https://scirp.org/journal/paperinformation?paperid=89482",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "96e2a07e-1c25-402c-a61a-ccec22b3f929",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Flyers/Corporate-Business-Flyer-Templates-PN0151501D.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "221c812b-f66e-465b-8b04-098834eefe13",
+      "url": "https://control.com/textbook/ac-electricity/transformers",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8954309063893017,
+      "recall": 0.9130681818181818,
+      "f1": 0.9041635408852213,
+      "output_chars": 14328
+    },
+    {
+      "track_id": "85bd58ff-3aff-4aa7-ad26-bc7018710160",
+      "url": "https://www.milfordmirror.com/news/article/RWA-looking-for-new-revenue-streams-14511969.php",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8602150537634409,
+      "recall": 0.967741935483871,
+      "f1": 0.9108159392789374,
+      "output_chars": 3769
+    },
+    {
+      "track_id": "015bf208-25e9-4caa-b80a-7c942776bf20",
+      "url": "https://www.esaral.com/q/a-small-object-is-placed-at-the-center-of-the-bottom-of-65809",
+      "level": "hard",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.8148148148148148,
+      "f1": 0.8979591836734693,
+      "output_chars": 393
+    },
+    {
+      "track_id": "adbe2961-cf1c-4b7c-817e-bd544969748f",
+      "url": "https://www.therolladailynews.com/story/special/2020/10/26/test-drive-column-all-new-2021-chevrolet-trailblazer-awd/42881189/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9435452033162258,
+      "recall": 0.9590690208667737,
+      "f1": 0.9512437810945275,
+      "output_chars": 6703
+    },
+    {
+      "track_id": "4efff8da-5ff9-40ed-b8b1-ccb2ef6fd094",
+      "url": "http://www.mix969.com/articles/national-news-104668/banks-really-are-different-five-years-11660044/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6759167492566898,
+      "recall": 0.9452529452529452,
+      "f1": 0.7882114995665992,
+      "output_chars": 5400
+    },
+    {
+      "track_id": "57ea3d03-27f5-46bd-b5eb-c5e04674f66e",
+      "url": "https://eng.libretexts.org/Bookshelves/Computer_Science/Programming_Languages/Making_Games_with_Python_and_Pygame_(Sweigart)/06%3A_Simulate/6.02%3A_Source_Code_to_Simulate",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8166089965397924,
+      "recall": 0.04560386473429952,
+      "f1": 0.08638360175695461,
+      "output_chars": 710
+    },
+    {
+      "track_id": "c2f9c5ab-31fb-493c-b8b8-7d997c04a7fc",
+      "url": "https://onepetro.org/URTECONF/proceedings-abstract/14URTC/All-14URTC/URTEC-1922860-MS/151717",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9846938775510204,
+      "recall": 0.910377358490566,
+      "f1": 0.946078431372549,
+      "output_chars": 2195
+    },
+    {
+      "track_id": "b4772db1-83a2-4648-8135-a8a006aed60a",
+      "url": "https://money.cnn.com/2003/03/12/markets/markets_newyork/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.21142816174361917,
+      "recall": 0.7567359507313318,
+      "f1": 0.330512748669095,
+      "output_chars": 35598
+    },
+    {
+      "track_id": "a5f975ab-da76-4c22-8503-b50702b42b05",
+      "url": "http://portsmouth-dailytimes.com/pages/full_story/push?article-ASB+acquires+Cincinnati+bank%20&id=18931166",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9666666666666667,
+      "recall": 0.9652677279305355,
+      "f1": 0.9659666908037655,
+      "output_chars": 1970
+    },
+    {
+      "track_id": "0ccd47f7-1b7a-45ab-b40a-dae116bfcb18",
+      "url": "https://www.quantconnect.com/tutorials/applied-options/butterfly-spread",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9302137958854376,
+      "recall": 0.9693148381672971,
+      "f1": 0.9493618773157677,
+      "output_chars": 6180
+    },
+    {
+      "track_id": "eb390b88-be09-4e99-8f94-c3ce30411e2a",
+      "url": "https://physionet.org/content/icentia11k-continuous-ecg/1.0/p06/p06073/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.18120439943373626,
+      "recall": 0.9745241581259151,
+      "f1": 0.3055874385932693,
+      "output_chars": 47517
+    },
+    {
+      "track_id": "1c20c071-d440-4535-8664-c9b8ef92247d",
+      "url": "http://www.saratogian.com/general-news/20130515/saratoga-film-forums-movie-buzz-barbara-a-cold-war-east-germany-thriller&template=printart",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 42
+    },
+    {
+      "track_id": "d8bfa68a-d0a1-4996-ad78-5531700b9184",
+      "url": "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Operational_Amplifiers_and_Linear_Integrated_Circuits_-_Theory_and_Application_(Fiore)/07%3A_Nonlinear_Circuits/7.02%3A_Precision_Rectifiers",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8134245046050795,
+      "recall": 0.8478545454545454,
+      "f1": 0.8302827433943453,
+      "output_chars": 17731
+    },
+    {
+      "track_id": "e9cd8041-8616-4a03-98f7-493d35a29f6d",
+      "url": "http://money.cnn.com/gallery/retirement/2018/11/30/retirement-savings-mistakes/4.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 80
+    },
+    {
+      "track_id": "84d6c2bd-2bd9-4105-940e-0818c515a08e",
+      "url": "https://techcrunch.com/2024/05/09/tesla-drives-luminar-lidar-sales-and-motional-pauses-robotaxi-plans/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.2577569244740427,
+      "recall": 0.8167865707434053,
+      "f1": 0.39185457892314773,
+      "output_chars": 17678
+    },
+    {
+      "track_id": "77e3c55f-3b1b-4e7a-9770-2ca930ff2267",
+      "url": "https://aniruddhadeb.com/articles/2023/l2-regularization/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8806146572104019,
+      "recall": 0.8986731001206273,
+      "f1": 0.8895522388059702,
+      "output_chars": 1855
+    },
+    {
+      "track_id": "560869c0-1a78-46ac-85d2-d628ea22094f",
+      "url": "https://aniruddhadeb.com/articles/2020/african-integral/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8365617433414043,
+      "recall": 0.8396111786148238,
+      "f1": 0.8380836870830808,
+      "output_chars": 2944
+    },
+    {
+      "track_id": "3885346d-04d0-44d7-9f39-6d60edd77581",
+      "url": "https://aniruddhadeb.com/articles/2020/limit-higher-order-infinitesimals/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8857142857142857,
+      "recall": 0.8653530377668309,
+      "f1": 0.8754152823920267,
+      "output_chars": 2314
+    },
+    {
+      "track_id": "2517439f-4ebf-4ec9-9d96-8eee6bf6e7ba",
+      "url": "https://aniruddhadeb.com/articles/2020/math-notes-1.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8410377358490566,
+      "recall": 0.8689083820662769,
+      "f1": 0.8547459252157239,
+      "output_chars": 3607
+    },
+    {
+      "track_id": "3f04f235-50ab-4554-a257-1b4d46aeef5c",
+      "url": "https://xlatio.de/artikel/lumix-smartphone---6774336-9262942-bHVtaXggc21hcnRwaG9uZQ==/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9879777222969081,
+      "recall": 0.9954719609892023,
+      "f1": 0.9917106835794425,
+      "output_chars": 72685
+    },
+    {
+      "track_id": "f5e76f9e-7d2f-468d-be50-f27e3f074d9a",
+      "url": "https://m.scirp.org/papers/90893",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8735671397379913,
+      "recall": 0.8397061717059093,
+      "f1": 0.8563020432732502,
+      "output_chars": 37868
+    },
+    {
+      "track_id": "763e8f08-5d2c-4c34-8115-f4ef524bc2b7",
+      "url": "http://theartofservice.com/itil-how-to-develop-implement-and-enforce-itil-v3-s-best.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9952239880392049,
+      "recall": 0.9980148263320099,
+      "f1": 0.9966174533860124,
+      "output_chars": 217798
+    },
+    {
+      "track_id": "6233707a-e399-43e9-b3df-fde0c1b649a1",
+      "url": "http://greaterdiversity.com/job/operations-supervisor/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 57
+    },
+    {
+      "track_id": "0f5d90f8-8798-47ae-99ed-9d224943b2ff",
+      "url": "https://peerj.com/articles/5182/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6962688868331791,
+      "recall": 0.5755065630177137,
+      "f1": 0.630154189632317,
+      "output_chars": 38443
+    },
+    {
+      "track_id": "a227b45a-af60-4ffa-9428-cd012ff8acbd",
+      "url": "https://eng.libretexts.org/Bookshelves/Computer_Science/Programming_Languages/Book%3A_Making_Games_with_Python_and_Pygame_(Sweigart)/11%3A_Four_Extra_Games/11.02%3A_Source_Code_for_Flippy",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.09917355371900827,
+      "recall": 0.0011541790901221506,
+      "f1": 0.0022818026240730175,
+      "output_chars": 325
+    },
+    {
+      "track_id": "a6a417a9-34d2-4b0d-844e-bcd0868c6e74",
+      "url": "https://eng.libretexts.org/Courses/Canada_College/Circuits_and_Devices/07%3A_Advanced_Topic-_Operational_Amplifiers/7.11%3A_Integrators_and_Differentiators/7.11.02%3A_Integrators",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8637633185062584,
+      "recall": 0.8799662767414902,
+      "f1": 0.8717895176446022,
+      "output_chars": 23648
+    },
+    {
+      "track_id": "dcf914e5-639a-40a8-8b44-ce46934905c2",
+      "url": "https://scirp.org/journal/paperinformation.aspx?paperid=87705",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "3040bb41-1f28-4245-b7d4-d32ddf1aff2d",
+      "url": "http://www.carbodydesign.com/2013/07/vacc-automotive-design-awards-2013-the-winners/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5233038348082596,
+      "recall": 0.7814977973568282,
+      "f1": 0.6268551236749117,
+      "output_chars": 4854
+    },
+    {
+      "track_id": "b2e2f6c7-b03e-4362-95eb-b9641d693bd9",
+      "url": "https://picclick.at/Bronze-Edelstahl-Bier-Bar-Anbau-Wand-Flaschen%C3%B6ffner-Wandmontage-131832109787.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.27477102414654453,
+      "recall": 0.9348441926345609,
+      "f1": 0.42471042471042464,
+      "output_chars": 10454
+    },
+    {
+      "track_id": "c543dd5c-521c-4b58-bd5d-b02d5b945242",
+      "url": "https://www.esaral.com/q/prove-that-29314/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9985687022900763,
+      "recall": 0.9964294215662938,
+      "f1": 0.9974979149291076,
+      "output_chars": 7036
+    },
+    {
+      "track_id": "f9526f07-a1c7-41fb-bd30-b1bf4ce9d3c4",
+      "url": "http://hampton.lib.nh.us/hampton/history/beach/futureofhamptonbeachSS20090603.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9724709784411277,
+      "recall": 0.9822445561139028,
+      "f1": 0.9773333333333333,
+      "output_chars": 8322
+    },
+    {
+      "track_id": "fa0c0572-ef7a-4687-a577-7b9da1856a37",
+      "url": "http://www.money.cnn.com/2011/01/12/news/companies/aig_treasury/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.12103455243483532,
+      "recall": 0.9403453689167975,
+      "f1": 0.21446473326172574,
+      "output_chars": 12289
+    },
+    {
+      "track_id": "abc5d680-ce87-4a12-ba23-e3a8d78479a2",
+      "url": "http://cnnfn.cnn.com/2000/05/24/deals/united/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.2890262751159196,
+      "recall": 0.8371349392453634,
+      "f1": 0.4296969033811138,
+      "output_chars": 34226
+    },
+    {
+      "track_id": "53a57090-cb79-468c-932c-461c6eaa7c21",
+      "url": "https://www.lucianne.com/2024/05/12/antisemitism_awareness_act_is_the_antidote_to_dei_128386.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.695054945054945,
+      "recall": 0.4755639097744361,
+      "f1": 0.5647321428571428,
+      "output_chars": 1049
+    },
+    {
+      "track_id": "17848c5b-1f6a-44f8-b56c-9f721ecaca6c",
+      "url": "https://money.cnn.com/blogs/browser/index.html#115755590203618902",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "669a07e1-0244-46bc-85a2-5298d1f68a04",
+      "url": "https://www.maths.ox.ac.uk/node/64281",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8468877782825989,
+      "recall": 0.9269020387866733,
+      "f1": 0.8850902184235518,
+      "output_chars": 6334
+    },
+    {
+      "track_id": "59896492-4b5f-4e98-b2d4-921e7433dfba",
+      "url": "https://math.meta.stackexchange.com/questions/12660/how-to-do-formatting/12662#12662",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8235294117647058,
+      "recall": 0.9138381201044387,
+      "f1": 0.8663366336633662,
+      "output_chars": 2821
+    },
+    {
+      "track_id": "6b9ab18b-eca4-4c1d-983a-3f5e5c2a943e",
+      "url": "http://forum.zkoss.org/question/109839/zk-multiplecomposer-using-spring-use-composer-variable-in-zul/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.815347721822542,
+      "recall": 0.7975871313672922,
+      "f1": 0.8063696425546333,
+      "output_chars": 6216
+    },
+    {
+      "track_id": "f3114c35-0b4a-4595-8a52-f3e1bfcce3be",
+      "url": "https://www.amestrib.com/story/news/2019/12/10/nevada-city-council-discuss-school/2106008007/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9788819875776398,
+      "recall": 0.9740420271940667,
+      "f1": 0.9764560099132591,
+      "output_chars": 4432
+    },
+    {
+      "track_id": "61c8068d-5813-4653-91e6-9209664912f4",
+      "url": "https://verification.asmedigitalcollection.asme.org/mechanicaldesign/article-abstract/125/2/275/459071/The-Computation-of-All-4R-Serial-Spherical-Wrists?redirectedFrom=fulltext",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9182058047493403,
+      "recall": 0.2691415313225058,
+      "f1": 0.41626794258373206,
+      "output_chars": 1117
+    },
+    {
+      "track_id": "41d6266d-df79-4931-a70f-1fbd47d31b13",
+      "url": "https://www.reseller.co.nz/article/541973/canonical_close_ubuntu_one_cloud-storage_service/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7481940144478845,
+      "recall": 0.9177215189873418,
+      "f1": 0.824332006822058,
+      "output_chars": 2625
+    },
+    {
+      "track_id": "b38020b1-32c7-452a-89cb-9b089be6bd98",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Rack-Cards/Bakery-Cupcake-Shop-Rack-Card-Templates-FB0191601D.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "fd5c9b53-74c4-4908-8866-94b5b4b5382f",
+      "url": "https://www.esaral.com/tag/structure-of-atom-class-11-questions-and-answers-pdf/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.02993782144776234,
+      "recall": 0.826271186440678,
+      "f1": 0.057782057930217054,
+      "output_chars": 24664
+    },
+    {
+      "track_id": "4cef2d67-e846-46be-b165-06ef9cb96cac",
+      "url": "http://www.furnituretoday.com/article/369451-furniture-classics-helps-furnish-wounded-veterans-home",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8695652173913043,
+      "recall": 0.8904109589041096,
+      "f1": 0.8798646362098138,
+      "output_chars": 1659
+    },
+    {
+      "track_id": "f92851ce-9135-4707-8b4e-e165ddb69653",
+      "url": "https://eng.libretexts.org/Bookshelves/Electrical_Engineering/Electronics/Book%3A_AC_Electrical_Circuit_Analysis%3A_A_Practical_Approach_(Fiore)/02%3A_Series_RLC_Circuits/2.4%3A_Series_Circuit_Analysis",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7386843693421846,
+      "recall": 0.7532307692307693,
+      "f1": 0.7458866544789763,
+      "output_chars": 19145
+    },
+    {
+      "track_id": "daca21bf-31c4-49c3-92b6-dd1357a26aa8",
+      "url": "https://hudsonvalleyone.com/2014/03/31/woodstock-organic-waste-wants-your-compostables/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.978275181040158,
+      "recall": 0.9706074461136512,
+      "f1": 0.9744262295081967,
+      "output_chars": 4266
+    },
+    {
+      "track_id": "9a9d8121-f64b-4fa9-a7bf-4e7b42be44c3",
+      "url": "https://aniruddhadeb.com/articles/2020/iit-delhi-mnc/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9934738955823293,
+      "recall": 0.9949723479135244,
+      "f1": 0.9942225571464456,
+      "output_chars": 4807
+    },
+    {
+      "track_id": "8d6b0aab-fbd2-4710-9a5b-72e932be68b2",
+      "url": "https://users.mai.liu.se/gunar97/Research/pLaplace_equation.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8166023166023166,
+      "recall": 0.8351431391905232,
+      "f1": 0.8257686676427525,
+      "output_chars": 2624
+    },
+    {
+      "track_id": "b73a20db-0159-4a69-973a-b8e0c83dc630",
+      "url": "https://flyingcoloursmaths.co.uk/tamil-fractions/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.77265625,
+      "recall": 0.8942133815551537,
+      "f1": 0.829002514668902,
+      "output_chars": 2956
+    },
+    {
+      "track_id": "21c0afb7-a34c-4afc-a8a5-eeb55bcee957",
+      "url": "https://aniruddhadeb.com/articles/2020/no-square-ends-in-3.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7105643994211288,
+      "recall": 0.7612403100775194,
+      "f1": 0.7350299401197605,
+      "output_chars": 1295
+    },
+    {
+      "track_id": "99a6209b-c22a-4c87-839f-c0a033fab2dd",
+      "url": "https://scienceon.kisti.re.kr/srch/selectPORSrchArticle.do?cn=JAKO200430710475178",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9914079281390353,
+      "recall": 0.981916642491055,
+      "f1": 0.986639459748336,
+      "output_chars": 24744
+    },
+    {
+      "track_id": "7fd17d3e-62b6-4a9e-b0f9-385d7681cac4",
+      "url": "https://www.esaral.com/q/a-obtain-the-de-broglie-wavelength-of-a-neutron-of-kinetic-energy-150-ev-60758",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8793436293436293,
+      "recall": 0.8388581952117864,
+      "f1": 0.8586239396795476,
+      "output_chars": 2220
+    },
+    {
+      "track_id": "0a4054a1-5d75-4f8e-a4c5-a828b828ee96",
+      "url": "http://rew-online.com/2017/11/02/madison-square-garden-ventures-leases-10000-sf-at-111-west-33rd-street/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9756888168557536,
+      "recall": 0.9772727272727273,
+      "f1": 0.9764801297648013,
+      "output_chars": 1747
+    },
+    {
+      "track_id": "f076ddb9-bc56-4919-abd9-82d141b2da89",
+      "url": "https://www.heraldweekly.com/top-luxury-cars-your-favorite-stars-love-to-drive-part2/38",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.421875,
+      "recall": 0.00076960351167232,
+      "f1": 0.0015364042450280253,
+      "output_chars": 185
+    },
+    {
+      "track_id": "3afbc337-40a9-41d6-b48d-1e68119abe6a",
+      "url": "http://en.netlog.com/dominicmiddl1024/blog/blogid=8380941",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8867339022498061,
+      "recall": 0.9752559726962458,
+      "f1": 0.9288906948394962,
+      "output_chars": 3866
+    },
+    {
+      "track_id": "db4db732-93db-4fc4-bea7-0e512329fd3e",
+      "url": "http://www.worldstarhiphop.com/videos/video800.php?v=wshhy54jTIQ1D6sWrJIo&set_size=1",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.5871148459383754,
+      "recall": 0.8438003220611916,
+      "f1": 0.6924347538817311,
+      "output_chars": 4540
+    },
+    {
+      "track_id": "adb9e966-c6f5-44d2-b088-391153c0c156",
+      "url": "http://www.delgazette.com/news/691/owu-unveils-2015-16-calendar-of-events",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9661417322834646,
+      "recall": 0.9653815892997639,
+      "f1": 0.9657615112160567,
+      "output_chars": 6374
+    },
+    {
+      "track_id": "0e2608c0-765b-4182-b648-e98186e36643",
+      "url": "https://www.guru3d.com/news_story/intel_announces_cannon_lake_on_track_ice_lake_has_taped_in.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "07de2115-57cd-4099-8123-bb08a2158027",
+      "url": "https://aniruddhadeb.com/articles/2020/icosahedron-resistor-network/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7876363636363637,
+      "recall": 0.8980099502487562,
+      "f1": 0.8392096086788067,
+      "output_chars": 3192
+    },
+    {
+      "track_id": "2a4bfd89-9eec-4db3-bfbc-78eadde188a1",
+      "url": "https://grandphotos.org/Photo-Shoots-Upcoming",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.34545454545454546,
+      "recall": 0.07279693486590039,
+      "f1": 0.12025316455696204,
+      "output_chars": 134
+    },
+    {
+      "track_id": "96601067-7e6f-42a4-bdc2-d68c1276abee",
+      "url": "http://blogphysica.wordpress.com/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5018715376553377,
+      "recall": 0.8344535723176499,
+      "f1": 0.6267763649962602,
+      "output_chars": 16563
+    },
+    {
+      "track_id": "223f6f11-bd2f-4074-90b7-055bc8f569bd",
+      "url": "http://cnnfn.cnn.com/2012/07/13/smallbusiness/health-care-employer/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9106548279689234,
+      "recall": 0.9602106495026331,
+      "f1": 0.9347764169752207,
+      "output_chars": 4678
+    },
+    {
+      "track_id": "bf6c32b1-a743-4d74-8935-3f205e2950fa",
+      "url": "https://www.scielo.org.mx/scielo.php?script=sci_arttext&pid=S1405-55462018000300917&lng=es&nrm=iso&tlng=en",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8982669367544452,
+      "recall": 0.661089945337088,
+      "f1": 0.7616412213740458,
+      "output_chars": 25775
+    },
+    {
+      "track_id": "d8452e2f-1557-48fe-bb90-ea0e13f8f539",
+      "url": "https://libertyunbound.com/the-books-of-summer/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9909998269197484,
+      "recall": 0.9921446312019869,
+      "f1": 0.9915718986318767,
+      "output_chars": 45810
+    },
+    {
+      "track_id": "dbb616e4-7a5b-406b-b962-b9e75a9f4fc7",
+      "url": "https://www.alltruckjobs.com/job/6216479/otr-cdl-a-drivers-in-louisiana-new-2022-trucks-100-no-touch-freight-dry-van-consistent-scheduled-hometime",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.04091067690160503,
+      "recall": 0.8882575757575758,
+      "f1": 0.07821881254169447,
+      "output_chars": 27253
+    },
+    {
+      "track_id": "597b6d04-3258-4cb1-8576-22e9b8126e03",
+      "url": "https://query.libretexts.org/Kiswahili/Utangulizi_wa_Serikali_ya_Kulinganisha_na_Siasa_(Bozonelos_et_al.)/09%3A_Hatua_ya_Pamoja_na_Harakati_za_Jamii/9.04%3A_Utafiti_wa_Uchunguzi_wa_Kulinganisha_-_Harakati_za_Wafanyakazi_nchini_Poland",
+      "level": "simple",
+      "language": "sw",
+      "precision": 0.31412103746397696,
+      "recall": 0.02328562273018586,
+      "f1": 0.04335719968178202,
+      "output_chars": 853
+    },
+    {
+      "track_id": "31fa6928-e2eb-424d-961a-aa1594bf47f3",
+      "url": "https://math.eretrandre.org/tetrationforum/printthread.php?tid=870",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6483001172332943,
+      "recall": 0.5677618069815195,
+      "f1": 0.6053639846743295,
+      "output_chars": 2464
+    },
+    {
+      "track_id": "bd9208f0-04ba-4ce2-a430-ac4c8bd117d1",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Flyers/Internet-Software-Flyer-Templates-TC0081501D.aspx",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "909dad22-dd6c-4c1e-9d88-8938206c19c4",
+      "url": "https://eng.libretexts.org/Bookshelves/Computer_Science/Applied_Programming/Neural_Networks_and_Deep_Learning_(Nielsen)/06%3A_Deep_Learning/6.04%3A_Recent_progress_in_image_recognition",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9133184033724147,
+      "recall": 0.9371451743714517,
+      "f1": 0.9250783908199345,
+      "output_chars": 20652
+    },
+    {
+      "track_id": "cd1d782d-eba2-4d1a-a71c-1d0a48cd5819",
+      "url": "https://scienceon.kisti.re.kr/srch/selectPORSrchPatent.do?cn=USP2013098541637&dbt=USPA",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7509492578529513,
+      "recall": 0.8738702550712995,
+      "f1": 0.8077601410934744,
+      "output_chars": 34128
+    },
+    {
+      "track_id": "827ccff5-27f4-4184-bf85-45bf53d52d53",
+      "url": "https://query.libretexts.org/Global/Kiswahili/Usalama_wa_Kazi_kwa_Wafanyakazi_wa_Marekani_-_Mwongozo_wa_Vitendo_wa_Kuelewa_Mipango_ya_Usalama_na_Afya_kwa_Wataalamu_wa_Kazi/04%3A_Hatari_za_Afya",
+      "level": "simple",
+      "language": "sw",
+      "precision": 0.6460221550855992,
+      "recall": 0.9276934201012292,
+      "f1": 0.7616503413475809,
+      "output_chars": 5515
+    },
+    {
+      "track_id": "8b96572b-a1ce-4a72-a5ed-3f4af87a8d1a",
+      "url": "https://www.jamesbondlifestyle.com/news/bond-lifestyle-summer-essentials",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.27751834556370913,
+      "recall": 0.7886255924170616,
+      "f1": 0.4105600789538614,
+      "output_chars": 8401
+    },
+    {
+      "track_id": "dd865b8e-3f0a-41c8-b1d0-2bc49e2e1c3a",
+      "url": "http://rosalind.info/problems/suggested/423/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6352657004830918,
+      "recall": 0.8322784810126582,
+      "f1": 0.7205479452054794,
+      "output_chars": 1104
+    },
+    {
+      "track_id": "f4629223-3329-4b75-825c-d2b62f87f87f",
+      "url": "http://clay6.com/qa/27391/find-the-equation-of-an-rectangular-hyperbola-whose-centre-is-origin-and-it",
+      "level": "hard",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.07024029574861368,
+      "f1": 0.13126079447322972,
+      "output_chars": 125
+    },
+    {
+      "track_id": "5e53b43b-7b86-4aa4-9e22-3e7f906e18ba",
+      "url": "http://www.dailyworth.com/posts/2334-save-money-by-avoiding-these-common-costly-tax-mistakes",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8801369863013698,
+      "recall": 0.9532640949554896,
+      "f1": 0.9152421652421652,
+      "output_chars": 7724
+    },
+    {
+      "track_id": "5a806ae1-564d-4c82-945a-93fe1c48414c",
+      "url": "https://physionet.org/content/icentia11k-continuous-ecg/1.0/p07/p07924/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.1788591334639669,
+      "recall": 0.9753636093796378,
+      "f1": 0.30228600340370726,
+      "output_chars": 47523
+    },
+    {
+      "track_id": "26fa89a2-a1ba-4ebd-bd47-a61d138ca8ec",
+      "url": "https://www-ix7.dailymotion.com/video/x93qleu",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.833064749390521,
+      "recall": 0.7490618614155675,
+      "f1": 0.7888332420377181,
+      "output_chars": 56907
+    },
+    {
+      "track_id": "6ae5728c-645d-4c03-8ff1-3324d3f0fe39",
+      "url": "http://www.paperplus.co.nz/product/Heavy-Duty-Rubbish-Bins-Black?i=2000005293122",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8773448773448773,
+      "recall": 0.8421052631578947,
+      "f1": 0.8593639575971731,
+      "output_chars": 1735
+    },
+    {
+      "track_id": "862efbeb-f4b6-4d80-8d6a-c07434446c5f",
+      "url": "https://picclick.ca/Beautiful-Villages-Ireland-Ulster-Leinster-Connacht-Munster-Cork-122303956732.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9309472716125077,
+      "recall": 0.9854778516956028,
+      "f1": 0.9574367462757153,
+      "output_chars": 36186
+    },
+    {
+      "track_id": "12791b36-192a-4088-8b60-2a393d0927dc",
+      "url": "https://www.newspapers.com/newspage/436060485/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9409265896721094,
+      "recall": 0.9608241832723329,
+      "f1": 0.9507712944332662,
+      "output_chars": 19910
+    },
+    {
+      "track_id": "051ee9c3-2775-466e-93c3-acaa8e7f8da3",
+      "url": "https://www.newspapers.com/newspage/54316111/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9745139876718824,
+      "recall": 0.9896472854219333,
+      "f1": 0.9820223376933644,
+      "output_chars": 22458
+    },
+    {
+      "track_id": "9954a5cb-8ffd-4bb9-9c0d-a39b3393dc52",
+      "url": "https://trud.bg/350-diplomatic-flights-carry-weapons-for-terrorists/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9618084807638304,
+      "recall": 0.9809537448088215,
+      "f1": 0.9712867777383907,
+      "output_chars": 20097
+    },
+    {
+      "track_id": "dd4bd97e-1a6f-4a5c-9c05-0b79fba5ade6",
+      "url": "https://cracku.in/blog/cat-dilr-questions-pdf/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8513314387959162,
+      "recall": 0.9461893899514535,
+      "f1": 0.8962575140585611,
+      "output_chars": 45300
+    },
+    {
+      "track_id": "00f36720-473c-4703-bece-c565ffe2aeb9",
+      "url": "http://www.bibmath.net/forums/viewtopic.php?pid=62876",
+      "level": "simple",
+      "language": "fr",
+      "precision": 0.7495603751465416,
+      "recall": 0.7481351469942957,
+      "f1": 0.7488470829368274,
+      "output_chars": 56419
+    },
+    {
+      "track_id": "f99894fb-3d5f-459b-9c8b-8faeb95a9a22",
+      "url": "http://marketresearchworld.net/content/view/5541/76/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.07214189894172007,
+      "recall": 0.8006617038875103,
+      "f1": 0.1323579681411089,
+      "output_chars": 36936
+    },
+    {
+      "track_id": "6a8c39b0-421d-4d44-af64-0cdcc319782b",
+      "url": "https://aniruddhadeb.com/articles/2021/note-on-random-variables/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8728211749515816,
+      "recall": 0.8767833981841764,
+      "f1": 0.8747978000647039,
+      "output_chars": 9376
+    },
+    {
+      "track_id": "f4e10bbd-9804-4fac-895b-9b49e3fe46fc",
+      "url": "https://aniruddhadeb.com/articles/2020/interesting-electronics-problem/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7447916666666666,
+      "recall": 0.8301886792452831,
+      "f1": 0.7851750171585449,
+      "output_chars": 1588
+    },
+    {
+      "track_id": "ee643e4c-498e-4d43-ad50-77953551affd",
+      "url": "https://holzmann-cfd.com/community/numerical-schemes/convective-scalar-transport-analysis",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9622425629290617,
+      "recall": 0.9745075318655851,
+      "f1": 0.9683362118595279,
+      "output_chars": 5064
+    },
+    {
+      "track_id": "e6446866-f4d2-443a-bf38-c8d3daaa7d34",
+      "url": "https://aniruddhadeb.com/articles/2020/icosahedron-resistor-network.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8558067030397506,
+      "recall": 0.9089403973509934,
+      "f1": 0.881573665194701,
+      "output_chars": 3015
+    },
+    {
+      "track_id": "1e67ce57-0214-4b97-9cdd-6a3b73395e7c",
+      "url": "https://aniruddhadeb.com/articles/2020/shortest-solution-best-or-not.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8292682926829268,
+      "recall": 0.8426909458775923,
+      "f1": 0.8359257400903161,
+      "output_chars": 3854
+    },
+    {
+      "track_id": "d57e1c98-7981-4dc8-a640-4123001efa80",
+      "url": "https://aniruddhadeb.com/articles/2020/isc-2020-analysis.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9118060985144645,
+      "recall": 0.9368573264781491,
+      "f1": 0.9241619779697282,
+      "output_chars": 15502
+    },
+    {
+      "track_id": "6e9d8344-8894-44a8-8a76-582ebc4dfec3",
+      "url": "https://aniruddhadeb.com/articles/2021/function-transforms/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8493408662900188,
+      "recall": 0.8797139141742523,
+      "f1": 0.8642606196103481,
+      "output_chars": 7071
+    },
+    {
+      "track_id": "a6b47e2a-45f9-47df-a48a-9d4dcb22148a",
+      "url": "http://www.sos.state.or.us/archives/pages/rules/oars_100/oar_125/125_055.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "7b3a4421-2866-424d-8ac6-0432df0d737b",
+      "url": "http://www.zchocolat.com/en/international-gift-delivery/philippines/davao/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.053181155900922775,
+      "recall": 0.8348157560355781,
+      "f1": 0.0999923902290541,
+      "output_chars": 30034
+    },
+    {
+      "track_id": "ada5f549-4a9a-4a5a-9400-aff560bf3217",
+      "url": "http://www.getholistichealth.com/22125/number-of-children-born-in-the-u-s-with-autism-on-the-rise/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9195849546044098,
+      "recall": 0.9739010989010989,
+      "f1": 0.9459639759839893,
+      "output_chars": 4508
+    },
+    {
+      "track_id": "046bc549-8fa2-444f-9c98-1167ed0d2f46",
+      "url": "https://thecord.ca/toronto-shortlisted-as-a-new-amazon-hq2-location/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9743377483443708,
+      "recall": 0.9608163265306122,
+      "f1": 0.9675297986025484,
+      "output_chars": 3428
+    },
+    {
+      "track_id": "ad6d3559-c09c-4187-bb39-504c7b9a9c63",
+      "url": "http://americanfreepress.net/?p=1116",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.965546218487395,
+      "recall": 0.9639261744966443,
+      "f1": 0.9647355163727961,
+      "output_chars": 2954
+    },
+    {
+      "track_id": "d7d5eb4c-34bd-4b88-9a8b-09ccaf98043d",
+      "url": "https://westfaironline.com/95007/steady-third-quarter-for-westchester-office-market-driven-by-medical-leases/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8482358627356211,
+      "recall": 0.8345221112696148,
+      "f1": 0.8413231064237775,
+      "output_chars": 5747
+    },
+    {
+      "track_id": "43dab392-0b3e-45a2-a772-1d4406b74af0",
+      "url": "http://www.fox10phoenix.com/story/25164497/princess-zaziwe-dlamini-manaway-princess-zamaswazi-dlamini",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.000395882818685669,
+      "recall": 0.009302325581395349,
+      "f1": 0.0007594456047085627,
+      "output_chars": 13691
+    },
+    {
+      "track_id": "1319858a-531c-45c0-bcb2-b1ebd3094c1a",
+      "url": "https://ageconsearch.umn.edu/record/285044",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.655703289013296,
+      "recall": 0.7900505902192243,
+      "f1": 0.7166347992351816,
+      "output_chars": 4034
+    },
+    {
+      "track_id": "52d7121a-5937-482d-94ee-e0772838daa0",
+      "url": "https://m.scirp.org/papers/73145",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9649358114581338,
+      "recall": 0.9216691068814056,
+      "f1": 0.9428063278105402,
+      "output_chars": 14712
+    },
+    {
+      "track_id": "be770919-4a81-4c15-a868-ba17b5620fb4",
+      "url": "http://www.golfetail.com/p-202015-cleveland-ladies-hb-hybrid-iron-set-4-sw-preowned-graphite-shafts.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.25806451612903225,
+      "recall": 0.7252747252747253,
+      "f1": 0.38067772170151404,
+      "output_chars": 2469
+    },
+    {
+      "track_id": "f1b94687-a229-46b3-8c11-3d2cd3423b46",
+      "url": "https://www.hepdata.net/record/115334",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 73
+    },
+    {
+      "track_id": "d424ff8a-52c2-4e0c-8d8e-3cc9565501b7",
+      "url": "https://aniruddhadeb.com/articles/2022/heteroscedastic-variance-estimation/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8955592105263158,
+      "recall": 0.9135906040268457,
+      "f1": 0.9044850498338871,
+      "output_chars": 2523
+    },
+    {
+      "track_id": "3ffdd3ab-b03c-415d-bc05-159372b658e2",
+      "url": "https://aniruddhadeb.com/articles/2023/l2-regularization.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7886435331230284,
+      "recall": 0.8907363420427553,
+      "f1": 0.8365867261572781,
+      "output_chars": 2158
+    },
+    {
+      "track_id": "5a9228d7-4aed-40c7-8b1e-f9a830c0c573",
+      "url": "http://www.money.cnn.com/2012/04/23/technology/facebook-q1/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6236306729264476,
+      "recall": 0.8616216216216216,
+      "f1": 0.7235587834770768,
+      "output_chars": 3379
+    },
+    {
+      "track_id": "47b1ab98-53b1-4e92-add9-ac17036ce4d7",
+      "url": "https://aniruddhadeb.com/articles/2023/optimizers-1/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9330632376255065,
+      "recall": 0.9450490633363069,
+      "f1": 0.9390179046268392,
+      "output_chars": 13521
+    },
+    {
+      "track_id": "efb6647a-4a51-4098-ba1e-324bbfdd039e",
+      "url": "https://eng.libretexts.org/Bookshelves/Computer_Science/Applied_Programming/Book%3A_Introduction_to_Computer_Graphics_(Eck)/03%3A_OpenGL_1.1-_Geometry/3.01%3A_Shapes_and_Colors_in_OpenGL_1.1",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8749160510409671,
+      "recall": 0.9267295038235818,
+      "f1": 0.9000777269194231,
+      "output_chars": 29595
+    },
+    {
+      "track_id": "c2a932ca-7088-42f8-8fde-a59b0f597c51",
+      "url": "https://www.fiberoptics4sale.com/blogs/wave-optics/light-emitting-diodes-leds-1",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.803172504957039,
+      "recall": 0.840387275242047,
+      "f1": 0.8213585670834742,
+      "output_chars": 37952
+    },
+    {
+      "track_id": "8d6a8c04-634c-4600-9bf5-7d34a83af15d",
+      "url": "http://www.amm.com/Magazine/2507324/Pricing/Pricing/StatCity.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "5fefdb49-b067-4f26-a58e-70859e20cb35",
+      "url": "http://broadwayworld.com/printcolumn.php?id=435253",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.802247191011236,
+      "recall": 0.9153846153846154,
+      "f1": 0.8550898203592815,
+      "output_chars": 2743
+    },
+    {
+      "track_id": "3c426502-5324-4506-aa7b-10cbd729c49c",
+      "url": "http://hetq.am/eng/print/56760/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9060240963855422,
+      "recall": 0.9740932642487047,
+      "f1": 0.9388264669163546,
+      "output_chars": 1251
+    },
+    {
+      "track_id": "11ad633b-3811-44b0-b421-2ca3bd265fe4",
+      "url": "https://uk.fashionnetwork.com/news/What-impact-can-be-expected-from-lvmh-s-record-purchase-of-tiffany-,1161790.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8849744052996086,
+      "recall": 0.9462330972311654,
+      "f1": 0.9145791193402832,
+      "output_chars": 9029
+    },
+    {
+      "track_id": "fe35f027-0d33-4c95-84d7-133bb0ffe5a5",
+      "url": "https://www.sttinfo.fi/tiedote/softbank-appoints-alex-clavel-as-ceo-of-softbank-group-international?publisherId=58763726&releaseId=69945426",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7067714631197098,
+      "recall": 0.9766081871345029,
+      "f1": 0.8200631357418451,
+      "output_chars": 4735
+    },
+    {
+      "track_id": "883663da-b938-4f05-8e7f-cef16bed1317",
+      "url": "https://www.efinancialcareers.ie/news/2013/02/man-group-job-cuts-avoid-glg-staff-despite-837m-impairment-charge",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.782608695652174,
+      "recall": 0.9094736842105263,
+      "f1": 0.8412852969814996,
+      "output_chars": 3036
+    },
+    {
+      "track_id": "02c3abc2-f097-4d31-96a7-de24084c67d1",
+      "url": "https://m.scirp.org/papers/108918",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9531112199902009,
+      "recall": 0.9303649146300637,
+      "f1": 0.9416007163774534,
+      "output_chars": 56890
+    },
+    {
+      "track_id": "cb82e20f-c56b-431e-8901-2a19484d9156",
+      "url": "http://users.mai.liu.se/gunar97/Research/integral_inequality.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8273615635179153,
+      "recall": 0.8610169491525423,
+      "f1": 0.8438538205980065,
+      "output_chars": 1324
+    },
+    {
+      "track_id": "70dc9279-8b62-4032-a848-1efcf0fcd3b0",
+      "url": "https://www.springermedizin.at/individual-cognitive-changes-in-subjective-cognitive-decline-mil/18514010",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8809523809523809,
+      "recall": 0.0034872761545711593,
+      "f1": 0.00694705219677056,
+      "output_chars": 176
+    },
+    {
+      "track_id": "b4aa056f-cfc7-4542-9d48-bc3b38131d97",
+      "url": "https://m.scirp.org/papers/87548",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9655826163045064,
+      "recall": 0.9384833451452871,
+      "f1": 0.9518401380103508,
+      "output_chars": 18982
+    },
+    {
+      "track_id": "b14796b4-eb9b-47f7-957f-a4c75ed70e36",
+      "url": "https://arxiv.org/abs/1811.10609",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.799761620977354,
+      "recall": 0.8782722513089005,
+      "f1": 0.8371802869619465,
+      "output_chars": 2226
+    },
+    {
+      "track_id": "6ccf857b-4763-4f19-b7c1-2fea722552aa",
+      "url": "https://eng.libretexts.org/Bookshelves/Computer_Science/Programming_and_Computation_Fundamentals/Foundations_of_Computation_(Critchlow_and_Eck)/04%3A_Grammars/4.01%3A_Context-free_Grammars",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7242703065017366,
+      "recall": 0.7413459739287719,
+      "f1": 0.732708667242017,
+      "output_chars": 33931
+    },
+    {
+      "track_id": "3eb52a4d-d3ab-4be7-ae16-436b0a0a4b81",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Business-Card-Letterheads/Florist-Business-Card-Letterhead-Templates-RT0160401D.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "e7769d40-7b9b-4f97-8074-108d5d851013",
+      "url": "https://lailasnews.com/husband-demands-divorce-in-letter-wifes-brilliant-reply-makes-him-regret-every-word/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9693553682828062,
+      "recall": 0.9811676082862524,
+      "f1": 0.9752257212067826,
+      "output_chars": 22557
+    },
+    {
+      "track_id": "151e89d6-a294-4d12-a986-3b9c26e1d344",
+      "url": "http://www.amm.com/pressrelease/3053862/PressRelease-Detail.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "7e2872da-54c0-4b4f-a1bf-522543d69933",
+      "url": "http://www.pcper.com/news/General-Tech/Will-Intels-Ultrabook-form-factor-come-integral-Achilles-Heel",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.4390662547202197,
+      "recall": 0.9573353293413174,
+      "f1": 0.6020240056483879,
+      "output_chars": 7683
+    },
+    {
+      "track_id": "d629422b-7187-4dd6-aedc-f94f0fd0a568",
+      "url": "https://poetsandquants.com/2016/07/25/london-business-school-nabs-francois-ortalo-magne-ninth-dean/?pq-category=business-school-news&pq-category-2=mba-news",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8572931276297335,
+      "recall": 0.950252623396813,
+      "f1": 0.9013824884792627,
+      "output_chars": 7662
+    },
+    {
+      "track_id": "9b318d33-f3b6-4cf8-82fb-8a8be5972b00",
+      "url": "https://aniruddhadeb.com/articles/2020/zeta-2-integral.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7348403301040546,
+      "recall": 0.8082083662194159,
+      "f1": 0.7697801165194512,
+      "output_chars": 5320
+    },
+    {
+      "track_id": "3e028fa7-2166-4ee8-b39d-79d23f179a00",
+      "url": "https://money.cnn.com/1998/07/20/life/q_roth/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.30936675461741425,
+      "recall": 0.8527272727272728,
+      "f1": 0.45401742497579867,
+      "output_chars": 15408
+    },
+    {
+      "track_id": "871643b9-092a-4b78-9124-09b03bd6313c",
+      "url": "https://www.speakoutwireless.ca/speak/7-eleven-rates-and-plans/july-august-2023-25-account-bonus-with-100-top-up/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8518518518518519,
+      "recall": 0.5555555555555556,
+      "f1": 0.672514619883041,
+      "output_chars": 352
+    },
+    {
+      "track_id": "666bff5d-28b4-4229-aba1-3f5333567498",
+      "url": "http://www.tikshare.com/forum/showPost/1466/Full-budget-speech-of-finance-minister-2015",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9213341879499063,
+      "recall": 0.9413379678605612,
+      "f1": 0.9312286646899061,
+      "output_chars": 111118
+    },
+    {
+      "track_id": "b2a55c63-ce75-4fd9-822e-b61a08371638",
+      "url": "https://oedit.colorado.gov/press-release/positioning-colorado-as-a-regional-technology-and-innovation-hub-polis",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8901639344262295,
+      "recall": 0.926226012793177,
+      "f1": 0.9078369905956113,
+      "output_chars": 7558
+    },
+    {
+      "track_id": "72ea58b9-95fd-4a50-8da8-2a892769d53d",
+      "url": "http://www.essentialbaby.com.au/life-style/family-finances/the-price-of-kids-money-concerns-send-women-back-to-work-within-two-years-20120905-25doi.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.22247220751720487,
+      "recall": 0.9572892938496583,
+      "f1": 0.36103951890034364,
+      "output_chars": 19770
+    },
+    {
+      "track_id": "75f8eccf-2723-4156-bb2f-2c2009d54c2c",
+      "url": "https://arxiv.org/abs/1204.1339",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7303921568627451,
+      "recall": 0.93125,
+      "f1": 0.8186813186813187,
+      "output_chars": 2099
+    },
+    {
+      "track_id": "819d17d7-4825-492f-9546-ab61b14e9aab",
+      "url": "http://epodunk.com/cgi-bin/genInfo.php?locIndex=1668",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.03417784401390959,
+      "recall": 0.8535980148883374,
+      "f1": 0.06572411157814292,
+      "output_chars": 26698
+    },
+    {
+      "track_id": "3101dba7-8f8c-4a26-9c6e-531f69b61b1a",
+      "url": "https://www.lebanese-forces.com/2017/07/10/lebanese-electoral-law/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9551132754605124,
+      "recall": 0.9702118507366384,
+      "f1": 0.9626033608962389,
+      "output_chars": 106053
+    },
+    {
+      "track_id": "3bb7172c-5d5d-41c5-9834-af6a2b8c37f0",
+      "url": "http://realblog.zkiz.com/greatsoup/8118",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.7792855717421673,
+      "recall": 0.5010264305876315,
+      "f1": 0.6099180007809449,
+      "output_chars": 10630
+    },
+    {
+      "track_id": "79d0eec2-7909-4c75-b857-dc0c932bd313",
+      "url": "https://www.haver.com/comment/comment.html?c=101208c.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6651017214397497,
+      "recall": 0.8366141732283464,
+      "f1": 0.7410636442894507,
+      "output_chars": 3103
+    },
+    {
+      "track_id": "2785e4a1-5a59-4168-9aa4-3fefd5175f4b",
+      "url": "https://www.stretcher.com/stories/07/07nov12g.cfm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9027227068464182,
+      "recall": 0.9707220011370097,
+      "f1": 0.9354882892754417,
+      "output_chars": 9170
+    },
+    {
+      "track_id": "8baad639-fd1f-42c6-bd3c-8461c42f2ba5",
+      "url": "https://arxiv.org/abs/1803.07585",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7653061224489796,
+      "recall": 0.7342657342657343,
+      "f1": 0.7494646680942184,
+      "output_chars": 1770
+    },
+    {
+      "track_id": "c2348f33-97b5-49bc-85c0-6aaa60a4323b",
+      "url": "https://www.aimsciences.org/article/doi/10.3934/dcdss.2020427",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.343204653622422,
+      "recall": 0.5624729163657374,
+      "f1": 0.4262959111062455,
+      "output_chars": 33599
+    },
+    {
+      "track_id": "a39d4831-d0b6-4cbd-9734-79096b8d183d",
+      "url": "http://cnn.com/ALLPOLITICS/time/1999/03/15/microsoft.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.1995114006514658,
+      "recall": 0.875,
+      "f1": 0.3249336870026525,
+      "output_chars": 8133
+    },
+    {
+      "track_id": "a6b273ad-86c5-4d56-987f-983efedcf6cb",
+      "url": "https://aniruddhadeb.com/articles/2021/note-on-random-variables.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.86203231292517,
+      "recall": 0.8763777825805057,
+      "f1": 0.8691458578930445,
+      "output_chars": 9541
+    },
+    {
+      "track_id": "349761d3-100b-4ede-8dad-30f5f1696084",
+      "url": "https://aniruddhadeb.com/articles/2020/african-integral.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8179696616102684,
+      "recall": 0.8410317936412718,
+      "f1": 0.8293404318249039,
+      "output_chars": 3117
+    },
+    {
+      "track_id": "ec53e61b-9693-4792-a6a7-4e6024490821",
+      "url": "https://money.cnn.com/2008/10/06/news/economy/betterbailout_sloan.fortune/index.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.737842617152962,
+      "recall": 0.9434708875070661,
+      "f1": 0.8280823616968493,
+      "output_chars": 5866
+    },
+    {
+      "track_id": "e997f620-54ce-4b24-bb4b-d2994118bdb3",
+      "url": "https://aniruddhadeb.com/articles/2020/isc-2020-analysis/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9284690138601243,
+      "recall": 0.9371281556520341,
+      "f1": 0.9327784891165174,
+      "output_chars": 15204
+    },
+    {
+      "track_id": "731f2672-60a8-46eb-bf5f-bcee98412b3e",
+      "url": "https://picclick.ca/Ancient-Rome-Herculaneum-Pompeii-Vesuvius-Buried-Intact-Treasure-383834580735.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9184649756866868,
+      "recall": 0.9962934451002196,
+      "f1": 0.9557974780491808,
+      "output_chars": 105436
+    },
+    {
+      "track_id": "c9994255-4443-49b1-bc14-376074add3c2",
+      "url": "https://www.layoutready.com/Microsoft-Word-Templates/Postcards/Community-College-Postcard-Templates-ET0130201D.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "78f87511-1448-469c-9d43-004ac03bdfec",
+      "url": "https://www.esaral.com/q/in-a-p-n-junction-a-potential-barrier-of-250mev-21397",
+      "level": "hard",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.8012422360248447,
+      "f1": 0.889655172413793,
+      "output_chars": 312
+    },
+    {
+      "track_id": "2326247a-b76e-48ef-96e5-780261d21d27",
+      "url": "https://wjbq.com/maine-gas-stations/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "2c79ce42-32a8-47e0-a1c1-31835c64cb76",
+      "url": "https://www.gsmarena.com/pixel_8a_oled_ipad_pros_m4_ipad_airs_official_week_19_in_review-news-62814.php",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.32407407407407407,
+      "recall": 0.8293838862559242,
+      "f1": 0.46604527296937426,
+      "output_chars": 5280
+    },
+    {
+      "track_id": "bd1846f9-ee4d-4198-8f9a-81962f893b31",
+      "url": "https://www.ask.com/lifestyle/surprising-celebrity-relations",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7876186172616357,
+      "recall": 0.8824571766095688,
+      "f1": 0.8323450992876755,
+      "output_chars": 34265
+    },
+    {
+      "track_id": "5b0d4c4e-928e-4d61-9542-e27ccbe2edf3",
+      "url": "http://www.bettergov.org/investigations/why_townships_dont_add_up_part_two_cash_cushion.aspx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "a5791c85-1701-4ffd-97e1-779aeefae3b8",
+      "url": "http://nlyrics.7do.net/resources-11618-1-1.html",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.720708446866485,
+      "recall": 0.6820777307054706,
+      "f1": 0.7008611715718748,
+      "output_chars": 8416
+    },
+    {
+      "track_id": "91a90a16-c54b-488c-a3cb-5e1d3b7de138",
+      "url": "https://flyingcoloursmaths.co.uk/ask-uncle-colin-radians-celsius/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.6853832442067737,
+      "recall": 0.9025821596244131,
+      "f1": 0.7791286727456941,
+      "output_chars": 2607
+    },
+    {
+      "track_id": "f1ef3f70-6614-4c3c-b63d-7e2aa552b079",
+      "url": "https://aniruddhadeb.com/articles/2021/latex-primer.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8640483383685801,
+      "recall": 0.9036334913112164,
+      "f1": 0.8833976833976834,
+      "output_chars": 8791
+    },
+    {
+      "track_id": "ce51330b-52da-47ba-80f3-65420b510de2",
+      "url": "https://m.scirp.org/papers/106409",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9578573901003807,
+      "recall": 0.9434878963518581,
+      "f1": 0.9506183442116111,
+      "output_chars": 31167
+    },
+    {
+      "track_id": "bf823308-7df7-4436-a199-a76daabaac20",
+      "url": "https://www.hanspub.org/journal/paperinformation?paperid=78274",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "ac11d851-aed7-4b9e-89d1-39c142fa152d",
+      "url": "https://it.overleaf.com/blog/523-a-data-driven-approach-to-latex-autocomplete",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7399927219796215,
+      "recall": 0.8453543961754313,
+      "f1": 0.7891724071019693,
+      "output_chars": 14036
+    },
+    {
+      "track_id": "68cc1af7-baf6-47ea-bf3c-13867256708e",
+      "url": "https://www.maths.ox.ac.uk/outreach/oxford-online-maths-club/season-5-episode-2",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7493872549019608,
+      "recall": 0.864922206506365,
+      "f1": 0.8030203545633617,
+      "output_chars": 3500
+    },
+    {
+      "track_id": "7d49c2d0-ca29-4fb8-a30c-1171d9e67085",
+      "url": "http://www.science20.com/quantum_diaries_survivor/learn_compute_higgs_limits_fly",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9711950970377937,
+      "recall": 0.8266388454181881,
+      "f1": 0.8931053916964118,
+      "output_chars": 12680
+    },
+    {
+      "track_id": "5d47481e-1784-4650-bf93-b894e37ab8b4",
+      "url": "https://aniruddhadeb.com/articles/2020/limit-higher-order-infinitesimals.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8456591639871383,
+      "recall": 0.8637110016420362,
+      "f1": 0.8545897644191714,
+      "output_chars": 2475
+    },
+    {
+      "track_id": "47c1a0c5-d299-4417-a8a2-b4f0155c372c",
+      "url": "https://aniruddhadeb.com/articles/2021/understanding-jacobians.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8348311124883793,
+      "recall": 0.8766677513830133,
+      "f1": 0.8552380952380951,
+      "output_chars": 6763
+    },
+    {
+      "track_id": "ed3c4fa0-563e-4a0f-bcb9-da3856a0f9b4",
+      "url": "https://www.usjunkcars.com/florida/the_crossings_auto_removal.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.313730084348641,
+      "recall": 0.7834991222937391,
+      "f1": 0.44805086163627234,
+      "output_chars": 10099
+    },
+    {
+      "track_id": "8798f93a-240c-46d7-a8d1-a5fb011279fc",
+      "url": "http://mcubed.net/mlb/nym/tstrkgwa.shtml",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.3921208989925084,
+      "recall": 0.5116114462907412,
+      "f1": 0.44396671492709755,
+      "output_chars": 75592
+    },
+    {
+      "track_id": "7edf97ed-2a23-45ee-98b8-3189d660337d",
+      "url": "http://ljive.com/domain/mispeedway.com",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.08876758139077408,
+      "recall": 0.1441578148710167,
+      "f1": 0.10987673109115813,
+      "output_chars": 47208
+    },
+    {
+      "track_id": "79eebb3c-cd8c-4ab3-9809-8e2f17bfb15f",
+      "url": "https://lij.wordpress.org/plugins/woo-advanced-shipment-tracking/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7328290838111504,
+      "recall": 0.9390339221510083,
+      "f1": 0.82321501987118,
+      "output_chars": 22873
+    },
+    {
+      "track_id": "670bfc19-ef03-4389-8a76-5881d9476f49",
+      "url": "https://packages-pkgmirror-csail.debian.org/hu/stretch/all/eclipse-cdt-autotools",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.225,
+      "recall": 0.6592844974446337,
+      "f1": 0.33550065019505854,
+      "output_chars": 4535
+    },
+    {
+      "track_id": "09729122-6a76-46a0-82d9-65bb3451e8e9",
+      "url": "https://www.stackage.org/lts-12.0/package/general-games-1.1.1",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7867751060820368,
+      "recall": 0.9754493643138974,
+      "f1": 0.8710119397142299,
+      "output_chars": 7003
+    },
+    {
+      "track_id": "70744aa3-23f4-4b1b-8ff0-7f3c04bbffed",
+      "url": "https://ccmc.gsfc.nasa.gov/results/api/get_run_file.php?runnumber=Sarah_Henderson_072924_SH_3&filename=soho_GSE.dat",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 113
+    },
+    {
+      "track_id": "29999ca5-53e2-4564-8ac0-15cef063473b",
+      "url": "https://finance.burlingame.com/camedia.burlingame/action/getedgarwindow?accesscode=590703000149",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9754242246928028,
+      "recall": 0.9858072146658782,
+      "f1": 0.9805882352941176,
+      "output_chars": 6966
+    },
+    {
+      "track_id": "c98d4c6b-348a-4313-877b-1b47a1f3598f",
+      "url": "https://www-0.nuget.org/packages/Lucene.Net.ICU/4.8.0-beta00007/License",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9677811550151976,
+      "recall": 0.9740312712440516,
+      "f1": 0.9708961544977129,
+      "output_chars": 38818
+    },
+    {
+      "track_id": "69bddcb5-ea29-4f92-9255-e78e027a678f",
+      "url": "https://lingvanex.com/language-features-id/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.001941747572815534,
+      "recall": 0.00234192037470726,
+      "f1": 0.002123142250530785,
+      "output_chars": 1359
+    },
+    {
+      "track_id": "a46adffe-2dd8-43cc-b689-b95aa3d648d1",
+      "url": "https://help.feedbackfruits.com/en/articles/6748080-automated-feedback-setting-up-student-autonomy-teacher-perspective",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9002217294900222,
+      "recall": 0.9643705463182898,
+      "f1": 0.9311926605504588,
+      "output_chars": 1276
+    },
+    {
+      "track_id": "55ba9228-70a1-409f-a4e1-f2acac076b0d",
+      "url": "https://en.wikipedia.org/wiki/First_United_Methodist_Church_(Walters,_Oklahoma)",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.20506329113924052,
+      "recall": 0.2745762711864407,
+      "f1": 0.2347826086956522,
+      "output_chars": 3017
+    },
+    {
+      "track_id": "cd1b69ae-4b3d-441e-b4bf-447c1dbaff40",
+      "url": "http://blog.holcombephotography.com/?comments_popup=4928?KeepThis=true&TB_iframe=true&height=400&width=400",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 458
+    },
+    {
+      "track_id": "c8d790ba-624e-4664-933f-c071da8a57e3",
+      "url": "https://community.f5.com/t5/technical-articles/zero-trust-access-with-f5-identity-aware-proxy-and-crowdstrike/ta-p/292615",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9670658682634731,
+      "recall": 0.9869444444444444,
+      "f1": 0.9769040417926863,
+      "output_chars": 10145
+    },
+    {
+      "track_id": "79139f77-0c7c-41f9-b980-59de0edb4046",
+      "url": "http://doczz.es/doc/376263/cheap-dj-equipment",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9998208826901032,
+      "recall": 0.9995821594002197,
+      "f1": 0.9997015067937054,
+      "output_chars": 242252
+    },
+    {
+      "track_id": "7311d034-ea36-4a4c-9f59-96da9b81ea61",
+      "url": "http://www.economagic.com/em-cgi/data.exe/blsln/lnu04034245",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.03971781986857364,
+      "recall": 0.27997275204359673,
+      "f1": 0.06956668923493568,
+      "output_chars": 26567
+    },
+    {
+      "track_id": "1f897aee-c545-4070-8057-b3d26e7cb6dd",
+      "url": "https://www.stackage.org/lts-0.7/package/courier-0.1.0.15",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.933572710951526,
+      "recall": 0.8443843031123139,
+      "f1": 0.8867415091658377,
+      "output_chars": 9345
+    },
+    {
+      "track_id": "bef0c969-2271-43ed-8c31-7eb52a8ddd2b",
+      "url": "https://studylibde.com/doc/21627717/the-ibs-miracle-james-walden-pdf-ebook",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.9995237428211234,
+      "f1": 0.9997618146918302,
+      "output_chars": 102280
+    },
+    {
+      "track_id": "d0917f81-3044-4bdb-abb1-6cff6b7db15a",
+      "url": "https://tandis.odihr.pl/handle/20.500.12389/19835",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.10069444444444445,
+      "recall": 0.14587525150905434,
+      "f1": 0.11914543960558752,
+      "output_chars": 3538
+    },
+    {
+      "track_id": "6fb63b66-b1c5-433b-ab3c-dd2ef066c206",
+      "url": "https://juejin.im/post/5b5927eae51d4518e311a93f",
+      "level": "simple",
+      "language": "zh",
+      "precision": 0.9989221815046346,
+      "recall": 0.9995685936151855,
+      "f1": 0.999245283018868,
+      "output_chars": 7867
+    },
+    {
+      "track_id": "8e9d8d01-f483-40f2-accc-35fa20b901c2",
+      "url": "http://oca.weizmann.ac.il/oca-bin/send-secstr?id=3R1Y&t=VAL:A:++17:ASN:A:++23",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8739413680781759,
+      "recall": 0.9153872398498806,
+      "f1": 0.8941843026162306,
+      "output_chars": 5033
+    },
+    {
+      "track_id": "5e5e564a-f652-44cc-9500-c63043d497db",
+      "url": "http://elitetvstream.com/4-coffee-maker-filter-best-coffee-machine-in-the-world.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.938494623655914,
+      "recall": 0.9648463409241653,
+      "f1": 0.9514880627929793,
+      "output_chars": 12599
+    },
+    {
+      "track_id": "aad10729-7da6-4276-b860-68db0b7be515",
+      "url": "https://repositorio.ifgoiano.edu.br/handle/prefix/850",
+      "level": "hard",
+      "language": "pt",
+      "precision": 0.3934740882917466,
+      "recall": 0.2427471876850207,
+      "f1": 0.3002563163676309,
+      "output_chars": 2886
+    },
+    {
+      "track_id": "77edd821-6e46-4b64-ad9c-323754f446a3",
+      "url": "http://de.ws.q3df.org/level_design/errors/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7858357215718658,
+      "recall": 0.8778793716254715,
+      "f1": 0.8293114275095795,
+      "output_chars": 100867
+    },
+    {
+      "track_id": "3c6722c1-0319-4985-98f4-756b601c0bc3",
+      "url": "https://batsov.com/articles/2020/07/14/meta-redux/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9693446088794926,
+      "recall": 0.9492753623188406,
+      "f1": 0.9592050209205021,
+      "output_chars": 2330
+    },
+    {
+      "track_id": "b67af83c-7d96-45b4-b7b0-d4457146827d",
+      "url": "https://www.tumblr.com/docs/pl/share_button",
+      "level": "hard",
+      "language": "pl",
+      "precision": 0.8850661625708884,
+      "recall": 0.9098328799067237,
+      "f1": 0.8972786508240705,
+      "output_chars": 6145
+    },
+    {
+      "track_id": "e36d2042-7f38-42dd-9020-a8bc69521ef9",
+      "url": "https://blogs.iis.net/robert_mcmurray/storing-iis-7-5-webdav-properties-in-ntfs-alternate-data-streams",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9585136166963604,
+      "recall": 0.9736297828335057,
+      "f1": 0.9660125689367705,
+      "output_chars": 10593
+    },
+    {
+      "track_id": "99e4ff1b-5d7f-4c8d-8c4f-f551304ee744",
+      "url": "http://studylibfr.com/doc/8949054/stromal-modulators-of-tgf--in-cancer-clinical-medicine-jo..",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "output_chars": 119720
+    },
+    {
+      "track_id": "47a98050-e79f-4c44-8036-7a0696a07bcf",
+      "url": "https://www.jffabrics.com/fabric/fairmont-63/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8225988700564971,
+      "recall": 0.9032258064516129,
+      "f1": 0.8610289769367238,
+      "output_chars": 2186
+    },
+    {
+      "track_id": "6edcd7ea-0503-4ed9-b493-4a6aad2ee584",
+      "url": "https://packagist.org/packages/flarum-lang/icelandic",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.21875,
+      "recall": 0.7417218543046358,
+      "f1": 0.33785822021116135,
+      "output_chars": 4155
+    },
+    {
+      "track_id": "ca7a29a8-1a68-47f2-b8f6-2b412633e802",
+      "url": "https://iris.unife.it/handle/11392/2374164",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "24e8beda-ccb2-4103-b54d-1d86c16314be",
+      "url": "http://wiki.erights.org/wiki/SWT",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9106060606060606,
+      "recall": 0.9420062695924765,
+      "f1": 0.9260400616332819,
+      "output_chars": 1502
+    },
+    {
+      "track_id": "0d03739c-f8f7-49ae-960c-5ed79a7d3d8c",
+      "url": "http://link.ccrls.org/resource/Eoylbyso8xA/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.3674418604651163,
+      "recall": 0.3691588785046729,
+      "f1": 0.36829836829836826,
+      "output_chars": 557
+    },
+    {
+      "track_id": "e5d733d9-df3c-41b2-91a4-9881ced4299f",
+      "url": "https://snd.wordpress.org/plugins/pods-alternative-cache/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6703363914373088,
+      "recall": 0.8585977281629456,
+      "f1": 0.7528765241284561,
+      "output_chars": 8600
+    },
+    {
+      "track_id": "d7b2426b-3acc-4648-8eac-a52854e1c5ad",
+      "url": "http://link.mymcpl.org/resource/JX_2BKaLtBQ/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.42248062015503873,
+      "recall": 0.14155844155844155,
+      "f1": 0.21206225680933852,
+      "output_chars": 662
+    },
+    {
+      "track_id": "d3897001-7fdc-4999-90a3-b396095025ca",
+      "url": "http://www.neutron.rmutphysics.com/news/index.php?option=com_content&task=view&id=2758&Itemid=3",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7301353853426654,
+      "recall": 0.7354664620838348,
+      "f1": 0.7327912279083254,
+      "output_chars": 193285
+    },
+    {
+      "track_id": "dfef929c-d8df-46ec-bbb7-48fedc1f2b87",
+      "url": "https://business.ricentral.com/ricentral/action/getedgarwindow?accesscode=127417319000039",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.9944300037133309,
+      "f1": 0.9972072239806368,
+      "output_chars": 7189
+    },
+    {
+      "track_id": "24175ac0-b7af-401f-ba13-abc120daadbd",
+      "url": "https://dzo.wordpress.org/plugins/login-security-solution/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7199563419117647,
+      "recall": 0.7805804683607375,
+      "f1": 0.749043748505857,
+      "output_chars": 44880
+    },
+    {
+      "track_id": "2b40df91-b0a3-4f75-8d4a-0d5e78ab5b73",
+      "url": "https://employeebenefits.co.uk/issues/motivation-and-recognition-supplement-2013/motivational-sporting-events-to-follow-in-2014/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8055404671374253,
+      "recall": 0.05604898144298726,
+      "f1": 0.10480565371024735,
+      "output_chars": 5314
+    },
+    {
+      "track_id": "775d73a8-927b-4761-a7ae-8ad5ea78c0f0",
+      "url": "http://ny.findacase.com/research/wfrmDocViewer.aspx/xq/fac.19910416_0000139.SNY.htm/qx",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "b9e2a63e-289d-400c-86d3-0d2ae9040f5d",
+      "url": "http://wiki.erights.org/mediawiki/index.php?title=Miranda_optUncall&diff=prev&oldid=1586",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.647489539748954,
+      "recall": 0.844474761255116,
+      "f1": 0.7329780935464772,
+      "output_chars": 2582
+    },
+    {
+      "track_id": "24144dd4-261e-4d8b-ade5-621ef6b3f79b",
+      "url": "http://mailman.alsa-project.org/main/index.php?title=Changes_v1.0.10_v1.0.11rc1&diff=1166&oldid=899",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8638180072779229,
+      "recall": 0.9229539870715359,
+      "f1": 0.8924073988652613,
+      "output_chars": 104333
+    },
+    {
+      "track_id": "3e238c9e-1b4c-4dd1-af93-307c90f7a6de",
+      "url": "https://studylibfr.com/doc/8494564/second-hand-tobacco-smoke",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.9998085658098537,
+      "f1": 0.9999042737422875,
+      "output_chars": 160729
+    },
+    {
+      "track_id": "b3d4f0c3-e880-4437-9e59-41cd016be049",
+      "url": "https://rdrr.io/r/stats/fisher.test.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8622820569410726,
+      "recall": 0.8825389654393494,
+      "f1": 0.8722929225273499,
+      "output_chars": 10192
+    },
+    {
+      "track_id": "81d53f83-1bb4-40e9-a407-0944e3a5f6be",
+      "url": "http://www.sunadvocate.com/print.php?tier=1&article_id=19757",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.5531914893617021,
+      "recall": 0.9558823529411765,
+      "f1": 0.7008086253369273,
+      "output_chars": 543
+    },
+    {
+      "track_id": "4be44a25-746c-49b9-a2ed-e8433a7406c3",
+      "url": "https://finance.menlopark.com/camedia.menlopark/action/getedgarwindow?accesscode=132544715000037",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "output_chars": 5834
+    },
+    {
+      "track_id": "647dc2d4-3c5d-4953-bf25-ce215a1f81f4",
+      "url": "https://code.qt.io/cgit/qt/qtquickcontrols2.git/tree/tests/auto/customization/data/styles/simple/AbstractButton.qml?id=1fcec5bf1e208a4f32ef4f3afa54684358a11a1d",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.637660485021398,
+      "recall": 0.6824427480916031,
+      "f1": 0.6592920353982301,
+      "output_chars": 3390
+    },
+    {
+      "track_id": "5020360b-34a1-434e-8dea-2fa17158760a",
+      "url": "https://docs.gtk.org/gdk4/enum.CrossingMode.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9721518987341772,
+      "recall": 0.8495575221238938,
+      "f1": 0.9067296340023613,
+      "output_chars": 981
+    },
+    {
+      "track_id": "5814e2e6-fb7d-432d-9e24-cd48e626a6a7",
+      "url": "https://www.exploit-db.com/papers/15977/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "output_chars": 0
+    },
+    {
+      "track_id": "d6c36bc8-f224-433f-b816-a7a244fb651f",
+      "url": "https://rdrr.io/cran/MortHump/man/summary.codhump.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8626865671641791,
+      "recall": 0.9209687699171447,
+      "f1": 0.8908754623921087,
+      "output_chars": 4426
+    },
+    {
+      "track_id": "54aa3595-515d-45f5-9ad1-e5cca599dc93",
+      "url": "https://code.openbravo.com/erp/devel/main/annotate/e7c1d9e51ba8/config/userconfig.xml.template",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.17381294964028776,
+      "recall": 0.08728323699421965,
+      "f1": 0.11620971620971621,
+      "output_chars": 8711
+    },
+    {
+      "track_id": "0dd2b349-8c1a-40c1-a064-873df992734e",
+      "url": "https://support.plesk.com/hc/en-us/articles/115000064729-Error-in-Apache-log-after-upgrade-to-Plesk-Onyx-mod-fcgid-can-t-write-spawn-command",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7770700636942676,
+      "recall": 0.7922077922077922,
+      "f1": 0.7845659163987138,
+      "output_chars": 1191
+    },
+    {
+      "track_id": "70b51eb7-c62e-4c37-a44d-7848551dd421",
+      "url": "https://openuserjs.org/scripts/deux/MouseHunt_AutoBot/source",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.975327031132479,
+      "recall": 0.9853098927294398,
+      "f1": 0.9802930473515309,
+      "output_chars": 184692
+    },
+    {
+      "track_id": "46dc227e-8f56-4e9b-8710-8c4e0630c8ce",
+      "url": "http://www.organicconsumers.org/madcow/unknown4902.cfm",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7887660591574545,
+      "recall": 0.9992429977289932,
+      "f1": 0.8816162965436634,
+      "output_chars": 8594
+    },
+    {
+      "track_id": "c96c623a-12ed-439e-9042-6e51c7d61c1f",
+      "url": "https://review.coreboot.org/plugins/gitiles/bios_extract/+/c1886a367f726a6df92fa2ca0a8caaf0ba6844c2%5E%21/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6261682242990654,
+      "recall": 0.997872340425532,
+      "f1": 0.7694831829368335,
+      "output_chars": 2081
+    },
+    {
+      "track_id": "7394d591-8c1e-4874-a92d-5b8309ef4794",
+      "url": "http://finance.sananselmo.com/camedia.sananselmo/action/getedgarwindow?accesscode=156223019000024",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9986372308530935,
+      "recall": 0.9989094874591058,
+      "f1": 0.9987733406024261,
+      "output_chars": 7099
+    },
+    {
+      "track_id": "81cd4c85-6732-4b45-9fa9-df4fd09373fe",
+      "url": "http://quotes.fatpitchfinancials.com/fatpitch.financials/action/getedgarwindow?accesscode=88430003000003",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.9946644201067116,
+      "f1": 0.9973250739124314,
+      "output_chars": 8851
+    },
+    {
+      "track_id": "29a07e58-1429-4f13-8110-340c62d44a5b",
+      "url": "https://lists.nongnu.org/archive/html/guile-commits/2017-12/msg00045.html",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.231990231990232,
+      "recall": 0.8636363636363636,
+      "f1": 0.36573628488931664,
+      "output_chars": 1822
+    },
+    {
+      "track_id": "3e2a530e-1326-4283-a778-2efbfacb2e3a",
+      "url": "http://www.haskell.org/pipermail/glasgow-haskell-users/2004-June/006715.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.5078630897317299,
+      "recall": 0.9682539682539683,
+      "f1": 0.6662621359223301,
+      "output_chars": 2669
+    },
+    {
+      "track_id": "f6059ea7-8d18-47a8-9de0-76ee35e67b42",
+      "url": "http://trac.pcbsd.org/browser/src-sh/pc-extractoverlay/server-overlay/etc/freebsd-update.conf?rev=41b1c3fcdda0936ebf96e1a03d63b1e3e02d1347",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7642956764295676,
+      "recall": 0.9502890173410404,
+      "f1": 0.847204328781242,
+      "output_chars": 5112
+    },
+    {
+      "track_id": "afa55c2a-5beb-49f3-863c-7de2a366da6d",
+      "url": "http://www.orafaq.com/wiki/Controlfile",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.5755813953488372,
+      "recall": 0.9013657056145675,
+      "f1": 0.7025428740390302,
+      "output_chars": 2480
+    },
+    {
+      "track_id": "fd04d76f-41ff-4275-805e-945708586dab",
+      "url": "https://forums.debian.net/viewtopic.php?t=159270",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.2778505897771953,
+      "recall": 0.933920704845815,
+      "f1": 0.4282828282828283,
+      "output_chars": 6761
+    },
+    {
+      "track_id": "ac7701fa-9c10-4763-a84e-a5738dc5d938",
+      "url": "https://www.a3p.org/a3p-afi-survey-on-sampling-testing-practices-for-in-process-pre-filtration-bioburden-for-sterile-products/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8100549359081072,
+      "recall": 0.9145756977727657,
+      "f1": 0.8591480909291547,
+      "output_chars": 33619
+    },
+    {
+      "track_id": "f47fdf50-c03f-48ec-a8a4-fcf48dbd3259",
+      "url": "https://www.smashingmagazine.com/2024/05/forensics-react-server-components/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8757604867114953,
+      "recall": 0.8909520319244238,
+      "f1": 0.8832909450567196,
+      "output_chars": 33688
+    },
+    {
+      "track_id": "0b9d333f-e6a3-4987-bed4-4e4abe8cb33a",
+      "url": "https://en.wanweicidian.com/wiki/Wiktionary-Administrators",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.22147352007573648,
+      "recall": 0.5942916915720263,
+      "f1": 0.32269057568258347,
+      "output_chars": 41277
+    },
+    {
+      "track_id": "37dae375-4ec6-488b-99da-9a15b622f26a",
+      "url": "https://www.jamaicaculture.org/team/dr-horace-alexander/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9684095860566448,
+      "recall": 0.9590075512405609,
+      "f1": 0.9636856368563685,
+      "output_chars": 2726
+    },
+    {
+      "track_id": "90e52c1a-9781-4bab-bcfe-62de71874973",
+      "url": "https://digital.library.adelaide.edu.au/dspace/handle/2440/74289",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6471981057616417,
+      "recall": 0.859538784067086,
+      "f1": 0.7384061233678524,
+      "output_chars": 3682
+    },
+    {
+      "track_id": "13238d86-cd3f-4aeb-b4ac-ca4f8f27e0f0",
+      "url": "https://www.digitalmars.com/d/archives/digitalmars/D/learn/Thread_synchronization_context_112324.html",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9060509554140127,
+      "recall": 0.8960629921259843,
+      "f1": 0.9010292953285828,
+      "output_chars": 1482
+    },
+    {
+      "track_id": "aafc1ebd-d482-4583-84d1-a9d211c2c3cd",
+      "url": "https://forum.codeigniter.com/printthread.php?tid=593",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6545718432510885,
+      "recall": 0.8830151737640725,
+      "f1": 0.7518232965201083,
+      "output_chars": 6603
+    },
+    {
+      "track_id": "3e7ca5eb-da16-491c-885a-aba02de2a2c1",
+      "url": "https://svn.haxx.se/dev/archive-2003-07/0950.shtml",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6699507389162561,
+      "recall": 0.6476190476190476,
+      "f1": 0.6585956416464891,
+      "output_chars": 559
+    },
+    {
+      "track_id": "6d938022-ccb3-4608-8b88-9a8a9b2b615b",
+      "url": "http://radiousa.com/blogs/archive/dream-zone/?page=8",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7198232206979099,
+      "recall": 0.8697296695961731,
+      "f1": 0.7877078085642316,
+      "output_chars": 26527
+    },
+    {
+      "track_id": "14f8fe79-f899-4074-9878-1bf9f301ad95",
+      "url": "https://www.24symbols.com/book/english/oscar-wilde/an-ideal-husband---a-play?id=2520764",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.0013404825737265416,
+      "recall": 0.009554140127388535,
+      "f1": 0.0023510971786833857,
+      "output_chars": 6087
+    },
+    {
+      "track_id": "6fb02d24-c936-447e-8c4a-6cbcc06db2b8",
+      "url": "https://www.collectors.com/coin/1888-gold-g1-type-3-pr65-cameo/-8841431518485169178",
+      "level": "mid",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.7833333333333333,
+      "f1": 0.8785046728971964,
+      "output_chars": 519
+    },
+    {
+      "track_id": "c4be3ae2-3540-4f07-8044-21ccd58a0eca",
+      "url": "https://lug.wordpress.org/plugins/mp3-music-player-by-sonaar/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.8823074610197157,
+      "recall": 0.9364059080962801,
+      "f1": 0.9085520932392684,
+      "output_chars": 61655
+    },
+    {
+      "track_id": "d67bc3b6-e968-4532-84d9-a5465e58dfff",
+      "url": "http://forums.devx.com/printthread.php?t=163436&pp=15&page=1",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.7912673056443025,
+      "recall": 0.8424036281179138,
+      "f1": 0.816035145524437,
+      "output_chars": 2236
+    },
+    {
+      "track_id": "290cdc32-65d1-42a0-8dd3-69161cda7d04",
+      "url": "https://kfyo.com/trump-administration-considers-stimulus-to-help-the-economy/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.924901185770751,
+      "recall": 1.0,
+      "f1": 0.9609856262833676,
+      "output_chars": 667
+    },
+    {
+      "track_id": "e217a96a-0e94-4c93-bcce-bc16646db4ae",
+      "url": "https://security.snyk.io/vuln/SNYK-GOLANG-GITHUBCOMKUBERNETESKUBERNETESPKGKUBECTLCMDCP-544134",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4428904428904429,
+      "recall": 0.6934306569343066,
+      "f1": 0.5405405405405405,
+      "output_chars": 1246
+    },
+    {
+      "track_id": "298f0753-39d7-475e-9e21-e663464be18c",
+      "url": "https://fa.wordpress.org/plugins/wp-fastest-cache/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.6884458481379129,
+      "recall": 0.8815401466003876,
+      "f1": 0.7731185576532308,
+      "output_chars": 37029
+    },
+    {
+      "track_id": "610b69f6-3703-49ec-9cd4-068621130cb9",
+      "url": "https://bo.wordpress.org/plugins/music-player-for-easy-digital-downloads/",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.7881210736721873,
+      "recall": 0.8737495251361277,
+      "f1": 0.8287292817679559,
+      "output_chars": 22204
+    },
+    {
+      "track_id": "2acae4b1-ed6d-4bbb-a176-51ecd7db466c",
+      "url": "http://finance.santaclara.com/camedia.santaclara/action/getedgarwindow?accesscode=73271305000066",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9944320712694877,
+      "recall": 0.9872857932559425,
+      "f1": 0.9908460471567268,
+      "output_chars": 4513
+    },
+    {
+      "track_id": "69ef0461-85eb-4d08-850d-0b212dec0461",
+      "url": "https://public-inbox.org/git/4796c3c05e/s/?b=Documentation/git-worktree.txt",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.639767779390421,
+      "recall": 0.7271527548663808,
+      "f1": 0.6806670784434836,
+      "output_chars": 16912
+    },
+    {
+      "track_id": "862a50a8-1c91-45ed-bbcc-c90ee684aa1a",
+      "url": "https://services.datasport.com/2017/zkb/pfaeffiker/cup036.htm",
+      "level": "simple",
+      "language": "de",
+      "precision": 0.9055103663384503,
+      "recall": 0.9463121564617154,
+      "f1": 0.9254617620401913,
+      "output_chars": 22071
+    },
+    {
+      "track_id": "522c8342-3263-483f-b98f-ea71147268e6",
+      "url": "http://www.htmlgoodies.com/beyond/css/article.php/3679231",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9192439862542955,
+      "recall": 0.9692028985507246,
+      "f1": 0.9435626102292769,
+      "output_chars": 5939
+    },
+    {
+      "track_id": "811694dc-56a5-465a-b52a-12ebc60fd7d2",
+      "url": "http://www.economagic.com/em-cgi/data.exe/beagmp/25500x900x065",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.04499838135318873,
+      "recall": 0.4335620711166563,
+      "f1": 0.0815344908493665,
+      "output_chars": 43650
+    },
+    {
+      "track_id": "c46672f1-55e3-4dad-a248-3581746bdf2b",
+      "url": "http://opensource.apple.com/source/libxml2/libxml2-21.3/libxml2/doc/xmlcatalog.1",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.9818319454958365,
+      "recall": 0.9973087274125336,
+      "f1": 0.9895098226206371,
+      "output_chars": 6247
+    },
+    {
+      "track_id": "88a75536-1711-41fa-bfca-79e6a596b57b",
+      "url": "http://doczz.cz/doc/76116/business-report-2011",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.9994945282685066,
+      "recall": 0.9993429863796023,
+      "f1": 0.9994187515794793,
+      "output_chars": 109490
+    },
+    {
+      "track_id": "dcbeec6a-be09-4bf0-b4c8-813536338d20",
+      "url": "https://world.optimizely.com/articles/Items/Using-Vista-Gadgets-to-Extend-a-Web-Site-to-the-Desktop/",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.8114985862393967,
+      "recall": 0.8894628099173554,
+      "f1": 0.8486939379004435,
+      "output_chars": 5731
+    },
+    {
+      "track_id": "e9e51e28-6091-401b-b23c-f12888ea9687",
+      "url": "https://lists.evolt.org/thechatarchive/Week-of-Mon-20010730/002924.html",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.445859872611465,
+      "recall": 0.9767441860465116,
+      "f1": 0.6122448979591838,
+      "output_chars": 2359
+    },
+    {
+      "track_id": "686205e4-4549-42ce-bf42-f285f941c868",
+      "url": "https://www.w3school.com.cn/python/python_module_random.asp",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.9484375,
+      "recall": 0.9665605095541401,
+      "f1": 0.9574132492113565,
+      "output_chars": 1094
+    },
+    {
+      "track_id": "8a65f973-4cc7-498f-8f22-a38d0275af23",
+      "url": "https://www.future-earth.co.uk/facebook-childrens-portrait-awards/",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.6267942583732058,
+      "recall": 0.891156462585034,
+      "f1": 0.7359550561797753,
+      "output_chars": 1786
+    },
+    {
+      "track_id": "eb7f3677-6e94-4cc8-9457-157aa1806827",
+      "url": "http://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/?C=M;O=A",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.5523856369896705,
+      "recall": 0.9327242524916943,
+      "f1": 0.6938523324065492,
+      "output_chars": 4934
+    },
+    {
+      "track_id": "dfda057f-d2ec-41d0-b6c1-7cf5f1ffc25a",
+      "url": "https://toolshed.g2.bx.psu.edu/repos/trinity_ctat/ctat_lncrna/help/revsets",
+      "level": "simple",
+      "language": "en",
+      "precision": 0.8094936708860759,
+      "recall": 0.8437788626467871,
+      "f1": 0.8262807674914401,
+      "output_chars": 19067
+    },
+    {
+      "track_id": "0aa9f0da-dc0a-436b-bb63-692843f02ef4",
+      "url": "http://www.seslisozluk.net/search/sera+etkisi",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.4192677070828331,
+      "recall": 0.736231884057971,
+      "f1": 0.5342766994932594,
+      "output_chars": 19264
+    },
+    {
+      "track_id": "e048d7f1-bbdf-489e-90eb-b44898e48765",
+      "url": "https://stackoverflow.com/questions/21784641",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.6831578947368421,
+      "recall": 0.8878248974008208,
+      "f1": 0.7721594289113622,
+      "output_chars": 2516
+    },
+    {
+      "track_id": "f080fbec-9ec6-43c6-9bc6-0846c70cbe8d",
+      "url": "https://bbs.nanshengbbs.top/detail/171",
+      "level": "mid",
+      "language": "zh",
+      "precision": 0.6939261611750694,
+      "recall": 0.8020188116540491,
+      "f1": 0.7440672555070766,
+      "output_chars": 8887
+    },
+    {
+      "track_id": "341840b1-9ac6-457b-9f8c-a1b883816c71",
+      "url": "http://www.dtcms.cn/news/show-126772.html",
+      "level": "hard",
+      "language": "zh",
+      "precision": 0.8333831887526174,
+      "recall": 0.9194719471947195,
+      "f1": 0.8743135101208224,
+      "output_chars": 4801
+    },
+    {
+      "track_id": "5cfd5dbd-fe70-4414-acbb-ae124871180d",
+      "url": "https://quotes.fatpitchfinancials.com/fatpitch.financials/action/getedgarwindow?accesscode=89109208000898",
+      "level": "simple",
+      "language": "en",
+      "precision": 1.0,
+      "recall": 0.9969650986342944,
+      "f1": 0.9984802431610942,
+      "output_chars": 9995
+    },
+    {
+      "track_id": "ea6b42e0-e01d-4241-91ac-900a18e96ee0",
+      "url": "http://www.symfony-project.org/plugins/sfDynamicCMSPlugin/0_4_3?tab=plugin_readme",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.9265739608801956,
+      "recall": 0.9492759295499021,
+      "f1": 0.937787572980706,
+      "output_chars": 33326
+    },
+    {
+      "track_id": "ff4f8677-d7ce-4133-add6-663f3e78bd47",
+      "url": "https://www.developer.com/e-mail/java/web/article.php/3647201/Creating-Ajax-Web-Applications-Using-the-Google-Web-Toolkit-GWT-and-Java.htm",
+      "level": "hard",
+      "language": "en",
+      "precision": 0.7441596978688967,
+      "recall": 0.7695268913189021,
+      "f1": 0.756630735895115,
+      "output_chars": 50544
+    },
+    {
+      "track_id": "c0f04c80-8c0d-45b9-b6ef-b281978b1b21",
+      "url": "http://etd.ncsi.iisc.ernet.in/handle/2005/2641",
+      "level": "mid",
+      "language": "en",
+      "precision": 0.20514780835881755,
+      "recall": 0.5857385398981324,
+      "f1": 0.30386914123938347,
+      "output_chars": 34225
+    }
+  ]
+}

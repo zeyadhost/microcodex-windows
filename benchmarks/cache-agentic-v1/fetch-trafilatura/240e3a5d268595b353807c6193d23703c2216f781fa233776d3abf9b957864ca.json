@@ -1,0 +1,1 @@
+{"url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2016-07-01&endtime=2016-07-09&minmagnitude=0.5&maxmagnitude=2.0&minlatitude=24.3&maxlatitude=49.4&minlongitude=-125&maxlongitude=-66.9&orderby=time-asc&limit=1", "ok": false, "content": "", "error": "empty extraction"}

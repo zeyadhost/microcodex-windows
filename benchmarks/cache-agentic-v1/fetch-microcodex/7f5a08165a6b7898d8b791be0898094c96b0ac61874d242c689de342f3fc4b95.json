@@ -1,0 +1,1 @@
+{"url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2016-07-01T00:00:00&endtime=2016-07-08T23:59:59&minmagnitude=0.5&maxmagnitude=2.0&minlatitude=18.8&maxlatitude=71.5&minlongitude=-179.2&maxlongitude=-66&orderby=time-ascending&limit=20", "ok": false, "content": "", "error": "Fetch returned HTTP 400"}

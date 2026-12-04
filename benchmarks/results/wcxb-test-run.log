@@ -1,0 +1,8 @@
+overall 511 precision 0.7688 recall 0.7808 f1 0.7428 seconds 3.2 rc {0: 459, 1: 52}
+article 257 0.8411
+collection 34 0.571
+documentation 42 0.666
+forum 51 0.5415
+listing 40 0.5874
+product 28 0.7571
+service 59 0.7403

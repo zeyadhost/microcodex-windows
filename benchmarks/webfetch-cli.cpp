@@ -5,12 +5,14 @@
 // executable stays independently usable by benchmark harnesses and scripts.
 #include "../web_fetch.cpp"
 
+#include <fstream>
 #include <iostream>
+#include <sstream>
 
 namespace {
 
 void usage(const char* executable) {
-    std::cerr << "Usage: " << executable << " [--query TEXT] [--max-chars N] [--offset N] [--raw] URL\n";
+    std::cerr << "Usage: " << executable << " [--query TEXT] [--max-chars N] [--offset N] [--raw] [--html-file PATH] URL\n";
 }
 
 std::string jsonArguments(int argc, char* argv[]) {
@@ -33,6 +35,7 @@ std::string jsonArguments(int argc, char* argv[]) {
     std::size_t max_chars = 20000;
     std::size_t offset = 0;
     bool raw = false;
+    std::string html_file;
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument = argv[index];
         const auto value_after = [&index, argc, argv](const std::string_view name) -> std::string_view {
@@ -46,6 +49,8 @@ std::string jsonArguments(int argc, char* argv[]) {
                 max_chars = std::stoull(std::string(value_after(argument)));
             } else if (argument == "--offset") {
                 offset = std::stoull(std::string(value_after(argument)));
+            } else if (argument == "--html-file") {
+                html_file = value_after(argument);
             } else if (argument == "--raw") {
                 raw = true;
             } else if (argument.starts_with('-')) {
@@ -77,6 +82,23 @@ int main(int argc, char* argv[]) {
         return 2;
     }
     try {
+        std::string html_file;
+        std::string url;
+        for (int index = 1; index < argc; ++index) {
+            if (std::string_view(argv[index]) == "--html-file" && index + 1 < argc) html_file = argv[index + 1];
+        }
+        for (int index = argc - 1; index >= 1; --index) {
+            if (argv[index][0] != '-') { url = argv[index]; break; }
+        }
+        if (!html_file.empty()) {
+            std::ifstream input(html_file, std::ios::binary);
+            if (!input) throw std::runtime_error("could not open HTML file");
+            std::ostringstream buffer;
+            buffer << input.rdbuf();
+            const microcodex::HtmlExtraction extracted = microcodex::extractHtmlContent(buffer.str(), url);
+            std::cout << extracted.content;
+            return extracted.content.empty() ? 1 : 0;
+        }
         const std::string arguments = jsonArguments(argc, argv);
         if (std::getenv("WEBFETCH_CLI_DEBUG") != nullptr) std::cerr << arguments << '\n';
         auto result = microcodex::executeWebFetch(microcodex::ToolArguments{arguments}, {});

@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdlib>
 #include <charconv>
 #include <chrono>
 #include <cmath>
@@ -23,10 +24,12 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <regex>
 #include <stop_token>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -152,24 +155,106 @@ std::string identityMarkers(lxb_dom_node_t* node) {
     return markers;
 }
 
-bool negativeMarker(lxb_dom_node_t* node) {
+bool negativeMarker(lxb_dom_node_t* node, const bool keep_comments = false) {
     static constexpr std::array markers{
         "advert",   "banner",  "breadcrumb", "cookie", "comment", "footer",   "header",  "menu",
         "modal",    "nav",     "newsletter", "popup",   "promo",   "citation", "footnote",
         "bibliography", "related", "share",   "sidebar", "social",   "sponsor", "subscribe",  "toolbar",
-        "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",
+        "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",   "swatch",  "upsell",
+        "crosssell", "cross-sell", "essentials", "widget",
     };
     const std::string markers_text = identityMarkers(node);
     const std::string tag = elementName(node);
+    if (tag == "aside") return true;
     if ((tag == "ol" || tag == "ul" || tag == "section" || tag == "div") &&
         containsWordish(markers_text, "references")) {
         return true;
     }
+    const bool elementor_content = markers_text.find("elementor") != std::string::npos;
+    return std::ranges::any_of(markers, [&markers_text, keep_comments, elementor_content](const std::string_view marker) {
+        if (elementor_content && (marker == "widget" || marker == "essential")) return false;
+        return !(keep_comments && marker == "comment") && containsWordish(markers_text, marker);
+    });
+}
+
+bool semanticContentNode(lxb_dom_node_t* node, const bool keep_comments = false) {
+    const std::string tag = elementName(node);
+    const std::string markers = identityMarkers(node);
+    if ((tag == "article" || tag == "main" || attribute(node, "role") == "main")) {
+        if (!keep_comments && (markers.find("comment") != std::string::npos || markers.find("reply") != std::string::npos)) return false;
+        return true;
+    }
+    return markers.find("entry-content") != std::string::npos ||
+           markers.find("entry-header") != std::string::npos ||
+           markers.find("entry-title") != std::string::npos ||
+           markers.find("post-title") != std::string::npos ||
+           markers.find("article-header") != std::string::npos ||
+           markers.find("header-container") != std::string::npos ||
+           markers.find("catheader") != std::string::npos ||
+           markers.find("category-description") != std::string::npos ||
+           markers.find("category-content") != std::string::npos ||
+           markers.find("page-header") != std::string::npos ||
+           markers.find("article-content") != std::string::npos ||
+           markers.find("main-content") != std::string::npos ||
+           markers.find("post-content") != std::string::npos ||
+           markers.find("content-body") != std::string::npos ||
+           markers.find("posttext") != std::string::npos ||
+           markers.find("postitem") != std::string::npos ||
+           markers.find("message-body") != std::string::npos ||
+           markers.find("bbwrapper") != std::string::npos ||
+           markers.find("grid-item") != std::string::npos ||
+           markers.find("product-card") != std::string::npos ||
+           markers.find("product-tile") != std::string::npos ||
+           markers.find("product-item") != std::string::npos ||
+           markers.find("collection-item") != std::string::npos ||
+           markers.find("catalog-selection") != std::string::npos ||
+           markers.find("tutor-card") != std::string::npos ||
+           markers.find("lc-event") != std::string::npos;
+}
+
+bool hasSemanticContentDescendant(lxb_dom_node_t* node, const bool keep_comments = false) {
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+        if (semanticContentNode(child, keep_comments) || hasSemanticContentDescendant(child, keep_comments)) return true;
+    }
+    return false;
+}
+
+bool substantialContentNode(lxb_dom_node_t* node) {
+    const std::string tag = elementName(node);
+    static constexpr std::array tags{"p", "h1", "h2", "h3", "h4", "h5", "h6", "pre", "li", "blockquote", "table", "dt", "dd"};
+    if (std::ranges::find(tags, tag) == tags.end()) return false;
+    return normalizedWhitespace(nodeText(node)).size() >= 100;
+}
+
+bool hasSubstantialContentDescendant(lxb_dom_node_t* node) {
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+        if (substantialContentNode(child) || hasSubstantialContentDescendant(child)) return true;
+    }
+    return false;
+}
+
+bool strongNegativeContainer(lxb_dom_node_t* node) {
+    static constexpr std::array markers{"advert",  "banner", "breadcrumb", "cookie", "comment", "menu",       "modal",
+                                        "newsletter", "popup", "promo",      "related", "share",   "sidebar",    "social",
+                                        "sponsor",  "toolbar", "citation",   "footnote", "bibliography", "swatch", "upsell", "crosssell", "cross-sell", "widget"};
+    const std::string markers_text = identityMarkers(node);
     return std::ranges::any_of(markers, [&markers_text](const std::string_view marker) {
         return containsWordish(markers_text, marker);
     });
 }
 
+std::size_t visibleTextLength(lxb_dom_node_t* node);
+
+bool boilerplateNode(lxb_dom_node_t* node, const bool keep_comments = false, const bool strict_negative = false) {
+    if (!negativeMarker(node, keep_comments) || semanticContentNode(node, keep_comments)) return false;
+    if (hasSemanticContentDescendant(node, keep_comments)) {
+        if (!strict_negative || !strongNegativeContainer(node) || visibleTextLength(node) >= 1500) return false;
+    }
+    if (strict_negative && strongNegativeContainer(node)) return true;
+    return !hasSubstantialContentDescendant(node);
+}
 bool positiveMarker(lxb_dom_node_t* node) {
     static constexpr std::array markers{"article", "content", "docs",     "entry",   "main",
                                         "markdown", "page",    "post",    "prose",   "readme",
@@ -181,7 +266,8 @@ bool positiveMarker(lxb_dom_node_t* node) {
 }
 
 bool hiddenElement(lxb_dom_node_t* node) {
-    if (!attribute(node, "hidden").empty() || lower(attribute(node, "aria-hidden")) == "true") return true;
+    if (!attribute(node, "hidden").empty()) return true;
+    if (lower(attribute(node, "aria-hidden")) == "true") return !hasSubstantialContentDescendant(node);
     const std::string style = lower(attribute(node, "style"));
     return style.find("display:none") != std::string::npos || style.find("display: none") != std::string::npos ||
            style.find("visibility:hidden") != std::string::npos || style.find("visibility: hidden") != std::string::npos;
@@ -202,9 +288,25 @@ bool citationSup(lxb_dom_node_t* node) {
     return false;
 }
 
+bool formContentNode(lxb_dom_node_t* node) {
+    const std::string markers = identityMarkers(node);
+    if (markers.find("posttext") != std::string::npos || markers.find("postitem") != std::string::npos ||
+        markers.find("message-body") != std::string::npos || markers.find("bbwrapper") != std::string::npos ||
+        markers.find("ipscomment") != std::string::npos || markers.find("cpost") != std::string::npos) return true;
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type == LXB_DOM_NODE_TYPE_ELEMENT && formContentNode(child)) return true;
+    }
+    return false;
+}
+
+bool badFormNode(lxb_dom_node_t* node) {
+    if (elementName(node) != "form" || formContentNode(node)) return false;
+    return !hasSubstantialContentDescendant(node);
+}
+
 bool skippedTag(const std::string_view tag) {
-    static constexpr std::array tags{"area",   "audio", "aside",  "base",   "button", "canvas", "embed",  "footer",
-                                     "form",   "iframe", "input",  "link",   "meta",   "nav",    "noscript", "object",
+    static constexpr std::array tags{"area",   "audio", "base",   "button", "canvas", "embed",  "footer",
+                                     "iframe", "input",  "link",   "meta",   "nav",    "noscript", "object",
                                      "option", "script", "select", "source", "style",  "svg",    "template", "track",
                                      "video"};
     return std::ranges::find(tags, tag) != tags.end();
@@ -224,6 +326,8 @@ struct TextStats {
     std::size_t text = 0;
     std::size_t link_text = 0;
     std::size_t punctuation = 0;
+    std::size_t direct_text = 0;
+    std::size_t direct_punctuation = 0;
     std::size_t content_score = 0;
 };
 
@@ -237,8 +341,25 @@ void addTextStats(TextStats& stats, const std::string_view text, const bool in_l
     }));
 }
 
+bool direct_text_significant(const TextStats& stats) {
+    if (stats.direct_text < 45) return false;
+    const double link_density = stats.text == 0 ? 1.0 : static_cast<double>(stats.link_text) / static_cast<double>(stats.text);
+    return link_density < 0.65;
+}
+
+std::size_t countTagDescendants(lxb_dom_node_t* node, const std::string_view wanted) {
+    std::size_t count = 0;
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+        if (elementName(child) == wanted) ++count;
+        count += countTagDescendants(child, wanted);
+    }
+    return count;
+}
+
 TextStats analyzeNode(lxb_dom_node_t* node, const bool in_link, std::vector<std::pair<lxb_dom_node_t*, double>>& candidates,
-                      std::unordered_map<lxb_dom_node_t*, double>& candidate_scores) {
+                      std::unordered_map<lxb_dom_node_t*, double>& candidate_scores, const bool keep_comments = false,
+                      const bool strict_negative = false) {
     TextStats total;
     if (node == nullptr) return total;
     if (node->type == LXB_DOM_NODE_TYPE_TEXT) {
@@ -249,29 +370,60 @@ TextStats analyzeNode(lxb_dom_node_t* node, const bool in_link, std::vector<std:
     if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return total;
 
     const std::string tag = elementName(node);
-    if (!tag.empty() && (skippedTag(tag) || hiddenElement(node) || negativeMarker(node))) return total;
+    if (!tag.empty() && (skippedTag(tag) || badFormNode(node) || hiddenElement(node) || boilerplateNode(node, keep_comments, strict_negative))) return total;
     const bool child_in_link = in_link || tag == "a";
 
     std::size_t child_content_score = 0;
     for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
-        TextStats child_stats = analyzeNode(child, child_in_link, candidates, candidate_scores);
+        TextStats child_stats = analyzeNode(child, child_in_link, candidates, candidate_scores, keep_comments, strict_negative);
         total.text += child_stats.text;
         total.link_text += child_stats.link_text;
         total.punctuation += child_stats.punctuation;
+        if (child->type == LXB_DOM_NODE_TYPE_TEXT && !child_in_link) {
+            total.direct_text += child_stats.text;
+            total.direct_punctuation += child_stats.punctuation;
+        }
         child_content_score += child_stats.content_score;
     }
 
+    std::size_t repeated_item_score = 0;
+    if (containerTag(tag)) {
+        struct RepeatedGroup {
+            std::size_t count = 0;
+            std::size_t text = 0;
+        };
+        std::unordered_map<std::string, RepeatedGroup> groups;
+        for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
+            if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+            const std::string child_tag = elementName(child);
+            if (skippedTag(child_tag) || hiddenElement(child) || boilerplateNode(child, keep_comments, strict_negative)) continue;
+            const std::string child_text = normalizedWhitespace(nodeText(child));
+            if (child_text.size() < 8 || child_text.size() > 1200) continue;
+            std::string key = child_tag + "|" + attribute(child, "class");
+            auto& group = groups[key];
+            ++group.count;
+            group.text += child_text.size();
+        }
+        for (const auto& [key, group] : groups) {
+            if (group.count < 3 || group.text < 120) continue;
+            repeated_item_score = std::max(repeated_item_score, std::min<std::size_t>(group.text, 3000) + group.count * 50);
+        }
+    }
+
     std::size_t own_score = 0;
+    if (repeated_item_score > 0) own_score = repeated_item_score;
     if (contentTag(tag) && total.text >= 18) {
         const double link_density =
             total.text == 0 ? 1.0 : static_cast<double>(total.link_text) / static_cast<double>(total.text);
         if (link_density < 0.72) {
-            own_score = std::min<std::size_t>(total.text, 4000) + total.punctuation * 4;
+            own_score = std::max(own_score, std::min<std::size_t>(total.text, 4000) + total.punctuation * 4);
             if (tag == "pre" || tag == "table") own_score += 160;
             if (tag == "blockquote") own_score += 40;
             if (tag == "h1" || tag == "h2" || tag == "h3") own_score += 80;
             if (link_density > 0.35) own_score /= 2;
         }
+    } else if ((tag == "div" || tag == "section" || tag == "td" || tag == "article") && direct_text_significant(total)) {
+        own_score = std::max(own_score, std::min<std::size_t>(total.direct_text, 1600) + total.direct_punctuation * 3);
     }
     total.content_score = child_content_score + own_score;
 
@@ -279,9 +431,9 @@ TextStats analyzeNode(lxb_dom_node_t* node, const bool in_link, std::vector<std:
         double score = static_cast<double>(total.content_score);
         const double link_density =
             total.text == 0 ? 1.0 : static_cast<double>(total.link_text) / static_cast<double>(total.text);
-        if (link_density > 0.45) score *= 0.3;
+        if (link_density > 0.45) score *= repeated_item_score > 0 ? 0.75 : 0.3;
         if (positiveMarker(node)) score *= 1.35;
-        if (negativeMarker(node)) score *= 0.2;
+        if (negativeMarker(node, keep_comments)) score *= 0.2;
         if (tag == "article" || tag == "main" || attribute(node, "role") == "main") score *= 1.45;
         if (tag == "body") score *= 0.55;
         if (score > 0) {
@@ -304,11 +456,39 @@ std::pair<lxb_dom_node_t*, double> bestCandidateInSubtree(
     return best;
 }
 
-lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document) {
+bool ancestorNode(lxb_dom_node_t* ancestor, lxb_dom_node_t* node) {
+    for (lxb_dom_node_t* current = node == nullptr ? nullptr : node->parent; current != nullptr; current = current->parent) {
+        if (current == ancestor) return true;
+    }
+    return false;
+}
+
+bool semanticHeaderNode(lxb_dom_node_t* node) {
+    const std::string markers = identityMarkers(node);
+    static constexpr std::array needles{"entry-header", "entry-title", "post-title", "article-header", "header-container",
+                                        "catheader", "category-description", "category-content", "page-header"};
+    return std::ranges::any_of(needles, [&markers](const std::string_view needle) { return markers.find(needle) != std::string::npos; });
+}
+
+void collectSemanticHeaders(lxb_dom_node_t* node, lxb_dom_node_t* root, std::vector<lxb_dom_node_t*>& output, const bool inside_semantic = false) {
+    if (node == nullptr) return;
+    if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return;
+    const bool is_semantic = node->type == LXB_DOM_NODE_TYPE_ELEMENT && semanticHeaderNode(node);
+    if (is_semantic && !inside_semantic && node != root && !ancestorNode(node, root) && !ancestorNode(root, node)) {
+        const std::size_t text_length = normalizedWhitespace(nodeText(node)).size();
+        if (text_length >= 80 && text_length <= 6000) {
+            output.push_back(node);
+            return;
+        }
+    }
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) collectSemanticHeaders(child, root, output, inside_semantic || is_semantic);
+}
+
+lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document, const bool keep_comments = false, const bool strict_negative = false) {
     lxb_dom_node_t* document_node = reinterpret_cast<lxb_dom_node_t*>(document);
     std::vector<std::pair<lxb_dom_node_t*, double>> candidates;
     std::unordered_map<lxb_dom_node_t*, double> candidate_scores;
-    analyzeNode(document_node, false, candidates, candidate_scores);
+    analyzeNode(document_node, false, candidates, candidate_scores, keep_comments, strict_negative);
     if (candidates.empty()) return reinterpret_cast<lxb_dom_node_t*>(lxb_html_document_body_element(document));
 
     auto best = std::ranges::max_element(candidates, {}, [](const auto& candidate) { return candidate.second; });
@@ -326,6 +506,7 @@ lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document) {
     while (selected != nullptr) {
         const auto [descendant, descendant_score] = bestCandidateInSubtree(selected, candidate_scores);
         if (descendant == nullptr || descendant_score < selected_score * 0.72) break;
+        if (elementName(descendant) == "article" && countTagDescendants(selected, "article") >= 3) break;
         selected = descendant;
         selected_score = descendant_score;
     }
@@ -370,8 +551,135 @@ std::string collapseInline(std::string text) {
     return normalizedWhitespace(text);
 }
 
+bool forumPostContentNode(lxb_dom_node_t* node) {
+    const std::string markers = identityMarkers(node);
+    static constexpr std::array needles{"post-content", "bbwrapper", "message-body", "posttext", "postitem",
+                                        "post-body", "s-prose", "cpost_contentwrap", "cpost-content", "cpost_content", "ipscomment_content"};
+    return std::ranges::any_of(needles, [&markers](const std::string_view needle) { return markers.find(needle) != std::string::npos; });
+}
+
+bool hasForumPostContentDescendant(lxb_dom_node_t* node) {
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+        if (forumPostContentNode(child) || hasForumPostContentDescendant(child)) return true;
+    }
+    return false;
+}
+
+void collectForumPostContent(lxb_dom_node_t* node, std::vector<lxb_dom_node_t*>& output) {
+    if (node == nullptr) return;
+    if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return;
+    if (node->type == LXB_DOM_NODE_TYPE_ELEMENT && forumPostContentNode(node) && !hasForumPostContentDescendant(node)) {
+        output.push_back(node);
+        return;
+    }
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) collectForumPostContent(child, output);
+}
+
+struct EdgeTextStats {
+    std::size_t text = 0;
+    std::size_t link_text = 0;
+    std::size_t links = 0;
+};
+
+struct EdgeMeasured {
+    lxb_dom_node_t* node = nullptr;
+    std::size_t start = 0;
+    std::size_t end = 0;
+    EdgeTextStats stats;
+    std::string tag;
+    bool after_heading = false;
+};
+
+std::size_t nonWhitespaceLength(const std::string_view text) {
+    return static_cast<std::size_t>(std::ranges::count_if(text, [](const unsigned char character) {
+        return !std::isspace(character);
+    }));
+}
+
+bool edgeContentDescendant(lxb_dom_node_t* node) {
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+        const std::string tag = elementName(child);
+        if (tag == "h1" || tag == "h2" || tag == "h3" || tag == "img" || tag == "picture" || tag == "video" ||
+            tag == "pre" || tag == "form") return true;
+        if (edgeContentDescendant(child)) return true;
+    }
+    return false;
+}
+
+struct EdgeBlockAnalysis {
+    std::unordered_set<lxb_dom_node_t*> blocked;
+
+    explicit EdgeBlockAnalysis(lxb_dom_node_t* root) {
+        std::vector<EdgeMeasured> measured;
+        std::size_t counter = 0;
+        measure(root, false, counter, measured);
+        const auto prose = [](const EdgeMeasured& item) {
+            return (item.tag == "p" || item.tag == "blockquote" || item.tag == "pre" || item.tag == "dd") &&
+                   item.stats.text - item.stats.link_text >= 60;
+        };
+        std::vector<const EdgeMeasured*> anchors;
+        std::size_t prose_chars = 0;
+        for (const EdgeMeasured& item : measured) {
+            if (!prose(item)) continue;
+            anchors.push_back(&item);
+            prose_chars += item.stats.text - item.stats.link_text;
+        }
+        if (anchors.size() < 2 || prose_chars < 500) return;
+        const std::size_t content_start = std::ranges::min(anchors, {}, [](const EdgeMeasured* item) { return item->start; })->start;
+        const std::size_t content_end = std::ranges::max(anchors, {}, [](const EdgeMeasured* item) { return item->end; })->end;
+        for (const EdgeMeasured& item : measured) {
+            const bool outside = item.end < content_start || item.start > content_end;
+            if (!outside || item.after_heading || item.stats.text == 0) continue;
+            static constexpr std::array block_tags{"ul", "ol", "menu", "nav", "div", "p", "section", "aside", "footer", "table", "dl"};
+            if (std::ranges::find(block_tags, item.tag) == block_tags.end()) continue;
+            const bool link_row = item.stats.links >= 3 && item.stats.text <= 500 &&
+                item.stats.link_text * 100 >= item.stats.text * 80 && item.stats.link_text / item.stats.links <= 30 &&
+                !edgeContentDescendant(item.node);
+            const bool copyright = item.start > content_end && item.stats.text <= 200 && item.stats.links <= 6 &&
+                (lower(nodeText(item.node)).find("all rights reserved") != std::string::npos ||
+                 nodeText(item.node).find("Â©") != std::string::npos || lower(nodeText(item.node)).find("(c) 20") != std::string::npos);
+            if (link_row || copyright) blocked.insert(item.node);
+        }
+    }
+
+    EdgeTextStats measure(lxb_dom_node_t* node, const bool in_link, std::size_t& counter, std::vector<EdgeMeasured>& output) {
+        EdgeTextStats stats;
+        if (node == nullptr) return stats;
+        bool previous_was_heading = false;
+        for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
+            if (child->type == LXB_DOM_NODE_TYPE_TEXT) {
+                auto* text = reinterpret_cast<lxb_dom_text_t*>(child);
+                const std::size_t length = nonWhitespaceLength(bytesView(text->char_data.data.data, text->char_data.data.length));
+                stats.text += length;
+                if (in_link) stats.link_text += length;
+                continue;
+            }
+            if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+            const std::string tag = elementName(child);
+            if (tag == "script" || tag == "style" || tag == "noscript" || tag == "template" || hiddenElement(child)) continue;
+            const bool is_link = tag == "a";
+            ++counter;
+            const std::size_t start = counter;
+            const EdgeTextStats inner = measure(child, in_link || is_link, counter, output);
+            ++counter;
+            stats.text += inner.text;
+            stats.link_text += inner.link_text;
+            stats.links += inner.links + (is_link ? 1 : 0);
+            const bool is_heading = tag.size() == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6';
+            output.push_back(EdgeMeasured{child, start, counter, inner, tag, previous_was_heading});
+            previous_was_heading = is_heading;
+        }
+        return stats;
+    }
+};
+
 struct Renderer {
     std::string base_url;
+    bool keep_comments = false;
+    bool strict_negative = false;
+    const EdgeBlockAnalysis* edge_blocks = nullptr;
 
     std::string resolveUrl(const std::string& href) const {
         if (href.empty() || href.starts_with('#') || href.starts_with("javascript:") || href.starts_with("mailto:")) return {};
@@ -426,16 +734,12 @@ struct Renderer {
         }
         if (node->type != LXB_DOM_NODE_TYPE_ELEMENT) return;
         const std::string tag = elementName(node);
-        if (skippedTag(tag) || hiddenElement(node)) return;
+        if (skippedTag(tag) || badFormNode(node) || hiddenElement(node) || boilerplateNode(node, keep_comments, strict_negative)) return;
         if (tag == "br") {
             output.push_back(explicit_line_break);
             return;
         }
-        if (tag == "img") {
-            const std::string alt = normalizedWhitespace(attribute(node, "alt"));
-            if (!alt.empty()) output += alt;
-            return;
-        }
+        if (tag == "img") return;
         if (tag == "sup" && citationSup(node)) return;
         if (tag == "a" && !in_link) {
             std::string label;
@@ -463,7 +767,11 @@ struct Renderer {
         const bool emphasis = tag == "em" || tag == "i";
         if (strong) output += "**";
         if (emphasis) output.push_back('*');
+        const bool block_boundary = tag == "div" || tag == "section" || tag == "article" || tag == "p" || tag == "li" ||
+            tag == "tr" || tag == "td" || tag == "th" || (tag.size() == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6');
+        if (block_boundary) output.push_back(explicit_line_break);
         for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) appendInline(child, output, in_link);
+        if (block_boundary) output.push_back(explicit_line_break);
         if (emphasis) output.push_back('*');
         if (strong) output += "**";
     }
@@ -487,6 +795,38 @@ struct Renderer {
         const std::string tag = elementName(node);
         if (skippedTag(tag) && tag != "script" && tag != "style") return;
         for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) rawText(child, output);
+    }
+
+    static std::size_t directTextLength(lxb_dom_node_t* node) {
+        std::size_t length = 0;
+        for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+            if (child->type != LXB_DOM_NODE_TYPE_TEXT) continue;
+            auto* text = reinterpret_cast<lxb_dom_text_t*>(child);
+            length += normalizedWhitespace(bytesView(text->char_data.data.data, text->char_data.data.length)).size();
+        }
+        return length;
+    }
+
+    static bool directTextDominated(lxb_dom_node_t* node) {
+        const std::size_t direct = directTextLength(node);
+        if (direct < 45) return false;
+        const std::size_t total = normalizedWhitespace(nodeText(node)).size();
+        return direct * 2 >= total;
+    }
+
+    static bool meaningfulBlockDescendant(lxb_dom_node_t* node) {
+        for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+            if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+            const std::string child_tag = elementName(child);
+            if (contentTag(child_tag) || child_tag == "ul" || child_tag == "ol" || child_tag == "summary") return true;
+            if (meaningfulBlockDescendant(child)) return true;
+        }
+        return false;
+    }
+
+    static bool leafContentBlock(lxb_dom_node_t* node) {
+        if (normalizedWhitespace(nodeText(node)).size() < 30) return false;
+        return !meaningfulBlockDescendant(node);
     }
 
     static void appendBlock(std::string& output, const std::string& block) {
@@ -616,8 +956,9 @@ struct Renderer {
     void renderBlock(lxb_dom_node_t* node, std::string& output, const std::size_t depth = 0) const {
         if (node == nullptr || node->type != LXB_DOM_NODE_TYPE_ELEMENT) return;
         const std::string tag = elementName(node);
-        if (skippedTag(tag) || hiddenElement(node)) return;
-        if (negativeMarker(node) && tag != "article" && tag != "main") return;
+        if (skippedTag(tag) || badFormNode(node) || hiddenElement(node)) return;
+        if (edge_blocks != nullptr && edge_blocks->blocked.contains(node)) return;
+        if (boilerplateNode(node, keep_comments, strict_negative)) return;
 
         if (tag.size() == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6') {
             const std::string text = inlineText(node);
@@ -673,6 +1014,14 @@ struct Renderer {
             appendBlock(output, "---");
             return;
         }
+        if ((tag == "div" || tag == "section" || tag == "td" || tag == "article" || tag == "a") &&
+            (directTextDominated(node) || leafContentBlock(node))) {
+            const std::string text = inlineText(node);
+            if (text.size() >= 30) {
+                appendBlock(output, text);
+                return;
+            }
+        }
         renderChildren(node, output, depth);
     }
 
@@ -714,6 +1063,30 @@ void findJsonLd(lxb_dom_node_t* node, std::string& article_body) {
     for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) findJsonLd(child, article_body);
 }
 
+std::string deduplicateBlocks(const std::string& content) {
+    std::string output;
+    std::unordered_set<std::string> seen;
+    std::size_t position = 0;
+    while (position < content.size()) {
+        const std::size_t end = content.find("\n\n", position);
+        const std::string block = content.substr(position, end == std::string::npos ? end : end - position);
+        const std::string key = lower(normalizedWhitespace(block));
+        if (key.size() < 25 || seen.insert(key).second) {
+            if (!output.empty() && !block.empty()) output += "\n\n";
+            output += block;
+        }
+        if (end == std::string::npos) break;
+        position = end + 2;
+    }
+    return output;
+}
+
+std::string stripShortcodes(std::string content) {
+    static const std::regex shortcode(R"(\[/?(?:vc|et|fusion|mk|ux|qode|avada|ct|reusable|wps|salient)[A-Za-z0-9_\-]*(?:\s+[^\]\n]*)?\])");
+    content = std::regex_replace(content, shortcode, " ");
+    static const std::regex excess_blank_lines(R"(\n{3,})");
+    return std::regex_replace(content, excess_blank_lines, "\n\n");
+}
 std::string firstMetaContent(lxb_dom_node_t* node, const std::string_view wanted) {
     if (node == nullptr) return {};
     if (node->type == LXB_DOM_NODE_TYPE_ELEMENT && elementName(node) == "meta") {
@@ -748,6 +1121,33 @@ std::string joinedMetaContent(lxb_dom_node_t* node, const std::string_view wante
         joined += value;
     }
     return joined;
+}
+
+
+std::size_t visibleTextLength(lxb_dom_node_t* node) {
+    if (node == nullptr) return 0;
+    if (node->type == LXB_DOM_NODE_TYPE_TEXT) {
+        auto* text = reinterpret_cast<lxb_dom_text_t*>(node);
+        return normalizedWhitespace(bytesView(text->char_data.data.data, text->char_data.data.length)).size();
+    }
+    if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return 0;
+    const std::string tag = elementName(node);
+    if (tag == "script" || tag == "style" || tag == "noscript" || tag == "template" || tag == "svg" || hiddenElement(node)) return 0;
+    std::size_t total = 0;
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) total += visibleTextLength(child);
+    return total;
+}
+
+lxb_dom_node_t* findSemanticMain(lxb_dom_node_t* node) {
+    if (node == nullptr) return nullptr;
+    if (node->type == LXB_DOM_NODE_TYPE_ELEMENT) {
+        const std::string tag = elementName(node);
+        if (tag == "main" || attribute(node, "role") == "main") return node;
+    }
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
+        if (lxb_dom_node_t* found = findSemanticMain(child)) return found;
+    }
+    return nullptr;
 }
 
 struct HtmlExtraction {
@@ -787,9 +1187,67 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
     if (extracted.keywords.empty()) extracted.keywords = joinedMetaContent(document_node, "keywords");
     if (extracted.keywords.empty()) extracted.keywords = joinedMetaContent(document_node, "dc.subject");
 
-    lxb_dom_node_t* root = chooseContentRoot(document.get());
-    Renderer renderer{.base_url = base_url};
-    renderer.renderChildren(root, extracted.content);
+    const std::string url_lower = lower(base_url);
+    const std::string html_lower = lower(html.substr(0, std::min<std::size_t>(html.size(), 300000)));
+    const auto occurrences = [&html_lower](const std::string_view needle) {
+        std::size_t count = 0;
+        std::size_t position = 0;
+        while ((position = html_lower.find(needle, position)) != std::string::npos) {
+            ++count;
+            position += needle.size();
+        }
+        return count;
+    };
+    const std::size_t repeated_posts = occurrences("ipscomment") + occurrences("cpost") + occurrences("postitem") +
+        occurrences("posttext") +
+        occurrences("message-body") + occurrences("bbwrapper");
+    const bool forum_like = repeated_posts >= 4 || url_lower.find("forum") != std::string::npos ||
+        url_lower.find("/topic") != std::string::npos || url_lower.find("/threads/") != std::string::npos ||
+        url_lower.find("/questions/") != std::string::npos || url_lower.find("/t/") != std::string::npos;
+    const bool article_like = html_lower.find("entry-content") != std::string::npos ||
+        html_lower.find("type-post") != std::string::npos || html_lower.find("hentry") != std::string::npos;
+    const bool keep_forum_comments = forum_like && !article_like;
+
+    std::vector<lxb_dom_node_t*> forum_posts;
+    collectForumPostContent(document_node, forum_posts);
+    const bool structured_forum = forum_like && forum_posts.size() >= 2;
+    const bool effective_keep_comments = keep_forum_comments || structured_forum;
+    EdgeBlockAnalysis edge_blocks(document_node);
+    const auto render_content = [&](const bool strict_negative) {
+        lxb_dom_node_t* root = chooseContentRoot(document.get(), effective_keep_comments, strict_negative);
+        Renderer renderer{.base_url = base_url, .keep_comments = effective_keep_comments, .strict_negative = strict_negative,
+                          .edge_blocks = &edge_blocks};
+        std::string content;
+        if (structured_forum) {
+            for (lxb_dom_node_t* post : forum_posts) renderer.renderBlock(post, content);
+        } else {
+            renderer.renderChildren(root, content);
+        }
+
+        lxb_dom_node_t* semantic_main = findSemanticMain(document_node);
+        lxb_dom_node_t* fallback_root = semantic_main != nullptr ? semantic_main : reinterpret_cast<lxb_dom_node_t*>(lxb_html_document_body_element(document.get()));
+        const std::size_t fallback_visible = visibleTextLength(fallback_root);
+        if (fallback_root != nullptr && fallback_root != root && fallback_visible >= 800 && content.size() * 3 < fallback_visible) {
+            std::string fallback_content;
+            renderer.renderChildren(fallback_root, fallback_content);
+            if (fallback_content.size() > content.size()) content = std::move(fallback_content);
+        }
+        std::vector<lxb_dom_node_t*> semantic_headers;
+        collectSemanticHeaders(document_node, root, semantic_headers);
+        if (!semantic_headers.empty()) {
+            std::string extra;
+            for (lxb_dom_node_t* header_node : semantic_headers) {
+                const std::string probe = normalizedWhitespace(nodeText(header_node)).substr(0, 60);
+                if (probe.size() >= 40 && lower(normalizedWhitespace(content)).find(lower(probe)) != std::string::npos) continue;
+                renderer.renderBlock(header_node, extra);
+            }
+            if (!extra.empty()) content = std::move(extra) + "\n\n" + content;
+        }
+        return deduplicateBlocks(stripShortcodes(std::move(content)));
+    };
+    const std::string strict_content = render_content(true);
+    extracted.content = render_content(false);
+    if (strict_content.size() >= 400 || strict_content.size() * 2 >= extracted.content.size()) extracted.content = strict_content;
     if (extracted.content.size() < 240) {
         std::string json_body;
         findJsonLd(document_node, json_body);
@@ -1542,6 +2000,23 @@ std::string sliceOutput(const std::string& content, const std::size_t offset, co
     return output;
 }
 
+bool looksLikeAccessChallenge(const std::string& content) {
+    const std::string head = lower(content.substr(0, 3000));
+    static constexpr std::array patterns{
+        "just a moment", "access denied", "attention required", "pardon our interruption",
+        "prove your humanity", "verify you are human", "are you a robot", "security check",
+        "security verification", "client challenge", "not a bot", "please enable js",
+        "please enable javascript", "enable javascript and cookies", "unusual traffic",
+        "request unsuccessful", "403 forbidden", "please hold a moment", "authenticating...",
+    };
+    return std::ranges::any_of(patterns, [&](const std::string_view pattern) { return head.find(pattern) != std::string::npos; });
+}
+
+bool browserFallbackStatus(const int status) {
+    return status == 202 || status == 401 || status == 403 || status == 406 || status == 418 ||
+           status == 429 || status == 451 || status == 503;
+}
+
 std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& arguments, const std::stop_token stop_token) {
     auto url = arguments.string("url");
     if (!url) return std::unexpected(url.error());
@@ -1626,7 +2101,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
         return std::unexpected(response.error());
     }
     if (response->status < 200 || response->status >= 300) {
-        if (auto fallback = metadata_fallback(response->status == 202 || response->status == 429)) return *fallback;
+        if (auto fallback = metadata_fallback(browserFallbackStatus(response->status))) return *fallback;
         return std::unexpected("Fetch returned HTTP " + std::to_string(response->status));
     }
     if (response->body.empty()) {
@@ -1664,6 +2139,9 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
         if (content.empty()) {
             if (auto fallback = metadata_fallback(true)) return *fallback;
             return std::unexpected("No readable main content could be extracted");
+        }
+        if (content.size() < 500 || looksLikeAccessChallenge(content)) {
+            if (auto fallback = metadata_fallback(true)) return *fallback;
         }
     }
 

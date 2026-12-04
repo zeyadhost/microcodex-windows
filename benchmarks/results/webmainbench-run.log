@@ -1,0 +1,34 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\Administrator\AppData\Local\Temp\jieba.cache
+Loading model cost 0.449 seconds.
+Prefix dict has been built successfully.
+{
+  "benchmark": "WebMainBench",
+  "dataset": "C:\\Users\\Administrator\\repos\\WebMainBench\\data\\WebMainBench_545.jsonl",
+  "samples": 545,
+  "metric": "ROUGE-5 F1 using jieba tokenization; MicroCodex output is already Markdown",
+  "precision": 0.634641625923139,
+  "recall": 0.7072696598156653,
+  "f1": 0.6373984249557894,
+  "by_level": {
+    "hard": {
+      "n": 164,
+      "precision": 0.5308175816642132,
+      "recall": 0.6098961411850484,
+      "f1": 0.5225895663920442
+    },
+    "mid": {
+      "n": 218,
+      "precision": 0.6284984320994599,
+      "recall": 0.7149818864154471,
+      "f1": 0.640353230590477
+    },
+    "simple": {
+      "n": 163,
+      "precision": 0.7473186781441566,
+      "recall": 0.7949260503473751,
+      "f1": 0.7489598064042081
+    }
+  },
+  "empty_outputs": 47
+}

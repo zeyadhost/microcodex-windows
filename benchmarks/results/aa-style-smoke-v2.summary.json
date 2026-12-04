@@ -1,0 +1,20 @@
+{
+  "microcodex": {
+    "dataset_scores": {
+      "browsecomp": 1.0,
+      "deepsearchqa": 0.9333333333333332,
+      "omniscience": 1.0
+    },
+    "aa_style_index": 97.77777777777777,
+    "tasks": 9
+  },
+  "trafilatura": {
+    "dataset_scores": {
+      "browsecomp": 0.6666666666666666,
+      "deepsearchqa": 0.6,
+      "omniscience": 1.0
+    },
+    "aa_style_index": 75.55555555555556,
+    "tasks": 9
+  }
+}
