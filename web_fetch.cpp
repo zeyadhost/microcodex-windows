@@ -237,7 +237,7 @@ bool hasSubstantialContentDescendant(lxb_dom_node_t* node) {
 
 bool strongNegativeContainer(lxb_dom_node_t* node) {
     static constexpr std::array markers{"advert",  "banner", "breadcrumb", "cookie", "comment", "menu",       "modal",
-                                        "newsletter", "popup", "promo",      "related", "share",   "sidebar",    "social",
+                                        "newsletter", "popup", "related", "share",   "sidebar",    "social",
                                         "sponsor",  "toolbar", "citation",   "footnote", "bibliography", "swatch", "upsell", "crosssell", "cross-sell", "widget"};
     const std::string markers_text = identityMarkers(node);
     return std::ranges::any_of(markers, [&markers_text](const std::string_view marker) {
