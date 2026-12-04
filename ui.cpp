@@ -79,6 +79,7 @@ enum class EntryKind : std::uint8_t {
     Tool,
     Error,
     Notice,
+    Splash,
 };
 
 struct MarkdownRenderCache {
@@ -834,6 +835,47 @@ void appendLines(std::vector<StyledLine>& destination, std::vector<StyledLine> s
     }
 }
 
+constexpr std::array<std::string_view, 10> splash_logo_lines = {
+    "####      ####",
+    "####      ####",
+    "####      ####",
+    "####      ####",
+    "####      ####",
+    "##############",
+    "############",
+    "####",
+    "####",
+    "####",
+};
+
+constexpr std::array<std::string_view, 10> splash_side_lines = {
+    "",
+    "",
+    "microcodex",
+    "ultra-lightweight coding agent",
+    "type / for commands",
+    "",
+    "",
+    "",
+    "",
+    "",
+};
+
+void appendSplashLines(std::vector<StyledLine>& lines) {
+    for (std::size_t index = 0; index < splash_logo_lines.size(); ++index) {
+        StyledLine line;
+        appendSpan(line, "  ");
+        appendSpan(line, splash_logo_lines[index], 16 | TB_BOLD);
+        const std::string_view side = splash_side_lines[index];
+        if (!side.empty()) {
+            appendSpan(line, "   ");
+            appendSpan(line, side, index == 2 ? 16 | TB_BOLD : muted_foreground | TB_DIM);
+        }
+        lines.push_back(std::move(line));
+    }
+    lines.push_back({});
+}
+
 std::vector<StyledLine> collapseToolOutput(std::vector<StyledLine> output_lines) {
     if (output_lines.size() <= maximum_collapsed_tool_output_rows) {
         return output_lines;
@@ -1104,6 +1146,9 @@ std::vector<StyledLine> transcriptLines(UiState& state, const int width) {
                                        lineWithPrefix({{.text = "• ", .foreground = muted_foreground | TB_DIM}}),
                                        lineWithPrefix({{.text = "  ", .foreground = TB_DEFAULT}}), muted_foreground));
                 lines.push_back({});
+                break;
+            case EntryKind::Splash:
+                appendSplashLines(lines);
                 break;
         }
         previous_entry = &entry;
@@ -1972,6 +2017,16 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
     PendingEvents pending;
     CodexEventEmitter emitter([&pending](const CodexEvent& event) { pending.push(event); });
     UiState state;
+    addEntry(state, {
+                        .kind = EntryKind::Splash,
+                        .turn_id = {},
+                        .call_id = {},
+                        .title = {},
+                        .text = {},
+                        .output = {},
+                        .markdown_cache = {},
+                        .edit = {},
+                    });
     state.active_model = config.model;
     state.active_effort = config.reasoning_effort;
     CodexApi api(std::move(config), emitter);
