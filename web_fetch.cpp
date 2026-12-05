@@ -162,7 +162,7 @@ bool negativeMarker(lxb_dom_node_t* node, const bool keep_comments = false) {
         "bibliography", "related", "share",   "sidebar", "social",   "sponsor", "subscribe",  "toolbar",
         "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",   "swatch",  "upsell",
         "crosssell", "cross-sell", "essentials", "widget",   "trending", "popular", "paywall", "byline",  "dateline",
-        "post-tags", "taglist",  "author",
+        "post-tags", "taglist",  "author",   "caption",
     };
     const std::string markers_text = identityMarkers(node);
     const std::string tag = elementName(node);
@@ -307,7 +307,7 @@ bool badFormNode(lxb_dom_node_t* node) {
 
 bool skippedTag(const std::string_view tag) {
     static constexpr std::array tags{"area",   "audio", "base",   "button", "canvas", "embed",  "footer",
-                                     "iframe", "input",  "link",   "meta",   "nav",    "noscript", "object",
+                                     "figcaption", "iframe", "input",  "link",   "meta",   "nav",    "noscript", "object",
                                      "option", "script", "select", "source", "style",  "svg",    "template", "track",
                                      "video"};
     return std::ranges::find(tags, tag) != tags.end();
