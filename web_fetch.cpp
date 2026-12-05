@@ -161,7 +161,7 @@ bool negativeMarker(lxb_dom_node_t* node, const bool keep_comments = false) {
         "modal",    "nav",     "newsletter", "popup",   "promo",   "citation", "footnote",
         "bibliography", "related", "share",   "sidebar", "social",   "sponsor", "subscribe",  "toolbar",
         "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",   "swatch",  "upsell",
-        "crosssell", "cross-sell", "essentials", "widget",
+        "crosssell", "cross-sell", "essentials", "widget",   "trending", "popular", "paywall",
     };
     const std::string markers_text = identityMarkers(node);
     const std::string tag = elementName(node);
@@ -347,6 +347,16 @@ bool direct_text_significant(const TextStats& stats) {
     return link_density < 0.65;
 }
 
+std::size_t countSubstantialArticleDescendants(lxb_dom_node_t* node) {
+    std::size_t count = 0;
+    for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
+        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+        if (elementName(child) == "article" && visibleTextLength(child) >= 600) ++count;
+        count += countSubstantialArticleDescendants(child);
+    }
+    return count;
+}
+
 std::size_t countTagDescendants(lxb_dom_node_t* node, const std::string_view wanted) {
     std::size_t count = 0;
     for (lxb_dom_node_t* child = node == nullptr ? nullptr : node->first_child; child != nullptr; child = child->next) {
@@ -484,7 +494,35 @@ void collectSemanticHeaders(lxb_dom_node_t* node, lxb_dom_node_t* root, std::vec
     for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) collectSemanticHeaders(child, root, output, inside_semantic || is_semantic);
 }
 
-lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document, const bool keep_comments = false, const bool strict_negative = false) {
+std::size_t visibleNonLinkText(lxb_dom_node_t* node, const bool in_link = false) {
+    if (node == nullptr) return 0;
+    if (node->type == LXB_DOM_NODE_TYPE_TEXT) {
+        if (in_link) return 0;
+        auto* text = reinterpret_cast<lxb_dom_text_t*>(node);
+        return normalizedWhitespace(bytesView(text->char_data.data.data, text->char_data.data.length)).size();
+    }
+    if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return 0;
+    const std::string tag = elementName(node);
+    if (!tag.empty() && (skippedTag(tag) || hiddenElement(node))) return 0;
+    std::size_t total = 0;
+    const bool child_link = in_link || tag == "a";
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) total += visibleNonLinkText(child, child_link);
+    return total;
+}
+
+void collectSubstantialArticles(lxb_dom_node_t* node, std::vector<lxb_dom_node_t*>& output) {
+    if (node == nullptr) return;
+    if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return;
+    if (node->type == LXB_DOM_NODE_TYPE_ELEMENT) {
+        if (elementName(node) == "article" && visibleTextLength(node) >= 1500) {
+            output.push_back(node);
+            return;
+        }
+    }
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) collectSubstantialArticles(child, output);
+}
+
+lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document, const bool keep_comments = false, const bool strict_negative = false, bool* forced_single_article = nullptr) {
     lxb_dom_node_t* document_node = reinterpret_cast<lxb_dom_node_t*>(document);
     std::vector<std::pair<lxb_dom_node_t*, double>> candidates;
     std::unordered_map<lxb_dom_node_t*, double> candidate_scores;
@@ -503,10 +541,23 @@ lxb_dom_node_t* chooseContentRoot(lxb_html_document_t* document, const bool keep
             break;
         }
     }
+    std::vector<lxb_dom_node_t*> substantial_articles;
+    collectSubstantialArticles(document_node, substantial_articles);
+    if (substantial_articles.size() == 1) {
+        lxb_dom_node_t* only = substantial_articles.front();
+        if (!negativeMarker(only, keep_comments) && visibleTextLength(only) >= 1500) {
+            const std::size_t article_prose = visibleNonLinkText(only);
+            const std::size_t document_prose = visibleNonLinkText(document_node);
+            if (document_prose == 0 || article_prose * 2 >= document_prose) {
+                if (forced_single_article != nullptr) *forced_single_article = true;
+                return only;
+            }
+        }
+    }
     while (selected != nullptr) {
         const auto [descendant, descendant_score] = bestCandidateInSubtree(selected, candidate_scores);
         if (descendant == nullptr || descendant_score < selected_score * 0.72) break;
-        if (elementName(descendant) == "article" && countTagDescendants(selected, "article") >= 3) break;
+        if (elementName(descendant) == "article" && countSubstantialArticleDescendants(selected) >= 3) break;
         selected = descendant;
         selected_score = descendant_score;
     }
@@ -1063,6 +1114,35 @@ void findJsonLd(lxb_dom_node_t* node, std::string& article_body) {
     for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) findJsonLd(child, article_body);
 }
 
+std::string trimTrailingLinkNoise(const std::string& content) {
+    const std::string sep = std::string(1, char(10)) + std::string(1, char(10));
+    std::vector<std::pair<std::size_t, std::size_t>> blocks;
+    std::size_t position = 0;
+    while (position < content.size()) {
+        const std::size_t end = content.find(sep, position);
+        blocks.emplace_back(position, end == std::string::npos ? content.size() : end);
+        if (end == std::string::npos) break;
+        position = end + sep.size();
+    }
+    std::size_t last_prose = blocks.size();
+    for (std::size_t index = blocks.size(); index-- > 0;) {
+        const std::string block = content.substr(blocks[index].first, blocks[index].second - blocks[index].first);
+        std::string plain;
+        bool in_link = false;
+        for (std::size_t i = 0; i < block.size(); ++i) {
+            if (block[i] == '[') in_link = true;
+            else if (block[i] == ']') in_link = false;
+            else if (!in_link && block[i] != '(' && !std::isspace(static_cast<unsigned char>(block[i]))) plain.push_back(block[i]);
+        }
+        if (plain.size() >= 100) { last_prose = index; break; }
+        if (index == 0) { last_prose = blocks.size(); break; }
+    }
+    if (last_prose >= blocks.size()) return content;
+    const std::size_t keep_blocks = std::min(blocks.size(), last_prose + 2);
+    if (keep_blocks >= blocks.size()) return content;
+    return content.substr(0, blocks[keep_blocks - 1].second);
+}
+
 std::string deduplicateBlocks(const std::string& content) {
     std::string output;
     std::unordered_set<std::string> seen;
@@ -1214,7 +1294,8 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
     const bool effective_keep_comments = keep_forum_comments || structured_forum;
     EdgeBlockAnalysis edge_blocks(document_node);
     const auto render_content = [&](const bool strict_negative) {
-        lxb_dom_node_t* root = chooseContentRoot(document.get(), effective_keep_comments, strict_negative);
+        bool forced_single_article = false;
+        lxb_dom_node_t* root = chooseContentRoot(document.get(), effective_keep_comments, strict_negative, &forced_single_article);
         Renderer renderer{.base_url = base_url, .keep_comments = effective_keep_comments, .strict_negative = strict_negative,
                           .edge_blocks = &edge_blocks};
         std::string content;
@@ -1227,7 +1308,7 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
         lxb_dom_node_t* semantic_main = findSemanticMain(document_node);
         lxb_dom_node_t* fallback_root = semantic_main != nullptr ? semantic_main : reinterpret_cast<lxb_dom_node_t*>(lxb_html_document_body_element(document.get()));
         const std::size_t fallback_visible = visibleTextLength(fallback_root);
-        if (fallback_root != nullptr && fallback_root != root && fallback_visible >= 800 && content.size() * 3 < fallback_visible) {
+        if (!forced_single_article && fallback_root != nullptr && fallback_root != root && fallback_visible >= 800 && content.size() * 3 < fallback_visible) {
             std::string fallback_content;
             renderer.renderChildren(fallback_root, fallback_content);
             if (fallback_content.size() > content.size()) content = std::move(fallback_content);
@@ -1243,7 +1324,7 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
             }
             if (!extra.empty()) content = std::move(extra) + "\n\n" + content;
         }
-        return deduplicateBlocks(stripShortcodes(std::move(content)));
+        return trimTrailingLinkNoise(deduplicateBlocks(stripShortcodes(std::move(content))));
     };
     const std::string strict_content = render_content(true);
     extracted.content = render_content(false);
