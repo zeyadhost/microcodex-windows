@@ -1204,7 +1204,13 @@ std::string deduplicateBlocks(const std::string& content) {
         const std::size_t end = content.find("\n\n", position);
         const std::string block = content.substr(position, end == std::string::npos ? end : end - position);
         const std::string key = lower(normalizedWhitespace(block));
-        if (key.size() < 25 || seen.insert(key).second) {
+        bool bare_media_url = false;
+        if (key.find(' ') == std::string::npos && key.size() > 25 &&
+            (key.find("http") == 0 || key.find("www.") == 0)) {
+            static constexpr std::array img_exts{".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".mp4", ".avif"};
+            bare_media_url = std::ranges::any_of(img_exts, [&key](const std::string_view ext) { return key.find(ext) != std::string::npos; });
+        }
+        if (!bare_media_url && (key.size() < 25 || seen.insert(key).second)) {
             if (!output.empty() && !block.empty()) output += "\n\n";
             output += block;
         }
