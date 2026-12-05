@@ -161,7 +161,8 @@ bool negativeMarker(lxb_dom_node_t* node, const bool keep_comments = false) {
         "modal",    "nav",     "newsletter", "popup",   "promo",   "citation", "footnote",
         "bibliography", "related", "share",   "sidebar", "social",   "sponsor", "subscribe",  "toolbar",
         "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",   "swatch",  "upsell",
-        "crosssell", "cross-sell", "essentials", "widget",   "trending", "popular", "paywall",
+        "crosssell", "cross-sell", "essentials", "widget",   "trending", "popular", "paywall", "byline",  "dateline",
+        "post-tags", "taglist",  "author",
     };
     const std::string markers_text = identityMarkers(node);
     const std::string tag = elementName(node);
@@ -1205,13 +1206,19 @@ std::string deduplicateBlocks(const std::string& content) {
         const std::size_t end = content.find("\n\n", position);
         const std::string block = content.substr(position, end == std::string::npos ? end : end - position);
         const std::string key = lower(normalizedWhitespace(block));
+        bool bare_url_line = false;
+        {
+            const std::string trimmed_line = [&](){ std::string t; for (const char c : block) { if (c == char(10)) break; t.push_back(c);} return t; }();
+            static const std::regex url_line_re(R"(^\s*[-*]?\s*(?:\*\*)?\[?https?://[^\s\]]+\]?[^\s]*\s*$)");
+            if (block.size() < 400 && std::regex_search(trimmed_line, url_line_re)) bare_url_line = true;
+        }
         bool bare_media_url = false;
         if (key.find(' ') == std::string::npos && key.size() > 25 &&
             (key.find("http") == 0 || key.find("www.") == 0)) {
             static constexpr std::array img_exts{".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".mp4", ".avif"};
             bare_media_url = std::ranges::any_of(img_exts, [&key](const std::string_view ext) { return key.find(ext) != std::string::npos; });
         }
-        if (!bare_media_url && (key.size() < 25 || seen.insert(key).second)) {
+        if (!bare_media_url && !bare_url_line && (key.size() < 25 || seen.insert(key).second)) {
             if (!output.empty() && !block.empty()) output += "\n\n";
             output += block;
         }
@@ -1219,6 +1226,14 @@ std::string deduplicateBlocks(const std::string& content) {
         position = end + 2;
     }
     return output;
+}
+
+std::string dedupeAdjacentLinks(std::string content) {
+    static const std::regex dup_link(R"((\[[^\]]+\]\([^)]+\))\1)");
+    while (std::regex_search(content, dup_link)) {
+        content = std::regex_replace(content, dup_link, "$1", std::regex_constants::format_first_only);
+    }
+    return content;
 }
 
 std::string stripShortcodes(std::string content) {
@@ -1397,7 +1412,7 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
             }
             if (!extra.empty()) content = std::move(extra) + "\n\n" + content;
         }
-        return trimTrailingLinkNoise(deduplicateBlocks(stripShortcodes(std::move(content))));
+        return trimTrailingLinkNoise(deduplicateBlocks(dedupeAdjacentLinks(stripShortcodes(std::move(content)))));
     };
     const std::string strict_content = render_content(true);
     extracted.content = render_content(false);
