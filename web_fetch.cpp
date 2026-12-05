@@ -1371,6 +1371,12 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
         } else {
             renderer.renderChildren(root, content);
         }
+        if (content.size() < 200 && visibleTextLength(document_node) >= 2000 && !renderer.permit_link_blocks) {
+            renderer.permit_link_blocks = true;
+            std::string retry;
+            renderer.renderChildren(root, retry);
+            if (retry.size() > content.size()) content = std::move(retry);
+        }
 
         lxb_dom_node_t* semantic_main = findSemanticMain(document_node);
         lxb_dom_node_t* fallback_root = semantic_main != nullptr ? semantic_main : reinterpret_cast<lxb_dom_node_t*>(lxb_html_document_body_element(document.get()));
