@@ -1219,13 +1219,21 @@ std::string deduplicateBlocks(const std::string& content) {
             static const std::regex url_line_re(R"(^\s*[-*]?\s*(?:\*\*)?\[?https?://[^\s\]]+\]?[^\s]*\s*$)");
             if (block.size() < 400 && std::regex_search(trimmed_line, url_line_re)) bare_url_line = true;
         }
+        bool share_intent = key.find("twitter.com/intent") != std::string::npos || key.find("facebook.com/sharer") != std::string::npos ||
+            key.find("linkedin.com/share") != std::string::npos || key.find("share?text=") != std::string::npos ||
+            key.find("api.whatsapp.com/send") != std::string::npos || key.find("t.me/share") != std::string::npos;
+        bool date_byline = false;
+        {
+            static const std::regex dateline_re(R"(^(published|posted|updated|written)(\s+(on|by|in|at))?\s+.{0,60}(19|20)\d\d)", std::regex::icase);
+            if (key.size() < 130 && std::regex_search(key, dateline_re)) date_byline = true;
+        }
         bool bare_media_url = false;
         if (key.find(' ') == std::string::npos && key.size() > 25 &&
             (key.find("http") == 0 || key.find("www.") == 0)) {
             static constexpr std::array img_exts{".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".mp4", ".avif"};
             bare_media_url = std::ranges::any_of(img_exts, [&key](const std::string_view ext) { return key.find(ext) != std::string::npos; });
         }
-        if (!bare_media_url && !bare_url_line && (key.size() < 25 || seen.insert(key).second)) {
+        if (!bare_media_url && !bare_url_line && !share_intent && !date_byline && (key.size() < 25 || seen.insert(key).second)) {
             if (!output.empty() && !block.empty()) output += "\n\n";
             output += block;
         }
