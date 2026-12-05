@@ -726,11 +726,38 @@ struct EdgeBlockAnalysis {
     }
 };
 
+bool hasStrongRepeatedContent(lxb_dom_node_t* node, const bool keep_comments, const bool strict_negative) {
+    if (node == nullptr) return false;
+    if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return false;
+    if (node->type == LXB_DOM_NODE_TYPE_ELEMENT) {
+        const std::string tag = elementName(node);
+        if (containerTag(tag)) {
+            std::unordered_map<std::string, std::size_t> groups;
+            for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
+                if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+                const std::string child_tag = elementName(child);
+                if (skippedTag(child_tag) || hiddenElement(child) || boilerplateNode(child, keep_comments, strict_negative)) continue;
+                const std::string child_text = normalizedWhitespace(nodeText(child));
+                if (child_text.size() < 8 || child_text.size() > 1200) continue;
+                ++groups[child_tag + "|" + attribute(child, "class")];
+            }
+            for (const auto& [key, count] : groups) {
+                if (count >= 3) return true;
+            }
+        }
+    }
+    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
+        if (hasStrongRepeatedContent(child, keep_comments, strict_negative)) return true;
+    }
+    return false;
+}
+
 struct Renderer {
     std::string base_url;
     bool keep_comments = false;
     bool strict_negative = false;
     const EdgeBlockAnalysis* edge_blocks = nullptr;
+    bool permit_link_blocks = false;
 
     std::string resolveUrl(const std::string& href) const {
         if (href.empty() || href.starts_with('#') || href.starts_with("javascript:") || href.starts_with("mailto:")) return {};
@@ -1010,6 +1037,32 @@ struct Renderer {
         if (skippedTag(tag) || badFormNode(node) || hiddenElement(node)) return;
         if (edge_blocks != nullptr && edge_blocks->blocked.contains(node)) return;
         if (boilerplateNode(node, keep_comments, strict_negative)) return;
+        if (!permit_link_blocks && (tag == "div" || tag == "section" || tag == "ul" || tag == "ol")) {
+            const std::size_t total_text = visibleTextLength(node);
+            if (total_text >= 40) {
+                const std::size_t non_link = visibleNonLinkText(node);
+                if (non_link < 100 && non_link * 4 < total_text) {
+                    const std::string own_key = tag + "|" + attribute(node, "class");
+                    std::size_t similar = 0;
+                    std::unordered_map<std::string, std::size_t> child_groups;
+                    for (lxb_dom_node_t* sib = node->parent == nullptr ? nullptr : node->parent->first_child; sib != nullptr; sib = sib->next) {
+                        if (sib == node || sib->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+                        if (elementName(sib) + "|" + attribute(sib, "class") == own_key) ++similar;
+                    }
+                    bool repeated_children = false;
+                    if (node->parent != nullptr && node->parent->first_child == node && node->parent->last_child == node) repeated_children = false;
+                    std::unordered_map<std::string, std::size_t> groups;
+                    for (lxb_dom_node_t* child = node->first_child; child != nullptr; child = child->next) {
+                        if (child->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+                        ++groups[elementName(child) + "|" + attribute(child, "class")];
+                    }
+                    for (const auto& [key, count] : groups) {
+                        if (count >= 3) repeated_children = true;
+                    }
+                    if (similar < 2 && !repeated_children) return;
+                }
+            }
+        }
 
         if (tag.size() == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6') {
             const std::string text = inlineText(node);
@@ -1296,8 +1349,14 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
     const auto render_content = [&](const bool strict_negative) {
         bool forced_single_article = false;
         lxb_dom_node_t* root = chooseContentRoot(document.get(), effective_keep_comments, strict_negative, &forced_single_article);
+        bool listing_like = hasStrongRepeatedContent(document_node, effective_keep_comments, strict_negative);
+        if (listing_like) {
+            std::vector<lxb_dom_node_t*> arts;
+            collectSubstantialArticles(document_node, arts);
+            if (!arts.empty() && visibleNonLinkText(document_node) > 0 && visibleNonLinkText(arts.front()) * 2 >= visibleNonLinkText(document_node)) listing_like = false;
+        }
         Renderer renderer{.base_url = base_url, .keep_comments = effective_keep_comments, .strict_negative = strict_negative,
-                          .edge_blocks = &edge_blocks};
+                          .edge_blocks = &edge_blocks, .permit_link_blocks = listing_like};
         std::string content;
         if (structured_forum) {
             for (lxb_dom_node_t* post : forum_posts) renderer.renderBlock(post, content);
