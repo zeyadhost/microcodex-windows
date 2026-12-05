@@ -162,7 +162,7 @@ bool negativeMarker(lxb_dom_node_t* node, const bool keep_comments = false) {
         "bibliography", "related", "share",   "sidebar", "social",   "sponsor", "subscribe",  "toolbar",
         "ambox",    "catlinks", "hatnote",  "navbox",   "noprint", "print",   "swatch",  "upsell",
         "crosssell", "cross-sell", "essentials", "widget",   "trending", "popular", "paywall", "byline",  "dateline",
-        "post-tags", "taglist",  "author",   "caption",
+        "post-tags", "taglist",  "author",   "caption",  "staff",
     };
     const std::string markers_text = identityMarkers(node);
     const std::string tag = elementName(node);
@@ -515,7 +515,14 @@ void collectSubstantialArticles(lxb_dom_node_t* node, std::vector<lxb_dom_node_t
     if (node == nullptr) return;
     if (node->type != LXB_DOM_NODE_TYPE_ELEMENT && node->type != LXB_DOM_NODE_TYPE_DOCUMENT) return;
     if (node->type == LXB_DOM_NODE_TYPE_ELEMENT) {
-        if (elementName(node) == "article" && visibleTextLength(node) >= 1500) {
+        const bool semantic_body = [&]() {
+            const std::string markers = identityMarkers(node);
+            if (negativeMarker(const_cast<lxb_dom_node_t*>(node))) return false;
+            static constexpr std::array needles{"entry-content", "post-content", "article-content", "content-body", "article-body",
+                                                "post-body", "story-body", "articleBody"};
+            return std::ranges::any_of(needles, [&markers](const std::string_view needle) { return markers.find(needle) != std::string::npos; });
+        }();
+        if ((elementName(node) == "article" || semantic_body) && visibleTextLength(node) >= 1500) {
             output.push_back(node);
             return;
         }
