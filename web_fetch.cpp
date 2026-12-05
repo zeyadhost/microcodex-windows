@@ -758,6 +758,7 @@ struct Renderer {
     bool strict_negative = false;
     const EdgeBlockAnalysis* edge_blocks = nullptr;
     bool permit_link_blocks = false;
+    bool strict_link_blocks = false;
 
     std::string resolveUrl(const std::string& href) const {
         if (href.empty() || href.starts_with('#') || href.starts_with("javascript:") || href.starts_with("mailto:")) return {};
@@ -1059,7 +1060,7 @@ struct Renderer {
                     for (const auto& [key, count] : groups) {
                         if (count >= 3) repeated_children = true;
                     }
-                    if (similar < 2 && !repeated_children) return;
+                    if (strict_link_blocks || (similar < 2 && !repeated_children)) return;
                 }
             }
         }
@@ -1362,7 +1363,8 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
             if (!arts.empty() && visibleNonLinkText(document_node) > 0 && visibleNonLinkText(arts.front()) * 2 >= visibleNonLinkText(document_node)) listing_like = false;
         }
         Renderer renderer{.base_url = base_url, .keep_comments = effective_keep_comments, .strict_negative = strict_negative,
-                          .edge_blocks = &edge_blocks, .permit_link_blocks = listing_like};
+                          .edge_blocks = &edge_blocks, .permit_link_blocks = listing_like && !forced_single_article,
+                          .strict_link_blocks = false};
         std::string content;
         if (structured_forum) {
             for (lxb_dom_node_t* post : forum_posts) renderer.renderBlock(post, content);
