@@ -1205,6 +1205,50 @@ std::string trimTrailingLinkNoise(const std::string& content) {
     return content.substr(0, blocks[keep_blocks - 1].second);
 }
 
+std::size_t plainTextSize(const std::string& block) {
+    std::size_t count = 0;
+    bool in_link = false;
+    for (std::size_t i = 0; i < block.size(); ++i) {
+        if (block[i] == '[') in_link = true;
+        else if (block[i] == ']') in_link = false;
+        else if (!in_link && block[i] != '(' && !std::isspace(static_cast<unsigned char>(block[i]))) ++count;
+    }
+    return count;
+}
+
+std::string trimLeadingLinkNoise(const std::string& content) {
+    const std::string sep = std::string(1, char(10)) + std::string(1, char(10));
+    std::vector<std::pair<std::size_t, std::size_t>> blocks;
+    std::size_t position = 0;
+    while (position < content.size()) {
+        const std::size_t end = content.find(sep, position);
+        blocks.emplace_back(position, end == std::string::npos ? content.size() : end);
+        if (end == std::string::npos) break;
+        position = end + sep.size();
+    }
+    std::size_t first_prose = blocks.size();
+    for (std::size_t index = 0; index < blocks.size(); ++index) {
+        const std::string block = content.substr(blocks[index].first, blocks[index].second - blocks[index].first);
+        if (plainTextSize(block) >= 100) { first_prose = index; break; }
+    }
+    if (first_prose == 0 || first_prose >= blocks.size()) return content;
+    std::string output;
+    for (std::size_t index = 0; index < first_prose; ++index) {
+        const std::string block = content.substr(blocks[index].first, blocks[index].second - blocks[index].first);
+        std::size_t total = 0;
+        for (const char c : block) {
+            if (!std::isspace(static_cast<unsigned char>(c))) ++total;
+        }
+        const bool link_dominated = total >= 20 && plainTextSize(block) * 3 < total;
+        if (!link_dominated) {
+            output.append(block);
+            output.append(sep);
+        }
+    }
+    output.append(content.substr(blocks[first_prose].first));
+    return output;
+}
+
 std::string deduplicateBlocks(const std::string& content) {
     std::string output;
     std::unordered_set<std::string> seen;
@@ -1427,7 +1471,9 @@ HtmlExtraction extractHtmlContent(const std::string& html, const std::string& ba
             }
             if (!extra.empty()) content = std::move(extra) + "\n\n" + content;
         }
-        return trimTrailingLinkNoise(deduplicateBlocks(dedupeAdjacentLinks(stripShortcodes(std::move(content)))));
+        std::string rendered = deduplicateBlocks(dedupeAdjacentLinks(stripShortcodes(std::move(content))));
+        if (!listing_like) rendered = trimLeadingLinkNoise(rendered);
+        return trimTrailingLinkNoise(std::move(rendered));
     };
     const std::string strict_content = render_content(true);
     extracted.content = render_content(false);
