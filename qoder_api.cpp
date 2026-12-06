@@ -142,7 +142,7 @@ std::vector<QoderApi::ToolExecutionResult> QoderApi::executeToolCalls(const std:
     return results;
 }
 
-std::expected<QoderApiResponse, std::string> QoderApi::sendUserMessage(const std::string_view message) {
+std::expected<CodexApiResponse, std::string> QoderApi::sendUserMessage(const std::string_view message) {
     {
         std::lock_guard lock(turn_mutex_);
         if (shutdown_requested_) return std::unexpected("agent is shut down");
@@ -195,7 +195,7 @@ std::expected<QoderApiResponse, std::string> QoderApi::sendUserMessage(const std
         if (!definition.name.empty()) tool_definitions.push_back(std::move(definition));
     }
 
-    QoderApiResponse final_response;
+    CodexApiResponse final_response;
     std::size_t rounds = 0;
 
     while (rounds < config_.maximum_tool_rounds) {
@@ -236,6 +236,7 @@ std::expected<QoderApiResponse, std::string> QoderApi::sendUserMessage(const std
                 case qoder::StreamEvent::Type::usage:
                     input_tokens = event.input_tokens;
                     output_tokens = event.output_tokens;
+                    (void)output_tokens;
                     break;
                 case qoder::StreamEvent::Type::error:
                     stream_error = event.text;
@@ -266,7 +267,6 @@ std::expected<QoderApiResponse, std::string> QoderApi::sendUserMessage(const std
         }
 
         final_response.input_tokens = static_cast<std::size_t>(input_tokens);
-        final_response.output_tokens = static_cast<std::size_t>(output_tokens);
 
         qoder::ChatMessage assistant_message;
         assistant_message.role = "assistant";
@@ -276,7 +276,6 @@ std::expected<QoderApiResponse, std::string> QoderApi::sendUserMessage(const std
 
         if (calls.empty()) {
             final_response.text = assistant_text;
-            final_response.tool_rounds = rounds;
             emitEvent(CodexEvent{CodexEventType::TurnCompleted, turn_id, {}, {}, assistant_text, nullptr, true});
             return final_response;
         }
@@ -294,6 +293,56 @@ std::expected<QoderApiResponse, std::string> QoderApi::sendUserMessage(const std
 
     emitEvent(CodexEvent{CodexEventType::Error, turn_id, {}, {}, "tool round limit reached", nullptr, false});
     return std::unexpected("tool round limit reached");
+}
+
+std::expected<void, std::string> QoderApi::initializeConversation() {
+    return {};
+}
+
+std::expected<std::vector<SavedTurn>, std::string> QoderApi::readHistoryBefore(std::size_t, std::size_t) const {
+    return std::vector<SavedTurn>{};
+}
+
+std::size_t QoderApi::savedTurnCount() const {
+    return turn_number_;
+}
+
+std::expected<void, std::string> QoderApi::resetConversation() {
+    std::lock_guard lock(turn_mutex_);
+    if (turn_running_) return std::unexpected("cannot reset during a turn");
+    messages_.clear();
+    turn_number_ = 0;
+    return {};
+}
+
+std::expected<CodexApiStatus, std::string> QoderApi::status() const {
+    CodexApiStatus status;
+    status.model = config_.model;
+    status.reasoning_effort = config_.reasoning_effort;
+    status.saved_turns = turn_number_;
+    std::size_t bytes = 0;
+    for (const qoder::ChatMessage& message : messages_) bytes += message.content.size();
+    status.context_tokens = bytes / 4;
+    status.context_limit_tokens = 1'000'000;
+    status.compact_at_tokens = 0;
+    status.compaction_pending = false;
+    for (const QoderModelInfo& info : kQoderModels) status.models.push_back(std::string(info.id));
+    return status;
+}
+
+std::expected<void, std::string> QoderApi::setReasoningEffort(std::string effort) {
+    std::lock_guard lock(turn_mutex_);
+    if (turn_running_) return std::unexpected("cannot change effort during a turn");
+    config_.reasoning_effort = std::move(effort);
+    return {};
+}
+
+std::optional<std::string> QoderApi::conversationId() const {
+    return std::nullopt;
+}
+
+std::string QoderApi::reasoningEffort() const {
+    return config_.reasoning_effort;
 }
 
 }  // namespace microcodex

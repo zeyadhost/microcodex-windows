@@ -740,7 +740,12 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
         if (const std::optional<std::string>& prompt = request->prompt) {
             return runQoderPrompt(std::move(qoder_config), *prompt);
         }
-        return fail("Interactive and serve modes are not yet wired for the Qoder provider; use -p for headless prompts");
+        if (request->serve) return fail("Serve mode is not yet wired for the Qoder provider");
+        auto commands = microcodex::makeBuiltinSlashCommands();
+        if (!commands) return fail(commands.error());
+        auto result = microcodex::runInteractiveQoder(std::move(qoder_config), *commands);
+        if (!result) return fail(result.error());
+        return 0;
     }
 
     auto resume_path = prepareResume(*request);

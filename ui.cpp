@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "agent.h"
+#include "qoder_api.h"
 #include "question.h"
 #include "api.h"
 #include "conversation.h"
@@ -320,7 +321,8 @@ std::expected<void, std::string> addSavedItem(UiState& state, const microcodex::
     return {};
 }
 
-std::expected<void, std::string> loadSavedHistory(UiState& state, microcodex::CodexApi& api) {
+template <typename ApiT>
+std::expected<void, std::string> loadSavedHistory(UiState& state, ApiT& api) {
     auto initialized = api.initializeConversation();
     if (!initialized) return std::unexpected(initialized.error());
 
@@ -1470,7 +1472,8 @@ void restoreQuestionDraft(UiState& state) {
     state.question_draft_cursor = 0;
 }
 
-void startTurnMessage(UiState& state, microcodex::CodexApi& api, TurnFuture& turn, std::string message) {
+template <typename ApiT>
+void startTurnMessage(UiState& state, ApiT& api, TurnFuture& turn, std::string message) {
     state.scroll = 0;
     addEntry(state, {
                         .kind = EntryKind::User,
@@ -1498,7 +1501,8 @@ void startTurnMessage(UiState& state, microcodex::CodexApi& api, TurnFuture& tur
     state.dirty = true;
 }
 
-void startTurn(UiState& state, microcodex::CodexApi& api, TurnFuture& turn) {
+template <typename ApiT>
+void startTurn(UiState& state, ApiT& api, TurnFuture& turn) {
     if (state.input.empty()) {
         state.status = "Enter a message first";
         state.dirty = true;
@@ -1516,7 +1520,8 @@ void startTurn(UiState& state, microcodex::CodexApi& api, TurnFuture& turn) {
     startTurnMessage(state, api, turn, std::move(message));
 }
 
-void collectFinishedTurn(UiState& state, microcodex::CodexApi& api, PendingEvents& pending, TurnFuture& turn) {
+template <typename ApiT>
+void collectFinishedTurn(UiState& state, ApiT& api, PendingEvents& pending, TurnFuture& turn) {
     if (!turn.valid() || turn.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
         return;
     }
@@ -1557,7 +1562,8 @@ void collectFinishedTurn(UiState& state, microcodex::CodexApi& api, PendingEvent
     state.dirty = true;
 }
 
-void resetConversation(UiState& state, microcodex::CodexApi& api, const TurnFuture& turn) {
+template <typename ApiT>
+void resetConversation(UiState& state, ApiT& api, const TurnFuture& turn) {
     if (turn.valid()) {
         state.status = "Interrupt the active turn before resetting";
         state.dirty = true;
@@ -1583,7 +1589,8 @@ struct Overloaded : Handlers... {
 };
 
 // The only place slash-command effects are carried out.
-void applyCommandEffect(UiState& state, microcodex::CodexApi& api, const TurnFuture& turn,
+template <typename ApiT>
+void applyCommandEffect(UiState& state, ApiT& api, const TurnFuture& turn,
                         microcodex::CommandEffect effect) {
     std::visit(Overloaded{
                    [&state](microcodex::ShowNotice& notice) { addMessage(state, EntryKind::Notice, notice.text); },
@@ -1609,7 +1616,8 @@ void applyCommandEffect(UiState& state, microcodex::CodexApi& api, const TurnFut
                effect);
 }
 
-microcodex::CommandSnapshot commandSnapshot(const microcodex::CodexApi& api, const TurnFuture& turn) {
+template <typename ApiT>
+microcodex::CommandSnapshot commandSnapshot(const ApiT& api, const TurnFuture& turn) {
     microcodex::CommandSnapshot snapshot{.turn_running = turn.valid(), .agent = std::nullopt};
     if (!snapshot.turn_running) {
         if (auto status = api.status()) snapshot.agent = std::move(*status);
@@ -1619,7 +1627,8 @@ microcodex::CommandSnapshot commandSnapshot(const microcodex::CodexApi& api, con
 
 // Runs `line` when it names a registered command. Returns false otherwise,
 // so the caller can send it as a message.
-bool runCommand(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+bool runCommand(UiState& state, ApiT& api, TurnFuture& turn,
                 const microcodex::SlashCommandRegistry& commands, const std::string& line) {
     std::optional<std::vector<microcodex::CommandEffect>> effects = commands.dispatch(line, commandSnapshot(api, turn));
     if (!effects) return false;
@@ -1637,7 +1646,8 @@ bool runCommand(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
     return true;
 }
 
-void submitInput(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+void submitInput(UiState& state, ApiT& api, TurnFuture& turn,
                  const microcodex::SlashCommandRegistry& commands) {
     if (state.input.starts_with('/') && runCommand(state, api, turn, commands, composerMessage(state))) {
         return;
@@ -1658,7 +1668,8 @@ bool isScrollKey(const tb_event& event) {
 
 // An open picker is modal: it takes every key except quitting, redrawing
 // and scrolling.
-bool handlePickerKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+bool handlePickerKey(UiState& state, ApiT& api, TurnFuture& turn,
                      const microcodex::SlashCommandRegistry& commands, const tb_event& event) {
     if (!state.picker || event.key == TB_KEY_CTRL_Q || event.key == TB_KEY_CTRL_L || isScrollKey(event)) {
         return false;
@@ -1682,7 +1693,8 @@ bool handlePickerKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn
 }
 
 // Up and Down select a command, Tab completes its name, and Enter runs it.
-bool handleCommandMenuKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+bool handleCommandMenuKey(UiState& state, ApiT& api, TurnFuture& turn,
                           const microcodex::SlashCommandRegistry& commands, const tb_event& event) {
     const std::vector<const microcodex::SlashCommand*> matches = commands.completions(state.input);
     if (matches.empty()) return false;
@@ -1780,7 +1792,8 @@ bool handleQuitOrJumpKey(UiState& state, const tb_event& event) {
     return false;
 }
 
-void interruptOrClearInput(UiState& state, microcodex::CodexApi& api, const TurnFuture& turn) {
+template <typename ApiT>
+void interruptOrClearInput(UiState& state, ApiT& api, const TurnFuture& turn) {
     if (turn.valid()) {
         api.interrupt();
         state.status = "Interrupting turn...";
@@ -1795,7 +1808,8 @@ void interruptOrClearInput(UiState& state, microcodex::CodexApi& api, const Turn
 
 // Interrupting, quitting with Ctrl-D, resetting, and erasing to either end
 // of the input.
-bool handleControlKey(UiState& state, microcodex::CodexApi& api, const TurnFuture& turn, const tb_event& event) {
+template <typename ApiT>
+bool handleControlKey(UiState& state, ApiT& api, const TurnFuture& turn, const tb_event& event) {
     if (event.key == TB_KEY_CTRL_C || event.key == TB_KEY_ESC) {
         interruptOrClearInput(state, api, turn);
         return true;
@@ -1824,7 +1838,8 @@ bool handleControlKey(UiState& state, microcodex::CodexApi& api, const TurnFutur
 }
 
 // Redraw, tool output expansion, newlines, sending, and character erases.
-bool handleEditKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+bool handleEditKey(UiState& state, ApiT& api, TurnFuture& turn,
                    const microcodex::SlashCommandRegistry& commands, const tb_event& event) {
     if (event.key == TB_KEY_CTRL_L) {
         tb_invalidate();
@@ -1917,7 +1932,8 @@ bool handleScrollKey(UiState& state, const tb_event& event) {
     return false;
 }
 
-void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+void handleKey(UiState& state, ApiT& api, TurnFuture& turn,
                const microcodex::SlashCommandRegistry& commands, const tb_event& event) {
     if (state.question_request && event.type == TB_EVENT_KEY) {
         const auto& request = *state.question_request;
@@ -1957,7 +1973,8 @@ void handleKey(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
     if (state.input.size() != input_size) state.command_selection = 0;
 }
 
-void stopActiveTurn(UiState& state, PendingEvents& pending, microcodex::CodexApi& api, TurnFuture& turn) {
+template <typename ApiT>
+void stopActiveTurn(UiState& state, PendingEvents& pending, ApiT& api, TurnFuture& turn) {
     if (!turn.valid()) {
         return;
     }
@@ -1968,7 +1985,8 @@ void stopActiveTurn(UiState& state, PendingEvents& pending, microcodex::CodexApi
 
 // Applies one terminal event. Keys between the bracketed-paste markers are
 // collected into the pending paste instead of being handled as keys.
-void handleEvent(UiState& state, microcodex::CodexApi& api, TurnFuture& turn,
+template <typename ApiT>
+void handleEvent(UiState& state, ApiT& api, TurnFuture& turn,
                  const microcodex::SlashCommandRegistry& commands, const tb_event& event) {
     if (event.type == microcodex::terminal::paste_start_event) {
         state.paste.clear();
@@ -2013,7 +2031,8 @@ std::expected<void, std::string> configureTerminal() {
 
 namespace microcodex {
 
-std::expected<void, std::string> runInteractive(CodexApiConfig config, const SlashCommandRegistry& commands) {
+template <typename ApiT, typename ConfigT>
+std::expected<void, std::string> runInteractiveImpl(ConfigT config, const SlashCommandRegistry& commands) {
     PendingEvents pending;
     CodexEventEmitter emitter([&pending](const CodexEvent& event) { pending.push(event); });
     UiState state;
@@ -2029,7 +2048,7 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
                     });
     state.active_model = config.model;
     state.active_effort = config.reasoning_effort;
-    CodexApi api(std::move(config), emitter);
+    ApiT api(std::move(config), emitter);
     connectAgentTool(api);
     TurnFuture turn;
 
@@ -2101,6 +2120,14 @@ std::expected<void, std::string> runInteractive(CodexApiConfig config, const Sla
         return std::unexpected(std::move(terminal_error));
     }
     return {};
+}
+
+std::expected<void, std::string> runInteractive(CodexApiConfig config, const SlashCommandRegistry& commands) {
+    return runInteractiveImpl<CodexApi>(std::move(config), commands);
+}
+
+std::expected<void, std::string> runInteractiveQoder(QoderApiConfig config, const SlashCommandRegistry& commands) {
+    return runInteractiveImpl<QoderApi>(std::move(config), commands);
 }
 
 }  // namespace microcodex

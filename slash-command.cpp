@@ -80,7 +80,7 @@ public:
         auto valid = microcodex::validateReasoningEffort(arguments, "/effort");
         if (!valid) return {microcodex::ShowError{valid.error()}};
         return {microcodex::UpdateApi{
-            [level = std::string(arguments)](microcodex::CodexApi& api) -> std::expected<std::string, std::string> {
+            [level = std::string(arguments)](microcodex::SlashCommandApi& api) -> std::expected<std::string, std::string> {
                 auto changed = api.setReasoningEffort(level);
                 if (!changed) return std::unexpected(changed.error());
                 return "Reasoning effort set to " + level;
@@ -125,7 +125,7 @@ public:
                                           "' (expected one of: " + list + ")"}};
         }
         return {microcodex::UpdateApi{
-            [model = std::string(arguments)](microcodex::CodexApi& api) -> std::expected<std::string, std::string> {
+            [model = std::string(arguments)](microcodex::SlashCommandApi& api) -> std::expected<std::string, std::string> {
                 auto changed = api.setModel(model);
                 if (!changed) return std::unexpected(changed.error());
                 std::string text = "Model set to " + model;

@@ -18,6 +18,8 @@
 
 #include "context-compaction.h"
 #include "conversation.h"
+#include "api-status.h"
+#include "slash-command.h"
 #include "event-emitter.h"
 #include "model-catalog.h"
 #include "response-item.h"
@@ -79,23 +81,6 @@ struct CodexApiConfig {
     std::vector<std::shared_ptr<const ToolBase>> tools;
 };
 
-// Settings and context usage reported by CodexApi::status().
-struct CodexApiStatus {
-    std::string model;
-    std::string reasoning_effort;
-    std::size_t saved_turns = 0;
-    // The larger of the last reported input token count and the byte-based
-    // estimate, the same size compaction compares against its threshold.
-    std::size_t context_tokens = 0;
-    std::size_t context_limit_tokens = 0;
-    // Zero when automatic compaction is off.
-    std::size_t compact_at_tokens = 0;
-    // Whether the next turn compacts the context before its request, for
-    // example after switching to a model with a smaller context window.
-    bool compaction_pending = false;
-    // The models setModel() accepts, in catalog order.
-    std::vector<std::string> models;
-};
 
 struct CodexApiResponse {
     std::string text;
@@ -107,7 +92,7 @@ struct CodexApiResponse {
 // A synchronous, stateful Codex conversation. sendUserMessage() owns the
 // complete model/tool loop and returns only when the turn completes, fails,
 // or is interrupted. A future UI should call it on one worker thread.
-class CodexApi {
+class CodexApi : public SlashCommandApi {
 public:
     explicit CodexApi(CodexApiConfig config);
 
@@ -141,12 +126,12 @@ public:
 
     // These are rejected while a turn is running, because the worker thread
     // reads the configuration and the context during a turn.
-    std::expected<CodexApiStatus, std::string> status() const;
-    std::expected<void, std::string> setReasoningEffort(std::string effort);
+    std::expected<CodexApiStatus, std::string> status() const override;
+    std::expected<void, std::string> setReasoningEffort(std::string effort) override;
     // Switches the following turns to a catalog model and applies its context
     // limits. The change is saved in the conversation file, so a resumed
     // conversation continues with it.
-    std::expected<void, std::string> setModel(std::string model);
+    std::expected<void, std::string> setModel(std::string model) override;
 
     // Prevents future turns and interrupts one that is currently active.
     // CodexApi owns no worker thread, so the caller remains responsible for

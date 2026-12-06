@@ -13,7 +13,7 @@
 #include <variant>
 #include <vector>
 
-#include "api.h"
+#include "api-status.h"
 
 namespace microcodex {
 
@@ -53,8 +53,17 @@ struct OpenPicker {
 // that are unavailable during a turn when no turn is running, so `apply` is
 // never called concurrently with the worker. Success text is shown as a
 // notice and failure text as an error.
+// The narrow surface slash commands need from either agent backend.
+class SlashCommandApi {
+public:
+    virtual ~SlashCommandApi() = default;
+    virtual std::expected<void, std::string> setReasoningEffort(std::string effort) = 0;
+    virtual std::expected<void, std::string> setModel(std::string model) = 0;
+    virtual std::expected<CodexApiStatus, std::string> status() const = 0;
+};
+
 struct UpdateApi {
-    std::function<std::expected<std::string, std::string>(CodexApi&)> apply;
+    std::function<std::expected<std::string, std::string>(SlashCommandApi&)> apply;
 };
 
 using CommandEffect = std::variant<ShowNotice, ShowError, ResetConversation, Quit, OpenPicker, UpdateApi>;

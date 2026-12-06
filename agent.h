@@ -11,6 +11,7 @@
 
 namespace microcodex {
 struct QoderApiConfig;
+class QoderApi;
 
 // Whether the agent tool of another MicroCodex started this process.
 bool isSubAgent();
@@ -26,6 +27,8 @@ std::vector<std::shared_ptr<const ToolBase>> makeCodingTools();
 // outlive every call of the tool. Without it, sub-agents start on MicroCodex's
 // defaults.
 void connectAgentTool(const CodexApi& api);
+// No-op for the Qoder backend: sub-agent model inheritance is Codex-specific.
+inline void connectAgentTool(const QoderApi&) {}
 
 // Provides the model instructions, the global AGENTS.md and the tool set
 // common to the terminal agent. Authentication is deliberately left to the

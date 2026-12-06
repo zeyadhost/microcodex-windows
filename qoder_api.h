@@ -17,6 +17,9 @@
 #include <string_view>
 #include <vector>
 
+#include "api.h"
+#include "slash-command.h"
+#include "conversation.h"
 #include "event-emitter.h"
 #include "qoder.h"
 #include "tool.h"
@@ -28,6 +31,7 @@ struct QoderApiConfig {
     std::string model = "auto";
     std::string instructions;
     std::string user_instructions;
+    std::string reasoning_effort = "medium";
     long idle_timeout_seconds = 300;
     std::size_t maximum_tool_rounds = 128;
     std::size_t maximum_tool_output_bytes = std::size_t{64} * 1024;
@@ -35,17 +39,10 @@ struct QoderApiConfig {
     std::vector<std::shared_ptr<const ToolBase>> tools;
 };
 
-struct QoderApiResponse {
-    std::string text;
-    std::size_t input_tokens = 0;
-    std::size_t output_tokens = 0;
-    std::size_t tool_rounds = 0;
-};
-
 // Synchronous stateful Qoder conversation, mirroring CodexApi's usage
 // shape: one worker thread calls sendUserMessage(); interrupt() may be
 // called from another thread.
-class QoderApi {
+class QoderApi : public SlashCommandApi {
 public:
     explicit QoderApi(QoderApiConfig config);
     QoderApi(QoderApiConfig config, CodexEventEmitter& events);
@@ -53,13 +50,23 @@ public:
     QoderApi(const QoderApi&) = delete;
     QoderApi& operator=(const QoderApi&) = delete;
 
-    std::expected<QoderApiResponse, std::string> sendUserMessage(std::string_view message);
+    // Mirrors the CodexApi surface so the interactive UI can drive either
+    // backend through the same templated code.
+    std::expected<CodexApiResponse, std::string> sendUserMessage(std::string_view message);
+    std::expected<void, std::string> initializeConversation();
+    std::expected<std::vector<SavedTurn>, std::string> readHistoryBefore(std::size_t cursor, std::size_t maximum_bytes) const;
+    [[nodiscard]] std::size_t savedTurnCount() const;
+    std::expected<void, std::string> resetConversation();
+    std::expected<CodexApiStatus, std::string> status() const override;
+    std::expected<void, std::string> setReasoningEffort(std::string effort) override;
+    [[nodiscard]] std::optional<std::string> conversationId() const;
+    [[nodiscard]] std::string reasoningEffort() const;
 
     void interrupt() noexcept;
     void shutdown() noexcept;
     [[nodiscard]] bool turnInProgress() const noexcept;
     [[nodiscard]] std::string model() const;
-    std::expected<void, std::string> setModel(std::string model);
+    std::expected<void, std::string> setModel(std::string model) override;
 
 private:
     struct ToolExecutionResult {
