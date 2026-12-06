@@ -2267,6 +2267,53 @@ bool browserFallbackStatus(const int status) {
            status == 429 || status == 451 || status == 503;
 }
 
+std::string resolveUrlSimple(const std::string& href, const std::string& base_url) {
+    if (href.empty() || href.starts_with('#') || href.starts_with("javascript:") || href.starts_with("mailto:")) return {};
+    if (href.starts_with("http://") || href.starts_with("https://")) return href;
+    const std::size_t scheme_end = base_url.find("://");
+    if (scheme_end == std::string::npos) return {};
+    const std::string scheme = base_url.substr(0, scheme_end);
+    const std::size_t authority_start = scheme_end + 3;
+    const std::size_t path_start = base_url.find('/', authority_start);
+    const std::string origin = base_url.substr(0, path_start);
+    if (href.starts_with("//")) return scheme + ":" + href;
+    if (href.starts_with('/')) return origin + href;
+    std::string base_path = path_start == std::string::npos ? "/" : base_url.substr(path_start);
+    const std::size_t slash = base_path.find_last_of('/');
+    base_path.resize(slash == std::string::npos ? 1 : slash + 1);
+    return origin + base_path + href;
+}
+
+std::optional<std::string> findNextPageUrl(const std::string& html, const std::string& base_url) {
+    HtmlDocumentPtr document(lxb_html_document_create());
+    if (document == nullptr) return std::nullopt;
+    if (lxb_html_document_parse(document.get(), reinterpret_cast<const lxb_char_t*>(html.data()), html.size()) != LXB_STATUS_OK) return std::nullopt;
+    std::vector<lxb_dom_node_t*> stack;
+    stack.push_back(lxb_dom_interface_node(document.get()));
+    while (!stack.empty()) {
+        lxb_dom_node_t* cur = stack.back();
+        stack.pop_back();
+        if (cur->type == LXB_DOM_NODE_TYPE_ELEMENT) {
+            const std::string tag = elementName(cur);
+            if (tag == "a" || tag == "link" || tag == "area") {
+                const std::string rel = lower(attribute(cur, "rel"));
+                bool is_next = rel == "next" || rel.find("next ") != std::string::npos || rel.find(" next") != std::string::npos;
+                if (!is_next && tag == "a") {
+                    const std::string label = lower(attribute(cur, "aria-label"));
+                    is_next = label == "next" || label == "next page";
+                }
+                if (is_next) {
+                    const std::string href = attribute(cur, "href");
+                    const std::string resolved = resolveUrlSimple(href, base_url);
+                    if (!resolved.empty()) return resolved;
+                }
+            }
+        }
+        for (lxb_dom_node_t* c = cur->first_child; c != nullptr; c = c->next) stack.push_back(c);
+    }
+    return std::nullopt;
+}
+
 std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& arguments, const std::stop_token stop_token) {
     auto url = arguments.string("url");
     if (!url) return std::unexpected(url.error());
@@ -2393,6 +2440,35 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
         if (content.size() < 500 || looksLikeAccessChallenge(content)) {
             if (auto fallback = metadata_fallback(true)) return *fallback;
         }
+        if (!*raw) {
+            std::string page_url = response->effective_url.empty() ? *valid_url : response->effective_url;
+            std::string page_html = response->body;
+            std::unordered_set<std::string> seen_urls{page_url};
+            for (int page = 0; page < 2; ++page) {
+                const std::optional<std::string> next_url = findNextPageUrl(page_html, page_url);
+                if (!next_url || seen_urls.contains(*next_url)) break;
+                if (hostFromUrl(*next_url) != hostFromUrl(page_url)) break;
+                auto next_response = performHttpRequest({.method = HttpMethod::Get,
+                                                         .url = *next_url,
+                                                         .headers = headers,
+                                                         .body = {},
+                                                         .idle_timeout_seconds = 8,
+                                                         .total_timeout_seconds = 15,
+                                                         .maximum_response_bytes = maximum_fetch_bytes,
+                                                         .stop_token = stop_token,
+                                                         .redirect_limit = 5,
+                                                         .user_agent = browser_user_agent});
+                if (!next_response || next_response->status < 200 || next_response->status >= 300 || next_response->body.empty()) break;
+                if (lower(next_response->content_type).find("html") == std::string::npos) break;
+                const std::string next_effective = next_response->effective_url.empty() ? *next_url : next_response->effective_url;
+                const HtmlExtraction next_extracted = extractHtmlContent(next_response->body, next_effective);
+                if (next_extracted.content.size() < 200) break;
+                content += "\n\n---\n\n" + next_extracted.content;
+                seen_urls.insert(*next_url);
+                page_url = next_effective;
+                page_html = next_response->body;
+            }
+        }
     }
 
     if (!query->empty()) content = filterForQuery(content, *query);
@@ -2411,6 +2487,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
     output += "\n" + content;
     return ToolResult{.output = std::move(output), .edit = {}};
 }
+
 
 class WebFetchTool final : public ToolBase {
 public:
