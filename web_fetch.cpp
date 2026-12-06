@@ -2336,6 +2336,18 @@ bool looksLikeAccessChallenge(const std::string& content) {
     return std::ranges::any_of(patterns, [&](const std::string_view pattern) { return head.find(pattern) != std::string::npos; });
 }
 
+bool looksLikeJsShell(const std::string& html, const std::string& content) {
+    if (content.size() >= 2000 || html.size() < 15000) return false;
+    const std::string head = lower(html.substr(0, std::min(html.size(), static_cast<std::size_t>(120000))));
+    static constexpr std::array markers{
+        "id=\"root\"", "id=\"app\"", "id=\"__next\"", "id=\"___gatsby\"", "data-reactroot",
+        "ng-version", "ng-app", "data-v-", "vue", "window.__next", "__nuxt", "elm-app",
+        "you need to enable javascript", "javascript is required", "javascript is disabled",
+        "please enable javascript", "enable javascript to", "javascript to run this app",
+    };
+    return std::ranges::any_of(markers, [&](const std::string_view marker) { return head.find(marker) != std::string::npos; });
+}
+
 bool browserFallbackStatus(const int status) {
     return status == 202 || status == 401 || status == 403 || status == 406 || status == 418 ||
            status == 429 || status == 451 || status == 503;
@@ -2453,7 +2465,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
         std::string output;
         output += "Source: " + *valid_url + "\n";
         output += "Status: 200\n";
-        output += "Metadata-Source: " + metadata_source + " (origin unavailable)\n\n";
+        output += "Metadata-Source: " + metadata_source + (metadata_source.find("browser-rendered") != std::string::npos ? "" : " (origin unavailable)") + "\n\n";
         output += metadata;
         return ToolResult{.output = std::move(output), .edit = {}};
     };
@@ -2524,7 +2536,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
             if (auto fallback = metadata_fallback(true)) return *fallback;
             return std::unexpected("No readable main content could be extracted");
         }
-        if (content.size() < 500 || looksLikeAccessChallenge(content)) {
+        if (content.size() < 500 || looksLikeAccessChallenge(content) || looksLikeJsShell(response->body, content)) {
             if (auto fallback = metadata_fallback(true)) return *fallback;
         }
         if (!*raw) {
