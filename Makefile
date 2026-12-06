@@ -105,7 +105,7 @@ build/webfetch-fixture$(EXEEXT): $(WEBFETCH_FIXTURE_SOURCES) web_fetch.cpp $(HEA
 WEBFETCH_CLI_SOURCES := benchmarks/webfetch-cli.cpp http.cpp json.cpp tool.cpp edit.cpp read.cpp bash.cpp bash-safety.cpp
 build/webfetch-cli$(EXEEXT): $(WEBFETCH_CLI_SOURCES) web_fetch.cpp $(HEADERS)
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) $(filter-out -municode,$(LDFLAGS)) $(WEBFETCH_CLI_SOURCES) $(LDLIBS) -o $@
+	$(CXX) $(CXXFLAGS) -s $(filter-out -municode,$(LDFLAGS)) $(WEBFETCH_CLI_SOURCES) $(LDLIBS) -o $@
 
 build/%.cpp.o: %.cpp
 	@mkdir -p $(dir $@)
