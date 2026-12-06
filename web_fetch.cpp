@@ -1046,7 +1046,7 @@ struct Renderer {
         if (skippedTag(tag) || badFormNode(node) || hiddenElement(node)) return;
         if (edge_blocks != nullptr && edge_blocks->blocked.contains(node)) return;
         if (boilerplateNode(node, keep_comments, strict_negative)) return;
-        if (!permit_link_blocks && (tag == "div" || tag == "section" || tag == "ul" || tag == "ol")) {
+        if ((tag == "div" || tag == "section" || tag == "ul" || tag == "ol")) {
             const std::size_t total_text = visibleTextLength(node);
             if (total_text >= 40) {
                 const std::size_t non_link = visibleNonLinkText(node);
@@ -1068,7 +1068,27 @@ struct Renderer {
                     for (const auto& [key, count] : groups) {
                         if (count >= 3) repeated_children = true;
                     }
-                    if (strict_link_blocks || (similar < 2 && !repeated_children)) return;
+                    bool menu_like = false;
+                    {
+                        std::size_t anchor_count = 0, anchor_total = 0;
+                        std::vector<lxb_dom_node_t*> stack{node};
+                        while (!stack.empty()) {
+                            lxb_dom_node_t* cur = stack.back();
+                            stack.pop_back();
+                            if (cur->type != LXB_DOM_NODE_TYPE_ELEMENT) continue;
+                            if (elementName(cur) == "a" && cur != node) {
+                                ++anchor_count;
+                                anchor_total += visibleTextLength(cur);
+                            }
+                            for (lxb_dom_node_t* c = cur->first_child; c != nullptr; c = c->next) stack.push_back(c);
+                        }
+                        if (anchor_count >= 10) {
+                            const double mean_len = static_cast<double>(anchor_total) / static_cast<double>(anchor_count);
+                            if (mean_len < 20.0 && non_link * 8 < total_text) menu_like = true;
+                        }
+                    }
+                    if (menu_like) return;
+                    if (!permit_link_blocks && (strict_link_blocks || (similar < 2 && !repeated_children))) return;
                 }
             }
         }
