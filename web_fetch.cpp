@@ -13,8 +13,13 @@
 #endif
 #include <curl/curl.h>
 #include <curl/websockets.h>
+#ifdef MICROCODEX_NO_POPPLER
+#else
 #include <poppler/cpp/poppler-document.h>
+#endif
+#ifndef MICROCODEX_NO_POPPLER
 #include <poppler/cpp/poppler-page.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -588,6 +593,7 @@ int preferredPdfPage(const std::string& url) {
     return std::atoi(url.substr(start, end - start).c_str());
 }
 
+#ifndef MICROCODEX_NO_POPPLER
 std::string extractPdfText(const std::string& body, int preferred_page = 0) {
     std::unique_ptr<poppler::document> document(
         poppler::document::load_from_raw_data(body.data(), static_cast<int>(body.size())));
@@ -611,6 +617,9 @@ std::string extractPdfText(const std::string& body, int preferred_page = 0) {
     }
     return output;
 }
+#else
+std::string extractPdfText(const std::string&, int = 0) { return {}; }
+#endif
 
 std::string collapseInline(std::string text) {
     return normalizedWhitespace(text);
