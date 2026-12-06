@@ -10,6 +10,7 @@
 #include "api.h"
 
 namespace microcodex {
+struct QoderApiConfig;
 
 // Whether the agent tool of another MicroCodex started this process.
 bool isSubAgent();
@@ -30,5 +31,8 @@ void connectAgentTool(const CodexApi& api);
 // common to the terminal agent. Authentication is deliberately left to the
 // caller.
 CodexApiConfig makeCodingAgentConfig(std::string model);
+
+// Same coding-agent configuration for the native Qoder backend.
+QoderApiConfig makeQoderAgentConfig(std::string model, std::string personal_access_token);
 
 }  // namespace microcodex

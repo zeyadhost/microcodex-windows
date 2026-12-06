@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "api.h"
+#include "qoder_api.h"
 #include "bash.h"
 #include "edit.h"
 #include "glob.h"
@@ -337,6 +338,17 @@ bool isSubAgent() {
 CodexApiConfig makeCodingAgentConfig(std::string model) {
     CodexApiConfig config;
     config.model = std::move(model);
+    config.instructions = std::string(codingAgentSystemPrompt());
+    config.instructions += availableSkillsInstructions();
+    config.user_instructions = loadGlobalInstructions();
+    config.tools = makeCodingTools();
+    return config;
+}
+
+QoderApiConfig makeQoderAgentConfig(std::string model, std::string personal_access_token) {
+    QoderApiConfig config;
+    config.model = std::move(model);
+    config.personal_access_token = std::move(personal_access_token);
     config.instructions = std::string(codingAgentSystemPrompt());
     config.instructions += availableSkillsInstructions();
     config.user_instructions = loadGlobalInstructions();

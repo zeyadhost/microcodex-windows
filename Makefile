@@ -15,7 +15,7 @@ CXX := g++
 CC  := gcc
 EXEEXT := .exe
 PLATFORM_FLAGS += -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DLEXBOR_STATIC -Iwin32
-PLATFORM_LIBS += -lws2_32 -lbcrypt -ladvapi32 -l:liblexbor_static.a -lpoppler-cpp -lpoppler
+PLATFORM_LIBS += -lws2_32 -lbcrypt -ladvapi32 -l:liblexbor_static.a -lpoppler-cpp -lpoppler -lcrypto
 PEAK_RSS_LIBS := -lpsapi
 else ifeq ($(UNAME_S),Darwin)
 CXX := clang++

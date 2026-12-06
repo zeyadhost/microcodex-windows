@@ -40,6 +40,7 @@
 #include "json.h"
 #include "model-catalog.h"
 #include "oauth.h"
+#include "qoder_api.h"
 #include "response-item.h"
 #include "slash-command.h"
 #include "ui.h"
@@ -421,6 +422,51 @@ int runPrompt(microcodex::CodexApiConfig config, const std::string_view prompt) 
     return status;
 }
 
+// Provider selection: MICROCODEX_PROVIDER=qoder, or a Qoder PAT in the
+// environment without an explicit provider override.
+bool qoderProviderSelected() {
+    if (const char* provider = std::getenv("MICROCODEX_PROVIDER"); provider != nullptr && *provider != '\0') {
+        return std::string_view(provider) == "qoder";
+    }
+    const char* pat = std::getenv("QODER_PERSONAL_ACCESS_TOKEN");
+    return pat != nullptr && *pat != '\0';
+}
+
+int runQoderPrompt(microcodex::QoderApiConfig config, const std::string_view prompt) {
+    bool received_text = false;
+    microcodex::CodexEventEmitter events([&received_text](const microcodex::CodexEvent& event) {
+        switch (event.type) {
+            case microcodex::CodexEventType::TextDelta:
+                std::cout << event.text << std::flush;
+                received_text = true;
+                break;
+            case microcodex::CodexEventType::ToolStarted:
+                std::cerr << "\n[tool " << event.tool_name << "] " << event.text << '\n';
+                break;
+            case microcodex::CodexEventType::ToolFinished:
+                std::cerr << "[tool " << event.tool_name << (event.succeeded ? " completed]" : " failed]") << ' '
+                          << event.text << '\n';
+                break;
+            default: break;
+        }
+    });
+
+    microcodex::QoderApi agent(std::move(config), events);
+    auto response = agent.sendUserMessage(prompt);
+    int status = 0;
+    if (!response) {
+        status = fail("Agent failed: " + response.error());
+    } else {
+        if (!received_text && !response->text.empty()) {
+            std::cout << response->text;
+        }
+        if (received_text || !response->text.empty()) {
+            std::cout << '\n';
+        }
+    }
+    return status;
+}
+
 // The serve protocol's name for each CodexEventType, in enum order, and the
 // key its text goes under.
 constexpr std::array<std::pair<std::string_view, std::string_view>, 7> json_events{{
@@ -684,6 +730,17 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
         std::cerr << request.error() << '\n';
         printUsage(executable);
         return 1;
+    }
+
+    if (qoderProviderSelected()) {
+        const char* pat = std::getenv("QODER_PERSONAL_ACCESS_TOKEN");
+        if (pat == nullptr || *pat == '\0') return fail("Qoder provider selected but QODER_PERSONAL_ACCESS_TOKEN is not set");
+        std::string model = request->model_explicit ? request->model : "auto";
+        auto qoder_config = microcodex::makeQoderAgentConfig(std::move(model), pat);
+        if (const std::optional<std::string>& prompt = request->prompt) {
+            return runQoderPrompt(std::move(qoder_config), *prompt);
+        }
+        return fail("Interactive and serve modes are not yet wired for the Qoder provider; use -p for headless prompts");
     }
 
     auto resume_path = prepareResume(*request);
