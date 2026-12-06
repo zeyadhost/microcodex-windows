@@ -428,6 +428,110 @@ std::string buildChatBody(const ChatRequest& request, const Credentials& credent
     return out;
 }
 
+// Routes streamed content around inline thinking tags (<thinking>, <think>,
+// <reasoning>, <thought>): text outside tags is user text, inside is reasoning.
+class ThinkingFilter {
+public:
+    // Returns segments as (is_reasoning, text) pairs; holds back trailing
+    // partial-tag bytes until more input or finalize().
+    std::vector<std::pair<bool, std::string>> process(std::string_view chunk) {
+        buffer_ += chunk;
+        return drain(false);
+    }
+
+    std::vector<std::pair<bool, std::string>> finalize() {
+        return drain(true);
+    }
+
+private:
+    static constexpr std::array<std::pair<std::string_view, std::string_view>, 4> tags{{
+        {"<thinking>", "</thinking>"},
+        {"<think>", "</think>"},
+        {"<reasoning>", "</reasoning>"},
+        {"<thought>", "</thought>"},
+    }};
+
+    std::string buffer_;
+    bool in_thinking_ = false;
+    bool extracted_ = false;
+    std::string_view active_close_ = "</thinking>";
+
+    static std::size_t trailingTagPrefix(const std::string& text, std::string_view tag) {
+        const std::size_t max_len = std::min(text.size(), tag.size() - 1);
+        for (std::size_t len = max_len; len > 0; --len) {
+            if (text.compare(text.size() - len, len, tag.data(), len) == 0) return len;
+        }
+        return 0;
+    }
+
+    std::vector<std::pair<bool, std::string>> drain(bool flush_all) {
+        std::vector<std::pair<bool, std::string>> out;
+        while (!buffer_.empty()) {
+            if (!in_thinking_ && !extracted_) {
+                std::size_t best = std::string::npos;
+                std::string_view open;
+                for (const auto& [o, c] : tags) {
+                    const std::size_t pos = buffer_.find(o);
+                    if (pos != std::string::npos && pos < best) {
+                        best = pos;
+                        open = o;
+                        active_close_ = c;
+                    }
+                }
+                if (best != std::string::npos) {
+                    if (best > 0) out.emplace_back(false, buffer_.substr(0, best));
+                    buffer_.erase(0, best + open.size());
+                    in_thinking_ = true;
+                    continue;
+                }
+                if (flush_all) {
+                    out.emplace_back(false, buffer_);
+                    buffer_.clear();
+                    break;
+                }
+                std::size_t hold = 0;
+                for (const auto& [o, c] : tags) hold = std::max(hold, trailingTagPrefix(buffer_, o));
+                const std::size_t safe = buffer_.size() - hold;
+                if (safe > 0) {
+                    out.emplace_back(false, buffer_.substr(0, safe));
+                    buffer_.erase(0, safe);
+                }
+                break;
+            }
+            if (in_thinking_) {
+                const std::size_t end = buffer_.find(active_close_);
+                if (end != std::string::npos) {
+                    if (end > 0) out.emplace_back(true, buffer_.substr(0, end));
+                    buffer_.erase(0, end + active_close_.size());
+                    in_thinking_ = false;
+                    extracted_ = true;
+                    if (buffer_.rfind("
+
+", 0) == 0) buffer_.erase(0, 2);
+                    continue;
+                }
+                if (flush_all) {
+                    out.emplace_back(true, buffer_);
+                    buffer_.clear();
+                    break;
+                }
+                const std::size_t hold = trailingTagPrefix(buffer_, active_close_);
+                const std::size_t safe = buffer_.size() - hold;
+                if (safe > 0) {
+                    out.emplace_back(true, buffer_.substr(0, safe));
+                    buffer_.erase(0, safe);
+                }
+                break;
+            }
+            // thinking already extracted: everything left is plain text
+            out.emplace_back(false, buffer_);
+            buffer_.clear();
+            break;
+        }
+        return out;
+    }
+};
+
 struct CredentialsCache {
     std::mutex mutex;
     std::map<std::string, Credentials> entries;
@@ -564,6 +668,7 @@ std::expected<void, std::string> chat(const Credentials& credentials,
         bool aborted = false;
         std::string error;
         std::map<int, ChatMessage::ToolCall> pending_calls;
+        ThinkingFilter filter;
     } state;
     state.handler = &handler;
 
@@ -622,8 +727,10 @@ std::expected<void, std::string> chat(const Credentials& credentials,
             if (!handler(event)) return false;
         }
         if (auto content = json::jsonStringMember(**delta, "content"); content && *content && !(**content).empty()) {
-            StreamEvent event{StreamEvent::Type::text_delta, **content};
-            if (!handler(event)) return false;
+            for (const auto& [is_reasoning, segment] : state.filter.process(**content)) {
+                StreamEvent event{is_reasoning ? StreamEvent::Type::reasoning_delta : StreamEvent::Type::text_delta, segment};
+                if (!handler(event)) return false;
+            }
         }
 
         auto tool_calls_member = json::findJsonMember(**delta, "tool_calls");
@@ -680,6 +787,11 @@ std::expected<void, std::string> chat(const Credentials& credentials,
     if (ok && !remaining.empty()) {
         while (!remaining.empty() && remaining.back() == '\r') remaining.pop_back();
         process_line(remaining);
+    }
+
+    for (const auto& [is_reasoning, segment] : state.filter.finalize()) {
+        StreamEvent event{is_reasoning ? StreamEvent::Type::reasoning_delta : StreamEvent::Type::text_delta, segment};
+        if (!handler(event)) break;
     }
 
     // Flush accumulated tool calls once their arguments complete.

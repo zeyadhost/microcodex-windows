@@ -92,15 +92,23 @@ std::expected<void, std::string> QoderApi::setModel(std::string model) {
 std::vector<QoderApi::ToolExecutionResult> QoderApi::executeToolCalls(const std::vector<qoder::ChatMessage::ToolCall>& calls,
                                                                       const std::stop_token stop_token,
                                                                       const std::string_view turn_id) const {
-    std::vector<ToolExecutionResult> results;
-    results.reserve(calls.size());
-    for (const qoder::ChatMessage::ToolCall& call : calls) {
-        ToolExecutionResult result;
-        result.call = call;
+    // One worker thread per call: Qoder emits all of a round's tool calls in
+    // a single assistant message, so independent calls run in parallel.
+    // Results stay in call order regardless of completion order.
+    std::vector<ToolExecutionResult> results(calls.size());
+    std::vector<std::thread> workers;
+    workers.reserve(calls.size());
+
+    for (std::size_t index = 0; index < calls.size(); ++index) {
+        results[index].call = calls[index];
+    }
+
+    auto run_one = [&](std::size_t index) {
+        ToolExecutionResult& result = results[index];
+        const qoder::ChatMessage::ToolCall& call = result.call;
         if (stop_token.stop_requested()) {
             result.output = "Tool execution interrupted";
-            results.push_back(std::move(result));
-            continue;
+            return;
         }
 
         emitEvent(CodexEvent{CodexEventType::ToolStarted, std::string(turn_id), call.id, call.name, call.arguments_json, nullptr, true});
@@ -115,11 +123,9 @@ std::vector<QoderApi::ToolExecutionResult> QoderApi::executeToolCalls(const std:
         if (tool == nullptr) {
             result.output = "Unknown tool '" + call.name + "'";
             emitEvent(CodexEvent{CodexEventType::ToolFinished, std::string(turn_id), call.id, call.name, result.output, nullptr, false});
-            results.push_back(std::move(result));
-            continue;
+            return;
         }
 
-        const auto started = std::chrono::steady_clock::now();
         auto execution = tool->executeJson(call.arguments_json, stop_token);
         std::string output;
         bool succeeded = false;
@@ -136,8 +142,13 @@ std::vector<QoderApi::ToolExecutionResult> QoderApi::executeToolCalls(const std:
         result.output = output;
         result.succeeded = succeeded;
         emitEvent(CodexEvent{CodexEventType::ToolFinished, std::string(turn_id), call.id, call.name, output, nullptr, succeeded});
-        results.push_back(std::move(result));
-        (void)started;
+    };
+
+    for (std::size_t index = 0; index < calls.size(); ++index) {
+        workers.emplace_back(run_one, index);
+    }
+    for (std::thread& worker : workers) {
+        if (worker.joinable()) worker.join();
     }
     return results;
 }
@@ -228,7 +239,9 @@ std::expected<CodexApiResponse, std::string> QoderApi::sendUserMessage(const std
                     emitEvent(CodexEvent{CodexEventType::TextDelta, turn_id, {}, {}, event.text, nullptr, true});
                     break;
                 case qoder::StreamEvent::Type::reasoning_delta:
-                    emitEvent(CodexEvent{CodexEventType::TextDelta, turn_id, {}, {}, event.text, nullptr, true});
+                    // Reasoning is not user-visible text: emitting it as a
+                    // delta would leak the model's thinking monologue into
+                    // the transcript.
                     break;
                 case qoder::StreamEvent::Type::tool_call:
                     calls.push_back(event.tool_call);
