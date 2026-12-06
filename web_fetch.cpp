@@ -1046,7 +1046,7 @@ struct Renderer {
         if (skippedTag(tag) || badFormNode(node) || hiddenElement(node)) return;
         if (edge_blocks != nullptr && edge_blocks->blocked.contains(node)) return;
         if (boilerplateNode(node, keep_comments, strict_negative)) return;
-        if ((tag == "div" || tag == "section" || tag == "ul" || tag == "ol")) {
+        if ((tag == "div" || tag == "section" || tag == "ul" || tag == "ol" || tag == "table" || tag == "tbody" || tag == "tr")) {
             const std::size_t total_text = visibleTextLength(node);
             if (total_text >= 40) {
                 const std::size_t non_link = visibleNonLinkText(node);
@@ -2225,6 +2225,61 @@ std::string fetchMediaWikiMetadata(const std::string& url, const std::stop_token
     return content;
 }
 
+void renderHnComments(const std::string_view node_json, std::string& output, const int depth) {
+    auto author = json::jsonStringMember(node_json, "author");
+    auto text = json::jsonStringMember(node_json, "text");
+    std::string line(static_cast<std::size_t>(depth) * 2, ' ');
+    line += "- ";
+    if (author && *author && !(*author)->empty()) line += "**" + **author + "**: ";
+    if (text && *text) line += normalizedWhitespace(decodeHtmlEntities(stripMarkup(**text)));
+    if (line.size() > static_cast<std::size_t>(depth) * 2 + 4) {
+        output += line;
+        output += char(10);
+    }
+    auto children = json::findJsonMember(node_json, "children");
+    if (children && *children) {
+        auto elements = json::jsonArrayElements(**children);
+        if (elements) {
+            for (const std::string_view child : *elements) {
+                if (depth < 12) renderHnComments(child, output, depth + 1);
+            }
+        }
+    }
+}
+
+std::string fetchHackerNewsThread(const std::string& url, const std::stop_token stop_token) {
+    const std::size_t scheme_end = url.find("://");
+    if (scheme_end == std::string::npos) return {};
+    const std::size_t host_start = scheme_end + 3;
+    const std::size_t host_end = url.find('/', host_start);
+    const std::string host = host_end == std::string::npos ? url.substr(host_start) : url.substr(host_start, host_end - host_start);
+    if (host != "news.ycombinator.com") return {};
+    if (url.find("item", host_end == std::string::npos ? url.size() : host_end) == std::string::npos) return {};
+    const std::size_t id_pos = url.find("id=");
+    if (id_pos == std::string::npos) return {};
+    std::string id = url.substr(id_pos + 3);
+    const std::size_t amp = id.find('&');
+    if (amp != std::string::npos) id.resize(amp);
+    if (id.empty() || id.find_first_not_of("0123456789") != std::string::npos) return {};
+    auto body = fetchSimpleText("https://hn.algolia.com/api/v1/items/" + id, stop_token);
+    if (!body) return {};
+    std::string output;
+    auto title = json::jsonStringMember(*body, "title");
+    if (title && *title && !(*title)->empty()) output += "Story: " + **title + char(10);
+    auto story_url = json::jsonStringMember(*body, "url");
+    if (story_url && *story_url && !(*story_url)->empty()) output += "Link: " + **story_url + char(10);
+    auto points = json::scalarMember(*body, "points");
+    if (points && *points != "null") output += "Points: " + std::string(*points) + char(10);
+    if (!output.empty()) output += char(10);
+    auto text = json::jsonStringMember(*body, "text");
+    if (text && *text && !(*text)->empty()) {
+        output += normalizedWhitespace(decodeHtmlEntities(stripMarkup(**text)));
+        output += char(10) + std::string(1, char(10));
+    }
+    renderHnComments(*body, output, 0);
+    return output;
+}
+
 std::string fetchWordpressMetadata(const std::string& url, const std::stop_token stop_token) {
     const std::string slug = lastUrlPathSegment(url);
     if (slug.empty() || slug.find('.') != std::string::npos) return {};
@@ -2402,6 +2457,19 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
         output += metadata;
         return ToolResult{.output = std::move(output), .edit = {}};
     };
+    if (hostFromUrl(*valid_url) == "news.ycombinator.com") {
+        std::string hn = fetchHackerNewsThread(*valid_url, stop_token);
+        if (!hn.empty()) {
+            if (!query->empty()) hn = filterForQuery(hn, *query);
+            hn = sliceOutput(hn, *offset, *max_characters);
+            std::string output;
+            output += "Source: " + *valid_url + "\n";
+            output += "Status: 200\n";
+            output += "Content-Source: Hacker News API\n\n";
+            output += hn;
+            return ToolResult{.output = std::move(output), .edit = {}};
+        }
+    }
     auto response = performHttpRequest({.method = HttpMethod::Get,
                                         .url = *valid_url,
                                         .headers = headers,
