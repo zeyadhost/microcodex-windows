@@ -3,6 +3,7 @@
 
 #include "http.h"
 
+#include <cstdlib>
 #include <curl/curl.h>
 
 #ifdef _WIN32
@@ -190,15 +191,26 @@ std::expected<HttpResponse, std::string> performHttpRequest(const HttpRequest& r
     if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
         return std::unexpected("Could not configure HTTP certificate authorities");
     }
+    // libcurl does not read CURL_CA_BUNDLE itself (only the curl tool does);
+    // honor it here so minimal userlands without a system CA store can point
+    // at a bundle.
+    if (ca_bundle.empty()) {
+        if (const char* env_ca = std::getenv("CURL_CA_BUNDLE"); env_ca != nullptr && env_ca[0] != '\0') {
+            set_option(CURLOPT_CAINFO, env_ca);
+        }
+    }
     if (!set_option(CURLOPT_URL, url.c_str()) || !set_option(CURLOPT_HTTPHEADER, headers.get()) ||
         !set_option(CURLOPT_WRITEFUNCTION, &receiveBody) || !set_option(CURLOPT_WRITEDATA, &state) ||
         !set_option(CURLOPT_HEADERFUNCTION, &receiveHeader) || !set_option(CURLOPT_HEADERDATA, &state) ||
         !set_option(CURLOPT_XFERINFOFUNCTION, &transferProgress) || !set_option(CURLOPT_XFERINFODATA, &state) ||
         !set_option(CURLOPT_NOPROGRESS, 0L) || !set_option(CURLOPT_ERRORBUFFER, curl_error.data()) ||
         !set_option(CURLOPT_USERAGENT, user_agent.c_str()) || !set_option(CURLOPT_ACCEPT_ENCODING, "") ||
-        !set_option(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS) || !set_option(CURLOPT_NOSIGNAL, 1L)) {
+        !set_option(CURLOPT_NOSIGNAL, 1L)) {
         return std::unexpected("Could not configure HTTP request");
     }
+    // HTTP/2 over TLS is best-effort: a curl built without nghttp2 rejects the
+    // option, and the endpoints work fine on HTTP/1.1.
+    set_option(CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2TLS);
 
     if (request.method == HttpMethod::Post &&
         (!set_option(CURLOPT_POST, 1L) || !set_option(CURLOPT_POSTFIELDS, request.body.data()) ||

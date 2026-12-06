@@ -18,6 +18,7 @@
 #include <sddl.h>
 #elif defined(__linux__)
 #include <openssl/sha.h>
+#include <sys/random.h>
 #else
 #error "OAuth SHA-256 is unsupported on this platform"
 #endif
@@ -306,9 +307,18 @@ std::string randomBase64Url(const std::size_t byte_count) {
         return {};
     }
 #else
-    // arc4random_buf is provided by macOS and modern glibc and needs no
-    // caller-managed state.
+#ifdef __linux__
+    // getrandom(2) is in both glibc and musl; arc4random_buf is glibc-only.
+    std::size_t filled = 0;
+    while (filled < bytes.size()) {
+        const ssize_t got = ::getrandom(bytes.data() + filled, bytes.size() - filled, 0);
+        if (got <= 0) return {};
+        filled += static_cast<std::size_t>(got);
+    }
+#else
+    // arc4random_buf is provided by macOS and needs no caller-managed state.
     ::arc4random_buf(bytes.data(), bytes.size());
+#endif
 #endif
     return base64UrlEncode(bytes);
 }

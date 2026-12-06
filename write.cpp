@@ -37,7 +37,7 @@ std::expected<int, std::string> write(const std::string& path, std::string_view 
         return std::unexpected("Failed to write to file");
     }
 
-    return NULL;
+    return 0;
 }
 
 }  // namespace microcodex
