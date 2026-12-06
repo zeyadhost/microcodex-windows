@@ -1283,6 +1283,25 @@ std::string deduplicateBlocks(const std::string& content) {
             static const std::regex url_line_re(R"(^\s*[-*]?\s*(?:\*\*)?\[?https?://[^\s\]]+\]?[^\s]*\s*$)");
             if (block.size() < 400 && std::regex_search(trimmed_line, url_line_re)) bare_url_line = true;
         }
+        bool truncated_teaser = false;
+        {
+            if (block.size() >= 60 && (block[0] == '-' || block[0] == '*')) {
+                std::size_t lines = 0, ellipsis = 0;
+                std::size_t start = 0;
+                for (std::size_t i = 0; i <= block.size(); ++i) {
+                    if (i == block.size() || block[i] == char(10)) {
+                        if (i > start + 3) {
+                            ++lines;
+                            std::size_t e = i;
+                            while (e > start && std::isspace(static_cast<unsigned char>(block[e-1]))) --e;
+                            if (e >= start + 3 && block[e-1] == '.' && block[e-2] == '.' && block[e-3] == '.') ++ellipsis;
+                        }
+                        start = i + 1;
+                    }
+                }
+                if (lines >= 1 && ellipsis * 2 >= lines) truncated_teaser = true;
+            }
+        }
         bool share_intent = key.find("twitter.com/intent") != std::string::npos || key.find("facebook.com/sharer") != std::string::npos ||
             key.find("linkedin.com/share") != std::string::npos || key.find("share?text=") != std::string::npos ||
             key.find("api.whatsapp.com/send") != std::string::npos || key.find("t.me/share") != std::string::npos;
@@ -1297,7 +1316,7 @@ std::string deduplicateBlocks(const std::string& content) {
             static constexpr std::array img_exts{".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".mp4", ".avif"};
             bare_media_url = std::ranges::any_of(img_exts, [&key](const std::string_view ext) { return key.find(ext) != std::string::npos; });
         }
-        if (!bare_media_url && !bare_url_line && !share_intent && !date_byline && (key.size() < 25 || seen.insert(key).second)) {
+        if (!truncated_teaser && !bare_media_url && !bare_url_line && !share_intent && !date_byline && (key.size() < 25 || seen.insert(key).second)) {
             if (!output.empty() && !block.empty()) output += "\n\n";
             output += block;
         }
