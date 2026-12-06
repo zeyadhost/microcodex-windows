@@ -2541,6 +2541,12 @@ std::optional<std::string> findNextPageUrl(const std::string& html, const std::s
                     const std::string label = lower(attribute(cur, "aria-label"));
                     is_next = label == "next" || label == "next page";
                 }
+                if (!is_next && tag == "a") {
+                    std::string text = lower(normalizedWhitespace(nodeText(cur)));
+                    while (!text.empty() && (text.back() == '>' || text.back() == '»' || text.back() == '»')) text.pop_back();
+                    while (!text.empty() && (text.back() == ' ' || text.back() == 'Â')) text.pop_back();
+                    is_next = text == "next" || text == "next page";
+                }
                 if (is_next) {
                     const std::string href = attribute(cur, "href");
                     const std::string resolved = resolveUrlSimple(href, base_url);
