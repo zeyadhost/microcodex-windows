@@ -8,6 +8,11 @@
 #include <lexbor/dom/interfaces/node.h>
 #include <lexbor/dom/interfaces/text.h>
 #include <lexbor/html/interfaces/document.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#include <curl/curl.h>
+#include <curl/websockets.h>
 #include <poppler/cpp/poppler-document.h>
 #include <poppler/cpp/poppler-page.h>
 
@@ -23,6 +28,7 @@
 #include <expected>
 #include <filesystem>
 #include <memory>
+#include <thread>
 #include <optional>
 #include <regex>
 #include <stop_token>
@@ -1577,7 +1583,154 @@ std::string browserFetchUrl(const std::string& url) {
     return origin + "/findaid/static/" + ark;
 }
 
+std::string percentEncode(std::string_view input);
+
+int cdpPort() { return 9333; }
+
+std::string cdpHttp(const std::string& method, const std::string& path, const std::stop_token stop_token) {
+    static const std::vector<std::string> no_headers;
+    auto response = performHttpRequest({.method = method == "PUT" || method == "POST" ? HttpMethod::Post : HttpMethod::Get,
+                                        .url = "http://127.0.0.1:" + std::to_string(cdpPort()) + path,
+                                        .headers = no_headers,
+                                        .body = {},
+                                        .idle_timeout_seconds = 3,
+                                        .total_timeout_seconds = 5,
+                                        .maximum_response_bytes = 1 << 20,
+                                        .stop_token = stop_token,
+                                        .redirect_limit = 0,
+                                        .user_agent = "microcodex-cdp"});
+    if (!response || response->status < 200 || response->status >= 300) return {};
+    return response->body;
+}
+
+bool ensureCdpBrowser(const std::stop_token stop_token) {
+    if (!cdpHttp("GET", "/json/version", stop_token).empty()) return true;
+    const std::string executable = browserExecutable();
+    if (executable.empty()) return false;
+#ifdef _WIN32
+    const std::string profile = (std::filesystem::temp_directory_path() / "microcodex-cdp-profile").string();
+    std::error_code ec;
+    std::filesystem::create_directories(profile, ec);
+    std::string command = "\"" + executable + "\" --headless=new --disable-gpu --disable-extensions --no-first-run"
+        " --disable-background-networking --mute-audio --remote-debugging-port=" + std::to_string(cdpPort()) +
+        " --user-data-dir=\"" + profile + "\" about:blank";
+    STARTUPINFOA startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process_info{};
+    if (CreateProcessA(nullptr, command.data(), nullptr, nullptr, FALSE,
+                       CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr, &startup, &process_info) == 0) {
+        return false;
+    }
+    CloseHandle(process_info.hProcess);
+    CloseHandle(process_info.hThread);
+#else
+    const std::string command = "\"" + executable + "\" --headless=new --disable-gpu --no-first-run"
+        " --remote-debugging-port=" + std::to_string(cdpPort()) + " --user-data-dir=/tmp/microcodex-cdp-profile about:blank >/dev/null 2>&1 &";
+    if (std::system(command.c_str()) != 0) return false;
+#endif
+    for (int attempt = 0; attempt < 30; ++attempt) {
+        if (!cdpHttp("GET", "/json/version", stop_token).empty()) return true;
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+    }
+    return false;
+}
+
+bool cdpWsSend(CURL* curl, const std::string& payload) {
+    std::size_t sent = 0;
+    const CURLcode code = curl_ws_send(curl, payload.data(), payload.size(), &sent, 0, CURLWS_TEXT);
+    return code == CURLE_OK && sent == payload.size();
+}
+
+std::string cdpWsRecvMessage(CURL* curl, const std::stop_token stop_token, const int timeout_ms = 8000) {
+    std::string message;
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+    while (std::chrono::steady_clock::now() < deadline && !stop_token.stop_requested()) {
+        char buffer[65536];
+        std::size_t received = 0;
+        const curl_ws_frame* frame = nullptr;
+        const CURLcode code = curl_ws_recv(curl, buffer, sizeof(buffer), &received, &frame);
+        if (code == CURLE_AGAIN) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            continue;
+        }
+        if (code != CURLE_OK) return {};
+        if (received > 0) message.append(buffer, received);
+        if (frame != nullptr && frame->bytesleft == 0 && !message.empty()) return message;
+    }
+    return message.empty() ? std::string{} : message;
+}
+
+std::string cdpEvaluate(CURL* curl, const std::string& expression, const std::stop_token stop_token, int& next_id) {
+    std::string escaped;
+    for (const char c : expression) {
+        if (c == '"' || c == '\\') escaped += '\\';
+        if (c == '\n') {
+            escaped += "\\n";
+        } else {
+            escaped += c;
+        }
+    }
+    const int id = next_id++;
+    const std::string payload = "{\"id\":" + std::to_string(id) +
+        ",\"method\":\"Runtime.evaluate\",\"params\":{\"expression\":\"" + escaped + "\",\"returnByValue\":true}}";
+    if (!cdpWsSend(curl, payload)) return {};
+    for (int reads = 0; reads < 20; ++reads) {
+        const std::string message = cdpWsRecvMessage(curl, stop_token);
+        if (message.empty()) return {};
+        if (message.find("\"id\":" + std::to_string(id)) == std::string::npos) continue;
+        auto result = json::findJsonMember(message, "result");
+        if (!result || !*result) return {};
+        auto value = json::jsonStringMember(**result, "value");
+        if (!value || !*value) return {};
+        return **value;
+    }
+    return {};
+}
+
+std::string renderWithCdpBrowser(const std::string& url, const std::stop_token stop_token) {
+    if (!ensureCdpBrowser(stop_token)) return {};
+    const std::string created = cdpHttp("PUT", "/json/new?" + percentEncode(url), stop_token);
+    if (created.empty()) return {};
+    auto ws_url_exp = json::jsonStringMember(created, "webSocketDebuggerUrl");
+    auto target_id_exp = json::jsonStringMember(created, "id");
+    if (!ws_url_exp || !*ws_url_exp || !target_id_exp || !*target_id_exp) return {};
+    const std::string ws_url = **ws_url_exp;
+    const std::string target_id = **target_id_exp;
+
+    CURL* curl = curl_easy_init();
+    if (curl == nullptr) return {};
+    curl_easy_setopt(curl, CURLOPT_URL, ws_url.c_str());
+    curl_easy_setopt(curl, CURLOPT_CONNECT_ONLY, 2L);
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+    std::string output;
+    const CURLcode connect_code = curl_easy_perform(curl);
+    if (connect_code == CURLE_OK) {
+        int next_id = 1;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(9);
+        std::string last_state;
+        int stable_count = 0;
+        while (std::chrono::steady_clock::now() < deadline && !stop_token.stop_requested()) {
+            const std::string state = cdpEvaluate(curl, "document.readyState+\"|\"+(document.body?document.body.innerText.length:0)", stop_token, next_id);
+            if (!state.empty() && state == last_state && state.find("complete") != std::string::npos) {
+                if (++stable_count >= 1) break;
+            } else {
+                stable_count = 0;
+            }
+            if (!state.empty()) last_state = state;
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
+        }
+        output = cdpEvaluate(curl, "document.documentElement.outerHTML", stop_token, next_id);
+    }
+    curl_easy_cleanup(curl);
+    cdpHttp("GET", "/json/close/" + target_id, stop_token);
+    if (output.size() < 500) return {};
+    if (output.find("<html") == std::string::npos && output.find("<!DOCTYPE") == std::string::npos && output.find("<body") == std::string::npos) return {};
+    if (output.size() > maximum_fetch_bytes) output.resize(maximum_fetch_bytes);
+    return output;
+}
+
 std::string renderWithBrowser(const std::string& url, const std::stop_token stop_token) {
+    if (std::string rendered = renderWithCdpBrowser(url, stop_token); !rendered.empty()) return rendered;
     const std::string executable = browserExecutable();
     if (executable.empty()) return {};
     const std::filesystem::path profile = std::filesystem::temp_directory_path() /
