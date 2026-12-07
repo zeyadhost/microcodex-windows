@@ -128,7 +128,9 @@ LDLIBS += -lws2_32 -lbcrypt -ladvapi32 -l:liblexbor_static.a -lpoppler-cpp -lpop
 endif
 else
 ifeq ($(UNAME_S),Linux)
+ifneq ($(STATIC),1)
 LDLIBS += -l:liblexbor_static.a
+endif
 endif
 endif
 
