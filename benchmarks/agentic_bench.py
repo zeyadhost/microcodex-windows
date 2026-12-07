@@ -40,6 +40,7 @@ from stirrup import Agent, Tool, ToolResult, ToolUseCountMetadata
 from stirrup.core.models import final_text
 
 from codex_subscription_client import CodexSubscriptionClient
+from fusion_search import fusion_search
 
 DEEPSEARCHQA_URL = "https://huggingface.co/datasets/google/deepsearchqa/resolve/main/DSQA-full.csv"
 OMNISCIENCE_URL = "https://huggingface.co/datasets/ArtificialAnalysis/AA-Omniscience-Public/resolve/main/AA-Omniscience_dataset_public.csv"
@@ -262,14 +263,16 @@ async def native_codex_web_search(query: str, client: CodexSubscriptionClient) -
 
 
 class SearchBackend:
-    def __init__(self, client: CodexSubscriptionClient, cache_dir: Path, refresh: bool, concurrency: int = 2) -> None:
+    def __init__(self, client: CodexSubscriptionClient, cache_dir: Path, refresh: bool, concurrency: int = 2,
+                 mode: str = "oracle") -> None:
         self.client = client
         self.cache_dir = cache_dir
         self.refresh = refresh
         self.lock = asyncio.Semaphore(concurrency)
+        self.mode = mode
 
     async def search(self, query: str) -> tuple[list[dict[str, str]], list[list[str]], bool]:
-        path = stable_json_path(self.cache_dir, "search", query)
+        path = stable_json_path(self.cache_dir, "search" if self.mode == "oracle" else "search-fusion", query)
         if not self.refresh and path.exists():
             cached = json.loads(path.read_text(encoding="utf-8"))
             return cached["results"], cached.get("queries", []), True
@@ -280,7 +283,11 @@ class SearchBackend:
             last_error: Exception | None = None
             for attempt in range(2):
                 try:
-                    results, queries = await native_codex_web_search(query, self.client)
+                    if self.mode == "fusion":
+                        results, sub_queries = await fusion_search(query, self.client, native_codex_web_search)
+                        queries = [[q] for q in sub_queries]
+                    else:
+                        results, queries = await native_codex_web_search(query, self.client)
                     break
                 except Exception as exc:
                     last_error = exc
@@ -658,7 +665,8 @@ async def run(args: argparse.Namespace) -> None:
         reasoning_effort="low",
         max_tokens=4096,
     )
-    search_backend = SearchBackend(search_client, cache_dir, args.refresh_search, args.search_concurrency)
+    search_backend = SearchBackend(search_client, cache_dir, args.refresh_search, args.search_concurrency,
+                                   mode=args.search_mode)
     output_path = Path(args.output)
     if args.restart and output_path.exists():
         output_path.unlink()
@@ -731,6 +739,8 @@ def main() -> None:
     parser.add_argument("--fetch-timeout", type=float, default=15.0)
     parser.add_argument("--concurrency", type=int, default=1)
     parser.add_argument("--search-concurrency", type=int, default=2)
+    parser.add_argument("--search-mode", choices=["oracle", "fusion"], default="oracle",
+                        help="oracle: fixed Codex native search; fusion: query expansion plus multi-engine RRF fusion")
     parser.add_argument("--refresh-search", action="store_true")
     parser.add_argument("--refresh-fetch", action="store_true")
     parser.add_argument("--restart", action="store_true", help="ignore existing output rows and rerun all jobs")
