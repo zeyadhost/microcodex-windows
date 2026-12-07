@@ -45,6 +45,10 @@ inline ssize_t microcodex_pread(const int fd, void* buffer, const std::size_t co
 #include <string_view>
 #include <utility>
 
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
+
 namespace microcodex::io {
 
 // An open file descriptor, closed on destruction unless it was borrowed.

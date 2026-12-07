@@ -11,8 +11,10 @@
 #ifdef _WIN32
 #include <windows.h>
 #endif
+#ifndef MICROCODEX_NO_CDP
 #include <curl/curl.h>
 #include <curl/websockets.h>
+#endif
 #ifdef MICROCODEX_NO_POPPLER
 #else
 #include <poppler/cpp/poppler-document.h>
@@ -1594,6 +1596,7 @@ std::string browserFetchUrl(const std::string& url) {
 
 std::string percentEncode(std::string_view input);
 
+#ifndef MICROCODEX_NO_CDP
 int cdpPort() { return 9333; }
 
 std::string cdpHttp(const std::string& method, const std::string& path, const std::stop_token stop_token) {
@@ -1737,8 +1740,12 @@ std::string renderWithCdpBrowser(const std::string& url, const std::stop_token s
     if (output.size() > maximum_fetch_bytes) output.resize(maximum_fetch_bytes);
     return output;
 }
+#endif
 
 std::string renderWithBrowser(const std::string& url, const std::stop_token stop_token) {
+#ifdef MICROCODEX_NO_CDP
+    return {};
+#else
     if (std::string rendered = renderWithCdpBrowser(url, stop_token); !rendered.empty()) return rendered;
     const std::string executable = browserExecutable();
     if (executable.empty()) return {};
@@ -1765,6 +1772,7 @@ std::string renderWithBrowser(const std::string& url, const std::stop_token stop
     if (result->output.find("<html") == std::string::npos && result->output.find("<!DOCTYPE") == std::string::npos) return {};
     if (result->output.size() > maximum_fetch_bytes) result->output.resize(maximum_fetch_bytes);
     return result->output;
+#endif
 }
 
 bool queryStopWord(const std::string_view term) {
@@ -2552,8 +2560,18 @@ std::optional<std::string> findNextPageUrl(const std::string& html, const std::s
                 }
                 if (!is_next && tag == "a") {
                     std::string text = lower(normalizedWhitespace(nodeText(cur)));
-                    while (!text.empty() && (text.back() == '>' || text.back() == '»' || text.back() == '»')) text.pop_back();
-                    while (!text.empty() && (text.back() == ' ' || text.back() == 'Â')) text.pop_back();
+                    // Strip trailing ASCII chevrons and UTF-8 right-guillemet
+                    // sequences (0xC2 0xBB) byte by byte.
+                    for (;;) {
+                        if (!text.empty() && (text.back() == '>' || text.back() == ' ')) {
+                            text.pop_back();
+                        } else if (text.size() >= 2 && static_cast<unsigned char>(text[text.size() - 2]) == 0xC2 &&
+                                   static_cast<unsigned char>(text.back()) == 0xBB) {
+                            text.resize(text.size() - 2);
+                        } else {
+                            break;
+                        }
+                    }
                     is_next = text == "next" || text == "next page";
                 }
                 if (is_next) {

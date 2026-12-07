@@ -38,13 +38,21 @@ ZIG ?= zig
 STATIC ?= 0
 BUILD_DIR := build
 ifeq ($(STATIC),1)
-ifneq ($(UNAME_S),Linux)
-$(error make static is for Linux)
+# zig cross-compiles from any host: x86_64-linux-musl by default, override
+# ZIG_TARGET for other architectures (e.g. aarch64-linux-musl).
+HOST_ARCH := $(shell uname -m)
+ifeq ($(HOST_ARCH),)
+HOST_ARCH := x86_64
 endif
-ZIG_TARGET := $(shell uname -m)-linux-musl
+ZIG_TARGET ?= $(HOST_ARCH)-linux-musl
 CXX := $(ZIG) c++ -target $(ZIG_TARGET) -mcpu=baseline
 CC  := $(ZIG) cc -target $(ZIG_TARGET) -mcpu=baseline
 BUILD_DIR := build/static
+# The static browser-guest build has no poppler and no local Chrome/CDP.
+LEXBOR_CROSS_INCLUDE ?= C:/Users/Administrator/unkernel-web/deps/include
+CXXFLAGS_STATIC_EXTRA ?= -DMICROCODEX_NO_POPPLER -DMICROCODEX_NO_CDP -I$(LEXBOR_CROSS_INCLUDE)
+# The output is a Linux ELF even when the host is Windows.
+EXEEXT :=
 endif
 
 # Warnings for microcodex's own code: conversions, shadowing, casts and other
@@ -97,9 +105,12 @@ endif
 
 # TLS comes from BearSSL, built from vendor/bearssl with the other sources, so
 # the executable links only the C and C++ runtime libraries.
+# Host-only Windows flags: never in the static cross build, which targets Linux.
 ifeq ($(WINDOWS_HOST),1)
+ifneq ($(STATIC),1)
 PLATFORM_FLAGS += -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DLEXBOR_STATIC -Iwin32
 LDFLAGS += -municode
+endif
 endif
 
 CXXFLAGS := -std=c++23 $(OPTIMIZATION) $(WARNINGS) -pthread $(PLATFORM_FLAGS) -isystem vendor/termbox2 \
@@ -108,20 +119,30 @@ CFLAGS   := -std=c17 $(OPTIMIZATION) -Wall -Wextra $(PLATFORM_FLAGS) -Ivendor/be
 LDFLAGS  := $(OPTIMIZATION) $(DEAD_STRIP) -pthread $(PLATFORM_FLAGS)
 LDLIBS   :=
 ifeq ($(WINDOWS_HOST),1)
+ifneq ($(STATIC),1)
 EXEEXT := .exe
+endif
 TARGET_SUFFIX := .exe
+ifneq ($(STATIC),1)
 LDLIBS += -lws2_32 -lbcrypt -ladvapi32 -l:liblexbor_static.a -lpoppler-cpp -lpoppler -lcurl
+endif
 else
 ifeq ($(UNAME_S),Linux)
 LDLIBS += -l:liblexbor_static.a
 endif
+endif
+
+# Cross-built musl lexbor archive for static builds (host-independent).
+ifeq ($(STATIC),1)
+LEXBOR_CROSS_LIB ?= C:/Users/Administrator/unkernel-web/deps/lib/liblexbor_static.a
+LDLIBS += $(LEXBOR_CROSS_LIB)
 endif
 ifeq ($(STATIC),1)
 # libc++ 19 still marks std::jthread and std::stop_token experimental.
 # MICROCODEX_STATIC_RUNTIME enables size work in main.cpp that only applies when
 # libc++abi is linked statically. A lower inlining threshold than -Os's 50
 # saves another 11 KiB.
-CXXFLAGS += -fexperimental-library -DMICROCODEX_STATIC_RUNTIME -mllvm -inline-threshold=25
+CXXFLAGS += -fexperimental-library -DMICROCODEX_STATIC_RUNTIME -mllvm -inline-threshold=25 $(CXXFLAGS_STATIC_EXTRA)
 endif
 
 # The linked executable keeps its symbol table for debuggers and profilers.
