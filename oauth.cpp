@@ -1238,6 +1238,50 @@ std::optional<std::expected<OAuthCredentials, std::string>> OAuthLogin::handleCa
     return credentials;
 }
 
+// Completes the login from a pasted redirect URL. The query is parsed with
+// the same rules as the socket callback; a wrong state or missing code is an
+// error of this attempt, so the login object is spent either way.
+std::expected<OAuthCredentials, std::string> OAuthLogin::finishFromPastedUrl(const std::string_view pasted_url) {
+    if (!implementation_) {
+        return std::unexpected("OAuth login object has been moved from");
+    }
+    if (implementation_->finish_called) {
+        return std::unexpected("OAuth login has already been finished");
+    }
+    implementation_->finish_called = true;
+
+    const std::size_t question = pasted_url.find('?');
+    if (question == std::string_view::npos) {
+        cancel();
+        return std::unexpected("The pasted URL has no query string; copy the full redirect URL from the browser");
+    }
+    auto parameters = parseQuery(pasted_url.substr(question + 1));
+    if (!parameters) {
+        cancel();
+        return std::unexpected(parameters.error());
+    }
+    const auto state = parameters->find("state");
+    if (state == parameters->end() || !constantTimeEqual(state->second, implementation_->state)) {
+        cancel();
+        return std::unexpected("OAuth state mismatch: the pasted URL does not belong to this login attempt");
+    }
+    if (const std::optional<std::string> message = callbackError(*parameters)) {
+        cancel();
+        return std::unexpected(*message);
+    }
+    const auto code = parameters->find("code");
+    if (code == parameters->end() || code->second.empty()) {
+        cancel();
+        return std::unexpected("OAuth callback has no authorization code");
+    }
+    implementation_->listener.reset();
+    auto credentials = exchangeAuthorizationCode(implementation_->options, implementation_->redirect_uri,
+                                                 implementation_->code_verifier, code->second);
+    implementation_->code_verifier.clear();
+    implementation_->state.clear();
+    return credentials;
+}
+
 void OAuthLogin::cancel() {
     if (implementation_) {
         implementation_->listener.reset();

@@ -261,6 +261,36 @@ int deviceLogin() {
     return completeLogin(microcodex::finishOAuthDeviceLogin(*login));
 }
 
+// Paste-back login for browser guests and remote terminals where the
+// localhost callback can never reach this process: print the authorization
+// URL, then read redirect URLs pasted back into the terminal. Lines that do
+// not look like the redirect are ignored so a bad paste does not cost the
+// attempt; a malformed callback URL itself ends the login, as in the
+// socket flow.
+int pasteBackLogin() {
+    auto login = microcodex::OAuthLogin::start();
+    if (!login) return fail("Login failed: " + login.error());
+
+    microcodex::io::out() << "Open this URL to log in:\n"
+                          << login->authorizationUrl() << "\n\n"
+                          << "After signing in, the browser will try to open a localhost address that cannot load.\n"
+                          << "Copy the full URL from the browser's address bar and paste it here.\n";
+    microcodex::io::out() << microcodex::io::flush;
+
+    microcodex::io::LineReader input(microcodex::io::File::borrow(0));
+    std::string line;
+    while (input.getline(line)) {
+        if (line.find("localhost") == std::string::npos || line.find('?') == std::string::npos) {
+            if (!line.empty()) {
+                microcodex::io::out() << "That does not look like the redirect URL; paste the full address.\n" << microcodex::io::flush;
+            }
+            continue;
+        }
+        return completeLogin(login->finishFromPastedUrl(line));
+    }
+    return fail("Login failed: input closed before the redirect URL was pasted");
+}
+
 int runLogout() {
     auto logged_out = microcodex::logoutOAuth();
     if (!logged_out) return fail("Logout failed: " + logged_out.error());
@@ -586,6 +616,7 @@ std::optional<int> runCommand(const std::span<char* const> arguments, const std:
     if (command == "login") {
         if (arguments.size() == 2) return runLogin();
         if (arguments.size() == 3 && std::string_view(arguments[2]) == "--device-auth") return deviceLogin();
+        if (arguments.size() == 3 && std::string_view(arguments[2]) == "--paste-back") return pasteBackLogin();
         printUsage(executable);
         return 1;
     }

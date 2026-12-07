@@ -79,6 +79,11 @@ public:
     // Waits for the browser callback, validates it, and exchanges its code
     // for tokens. This may be called only once for a login attempt.
     std::expected<OAuthCredentials, std::string> finish(std::chrono::seconds timeout = std::chrono::minutes(5));
+    // Paste-back flow for environments where the browser cannot reach the
+    // localhost listener (browser guests, remote terminals): the user copies
+    // the redirect URL the browser was sent to and pastes it back. State is
+    // verified exactly as in the socket callback path.
+    std::expected<OAuthCredentials, std::string> finishFromPastedUrl(std::string_view pasted_url);
 
     // Stops a pending login. This is also done automatically by the
     // destructor.
