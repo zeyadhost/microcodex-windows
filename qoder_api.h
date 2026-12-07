@@ -57,6 +57,12 @@ public:
     std::expected<std::vector<SavedTurn>, std::string> readHistoryBefore(std::size_t cursor, std::size_t maximum_bytes) const;
     [[nodiscard]] std::size_t savedTurnCount() const;
     std::expected<void, std::string> resetConversation();
+    std::expected<void, std::string> compactConversation() {
+        return std::unexpected("Context compaction is not yet wired for the Qoder provider");
+    }
+    std::expected<std::string, std::string> rewindConversation(std::uint64_t /*turn*/) {
+        return std::unexpected("Rewind is not yet wired for the Qoder provider");
+    }
     std::expected<CodexApiStatus, std::string> status() const override;
     std::expected<void, std::string> setReasoningEffort(std::string effort) override;
     [[nodiscard]] std::optional<std::string> conversationId() const;

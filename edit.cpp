@@ -6,34 +6,20 @@
 #include <algorithm>
 #include <cstddef>
 #include <expected>
-#include <fstream>
-#include <ios>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "io.h"
 #include "read.h"
 
 namespace {
 
 constexpr std::size_t maximum_edit_size = static_cast<std::size_t>(-1);
 
-bool doesFileExist(const std::string& path) {
-    const std::ifstream file(path, std::ios::binary);
-    return !!file;
-}
-
-std::vector<std::size_t> findMatches(const std::string& target, const std::string_view substring) {
-    std::vector<std::size_t> matches;
-    std::size_t position = target.find(substring);
-    while (position != std::string::npos) {
-        matches.push_back(position);
-        position = target.find(substring, position + substring.size());
-    }
-    return matches;
-}
+bool doesFileExist(const std::string& path) { return microcodex::io::canOpen(path); }
 
 struct Line {
     std::size_t begin;
@@ -192,15 +178,12 @@ std::expected<EditResult, std::string> edit(const std::string& path, const std::
         return std::unexpected(file_content.error());
     }
 
-    std::vector<std::size_t> matches = findMatches(*file_content, old_content);
-    if (matches.empty()) {
+    std::size_t match = file_content->find(old_content);
+    if (match == std::string::npos) {
         return std::unexpected("Content not found");
     }
-    if (!replace_all && matches.size() != 1) {
+    if (!replace_all && file_content->find(old_content, match + old_content.size()) != std::string::npos) {
         return std::unexpected("Content occurs more than once; use replace_all to replace every occurrence");
-    }
-    if (!replace_all) {
-        matches.resize(1);
     }
 
     // Build the result from left to right. Besides being easier to follow
@@ -210,26 +193,24 @@ std::expected<EditResult, std::string> edit(const std::string& path, const std::
     content.reserve(file_content->size());
     std::vector<std::pair<std::size_t, std::size_t>> positions;
     std::size_t cursor = 0;
-    for (const std::size_t match : matches) {
+    while (match != std::string::npos) {
         content.append(*file_content, cursor, match - cursor);
-        const std::size_t new_position = content.size();
+        positions.emplace_back(match, content.size());
         content.append(new_content);
-        positions.emplace_back(match, new_position);
         cursor = match + old_content.size();
+        if (!replace_all) break;
+        match = file_content->find(old_content, cursor);
     }
     content.append(std::string_view(*file_content).substr(cursor));
 
     std::vector<EditHunk> hunks = makeHunks(*file_content, content, positions,
                                             {.old_length = old_content.size(), .new_length = new_content.size()});
 
-    std::ofstream file(path, std::ios::out | std::ios::binary | std::ios::trunc);
-    if (!file) {
+    const io::WriteStatus written = io::writeAll(path, content);
+    if (written == io::WriteStatus::OpenFailed) {
         return std::unexpected("Could not create file");
     }
-
-    file << content;
-
-    if (!file) {
+    if (written == io::WriteStatus::WriteFailed) {
         return std::unexpected("Failed to write to file");
     }
 

@@ -4,8 +4,12 @@
 // termbox2 is a single-header library. Its implementation must be enabled in
 // exactly one translation unit, and the header must precede system headers so
 // its POSIX feature-test macros take effect.
+#ifndef _WIN32
+// Windows uses the implementation in termbox-windows.cpp instead; the
+// single-header implementation is posix-only.
 #define TB_IMPL
 #include <termbox2.h>
+#endif
 
 #include <algorithm>
 #include <cstddef>
@@ -103,7 +107,7 @@ namespace microcodex::terminal {
 
 // The Windows Console API delivers pasted text as ordinary key input rather
 // than bracketed-paste escape markers, so there is no terminal mode to enable.
-int enableBracketedPaste() { return TB_OK; }
+int enableBracketedPaste() { return 0; }
 void disableBracketedPaste() {}
 
 }  // namespace microcodex::terminal

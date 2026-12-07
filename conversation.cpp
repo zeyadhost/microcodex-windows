@@ -11,15 +11,11 @@
 
 #include <algorithm>
 #include <cerrno>
-#include <charconv>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <expected>
 #include <filesystem>
-#include <fstream>
-#include <ios>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -28,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "io.h"
 #include "json.h"
 #include "response-item.h"
 #include "win32/platform-io.h"
@@ -54,14 +51,9 @@ std::expected<std::uint64_t, std::string> unsignedMember(const std::string_view 
     if (!member) {
         return std::unexpected(member.error());
     }
-    std::uint64_t value = 0;
-    const char* begin = std::to_address(member->begin());
-    const char* end = std::to_address(member->end());
-    const auto [parsed_end, error] = std::from_chars(begin, end, value);
-    if (error != std::errc{} || parsed_end != end) {
-        return std::unexpected("JSON member '" + std::string(name) + "' is not an unsigned integer");
-    }
-    return value;
+    auto value = json::unsignedInteger<std::uint64_t>(*member);
+    if (!value) return std::unexpected("JSON member '" + std::string(name) + "' is not an unsigned integer");
+    return *value;
 }
 
 std::expected<std::vector<std::string>, std::string> itemArray(const std::string_view object) {
@@ -185,6 +177,10 @@ std::string turnRecord(const std::uint64_t number, const std::string_view id,
     return record;
 }
 
+std::string rewindRecord(const std::uint64_t to_turn) {
+    return R"({"type":"rewind","to_turn":)" + std::to_string(to_turn) + "}";
+}
+
 std::string modelRecord(const std::string_view model) {
     std::string record = R"({"type":"model","model":)";
     json::appendJsonString(record, model);
@@ -223,17 +219,16 @@ struct RecordSpan {
 std::expected<std::string, std::string> readRecord(const std::filesystem::path& path, const RecordSpan span) {
     const std::uint64_t offset = span.offset;
     const std::uint64_t length = span.length;
-    std::ifstream file(path, std::ios::binary);
+    const io::File file(path.string());
     if (!file) {
         return std::unexpected("Could not open conversation '" + path.string() + "'");
     }
-    file.seekg(static_cast<std::streamoff>(offset));
-    if (!file) {
-        return std::unexpected("Could not seek in conversation '" + path.string() + "'");
+    std::optional<std::string> read = file.readAt(offset, static_cast<std::size_t>(length));
+    if (!read) {
+        return std::unexpected("Could not read conversation '" + path.string() + "'");
     }
-    std::string line(static_cast<std::size_t>(length), '\0');
-    file.read(line.data(), static_cast<std::streamsize>(length));
-    if (file.gcount() != static_cast<std::streamsize>(length)) {
+    std::string line = std::move(*read);
+    if (line.size() != static_cast<std::size_t>(length)) {
         return std::unexpected("Conversation ended while reading a saved turn");
     }
     if (!line.empty() && line.back() == '\n') line.pop_back();
@@ -243,7 +238,14 @@ std::expected<std::string, std::string> readRecord(const std::filesystem::path& 
 // What resume() has learned from the records read so far.
 struct ResumeScan {
     std::optional<ConversationMetadata> metadata;
-    std::optional<CompactionCheckpoint> checkpoint;
+    // Checkpoints still in effect, oldest first. Only where they are is kept;
+    // resume() reads the summary of the last one.
+    struct Checkpoint {
+        std::uint64_t through_turn;
+        RecordSpan span;
+    };
+    std::vector<Checkpoint> checkpoints;
+    std::uint64_t last_generation = 0;
     std::uint64_t last_turn_number = 0;
 };
 
@@ -257,21 +259,33 @@ std::expected<std::uint64_t, std::string> scanTurn(ResumeScan& scan, const std::
     return turn->number;
 }
 
-std::expected<void, std::string> scanCheckpoint(ResumeScan& scan, const std::string_view line) {
+std::expected<void, std::string> scanCheckpoint(ResumeScan& scan, const std::string_view line, const RecordSpan span) {
     auto parsed = parseCheckpoint(line);
     if (!parsed) return std::unexpected(parsed.error());
-    const std::uint64_t expected_generation = scan.checkpoint ? scan.checkpoint->generation + 1 : 1;
-    if (parsed->through_turn != scan.last_turn_number || parsed->generation != expected_generation) {
+    // Generations keep growing across rewinds, so a window ID is never reused.
+    if (parsed->through_turn != scan.last_turn_number || parsed->generation != scan.last_generation + 1) {
         return std::unexpected("Compaction checkpoints are inconsistent");
     }
-    scan.checkpoint = std::move(*parsed);
+    scan.last_generation = parsed->generation;
+    scan.checkpoints.push_back({.through_turn = parsed->through_turn, .span = span});
+    return {};
+}
+
+// A checkpoint that summarized a dropped turn no longer applies.
+std::expected<void, std::string> scanRewind(ResumeScan& scan, const std::string_view line) {
+    auto to_turn = unsignedMember(line, "to_turn");
+    if (!to_turn) return std::unexpected(to_turn.error());
+    if (*to_turn > scan.last_turn_number) return std::unexpected("Rewind record names a turn that was never saved");
+    scan.last_turn_number = *to_turn;
+    while (!scan.checkpoints.empty() && scan.checkpoints.back().through_turn > *to_turn) scan.checkpoints.pop_back();
     return {};
 }
 
 // Validates one complete record and folds it into the scan. Returns the turn
 // number when the record is a turn, so the caller can index it.
 std::expected<std::optional<std::uint64_t>, std::string> scanRecord(ResumeScan& scan, const std::string_view line,
-                                                                    const std::uint64_t record_offset) {
+                                                                    const RecordSpan span) {
+    const std::uint64_t record_offset = span.offset;
     if (line.size() > maximum_record_bytes) {
         return std::unexpected("Conversation record exceeds the size limit");
     }
@@ -296,7 +310,12 @@ std::expected<std::optional<std::uint64_t>, std::string> scanRecord(ResumeScan& 
         return std::optional<std::uint64_t>{*number};
     }
     if (*type == "checkpoint") {
-        auto scanned = scanCheckpoint(scan, line);
+        auto scanned = scanCheckpoint(scan, line, span);
+        if (!scanned) return std::unexpected(scanned.error());
+        return std::optional<std::uint64_t>{};
+    }
+    if (*type == "rewind") {
+        auto scanned = scanRewind(scan, line);
         if (!scanned) return std::unexpected(scanned.error());
         return std::optional<std::uint64_t>{};
     }
@@ -307,6 +326,17 @@ std::expected<std::optional<std::uint64_t>, std::string> scanRecord(ResumeScan& 
         return std::optional<std::uint64_t>{};
     }
     return std::unexpected("Unknown conversation record type '" + *type + "'");
+}
+
+// The newest checkpoint a rewind has not dropped, read back from the file.
+std::expected<std::optional<CompactionCheckpoint>, std::string> activeCheckpoint(const std::filesystem::path& path,
+                                                                                 const ResumeScan& scan) {
+    if (scan.checkpoints.empty()) return std::optional<CompactionCheckpoint>{};
+    auto record = readRecord(path, scan.checkpoints.back().span);
+    if (!record) return std::unexpected(record.error());
+    auto parsed = parseCheckpoint(*record);
+    if (!parsed) return std::unexpected(parsed.error());
+    return std::optional<CompactionCheckpoint>{std::move(*parsed)};
 }
 
 }  // namespace
@@ -322,9 +352,9 @@ std::expected<std::filesystem::path, std::string> conversationDirectory() {
 }
 
 std::expected<ConversationMetadata, std::string> readConversationMetadata(const std::filesystem::path& path) {
-    std::ifstream input(path, std::ios::binary);
+    io::LineReader input(path.string());
     std::string first_line;
-    if (!input || !std::getline(input, first_line)) {
+    if (!input || !input.getline(first_line)) {
         return std::unexpected("Could not read conversation metadata from '" + path.string() + "'");
     }
     return parseMetadata(first_line);
@@ -467,6 +497,16 @@ std::expected<void, std::string> ConversationFile::appendCheckpoint(const Compac
     return appendRecord(checkpointRecord(checkpoint));
 }
 
+std::expected<void, std::string> ConversationFile::appendRewind(const std::uint64_t to_turn) {
+    if (to_turn >= turn_locations_.size()) {
+        return std::unexpected("Cannot rewind to a turn that is not saved");
+    }
+    auto appended = appendRecord(rewindRecord(to_turn));
+    if (!appended) return appended;
+    turn_locations_.resize(static_cast<std::size_t>(to_turn));
+    return {};
+}
+
 std::expected<void, std::string> ConversationFile::appendModel(const std::string_view model) {
     if (model.empty()) {
         return std::unexpected("Cannot save an empty model");
@@ -491,7 +531,7 @@ std::expected<void, std::string> ConversationFile::removeUnterminatedTail(const 
 }
 
 std::expected<ResumedConversation, std::string> ConversationFile::resume() {
-    std::ifstream input(path_, std::ios::binary);
+    io::LineReader input(path_.string());
     if (!input) {
         return std::unexpected("Could not read conversation '" + path_.string() + "'");
     }
@@ -501,7 +541,7 @@ std::expected<ResumedConversation, std::string> ConversationFile::resume() {
     std::uint64_t offset = 0;
     std::string line;
 
-    while (std::getline(input, line)) {
+    while (input.getline(line)) {
         const std::uint64_t record_offset = offset;
         const bool terminated = record_offset + line.size() < file_size_;
         if (!terminated) {
@@ -512,8 +552,11 @@ std::expected<ResumedConversation, std::string> ConversationFile::resume() {
         const std::uint64_t record_length = line.size() + 1;
         offset += record_length;
 
-        auto turn_number = scanRecord(scan, line, record_offset);
+        auto turn_number = scanRecord(scan, line, {.offset = record_offset, .length = record_length});
         if (!turn_number) return std::unexpected(turn_number.error());
+        while (!turn_locations_.empty() && turn_locations_.back().number > scan.last_turn_number) {
+            turn_locations_.pop_back();
+        }
         if (const std::optional<std::uint64_t>& number = *turn_number; number) {
             turn_locations_.push_back({
                 .number = *number,
@@ -524,15 +567,17 @@ std::expected<ResumedConversation, std::string> ConversationFile::resume() {
     }
 
     std::optional<ConversationMetadata>& metadata = scan.metadata;
-    const std::optional<CompactionCheckpoint>& checkpoint = scan.checkpoint;
     const std::uint64_t last_turn_number = scan.last_turn_number;
     if (!metadata) {
         return std::unexpected("Conversation file is empty");
     }
+    auto newest_checkpoint = activeCheckpoint(path_, scan);
+    if (!newest_checkpoint) return std::unexpected(newest_checkpoint.error());
+    const std::optional<CompactionCheckpoint>& checkpoint = *newest_checkpoint;
 
     ResumedConversation resumed;
     resumed.metadata = std::move(*metadata);
-    resumed.compaction_generation = checkpoint ? checkpoint->generation : 0;
+    resumed.compaction_generation = scan.last_generation;
     resumed.next_turn_number = last_turn_number + 1;
 
     const std::uint64_t keep_from_turn = checkpoint ? checkpoint->keep_from_turn : 1;

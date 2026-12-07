@@ -4,15 +4,12 @@
 #include "model-catalog.h"
 
 #include <algorithm>
-#include <charconv>
 #include <cstddef>
 #include <expected>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -41,13 +38,9 @@ std::expected<std::optional<std::size_t>, std::string> optionalSizeMember(const 
     const std::optional<std::string_view>& text = *member;
     if (!text || *text == "null") return std::optional<std::size_t>{};
 
-    std::size_t value = 0;
-    const char* end = std::to_address(text->cend());
-    const auto [parsed_end, error] = std::from_chars(std::to_address(text->cbegin()), end, value);
-    if (error != std::errc{} || parsed_end != end) {
-        return std::unexpected("JSON member '" + std::string(name) + "' is not an unsigned integer");
-    }
-    return std::optional<std::size_t>{value};
+    auto value = json::unsignedInteger<std::size_t>(*text);
+    if (!value) return std::unexpected("JSON member '" + std::string(name) + "' is not an unsigned integer");
+    return value;
 }
 
 std::size_t percentage(const std::size_t value, const std::size_t percent) {
@@ -161,7 +154,7 @@ std::expected<std::vector<ModelContextLimits>, std::string> fetchModelContextLim
         .maximum_response_bytes = maximum_models_response_bytes,
         .stop_token = {},
     });
-    if (!response) return std::unexpected("Could not retrieve model context limits: " + response.error());
+    if (!response) return std::unexpected("Could not retrieve model context limits: " + response.error().message);
     if (response->status < 200 || response->status >= 300)
         return std::unexpected(modelsError(response->body, response->status));
     return parseModelContextLimits(response->body);

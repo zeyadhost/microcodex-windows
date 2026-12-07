@@ -1612,6 +1612,32 @@ void applyCommandEffect(UiState& state, ApiT& api, const TurnFuture& turn,
                        addMessage(state, result ? EntryKind::Notice : EntryKind::Error,
                                   result ? *result : result.error());
                    },
+                   [&](microcodex::CompactConversation& /*compact*/) {
+                       if (turn.valid()) {
+                           addMessage(state, EntryKind::Error, "Cannot compact context while a turn is running");
+                           return;
+                       }
+                       addMessage(state, EntryKind::Notice, "Compacting context...");
+                       auto result = api.compactConversation();
+                       if (!result) addMessage(state, EntryKind::Error, result.error());
+                   },
+                   [&](microcodex::RewindConversation& rewind) {
+                       if (turn.valid()) {
+                           addMessage(state, EntryKind::Error, "Cannot rewind while a turn is running");
+                           return;
+                       }
+                       if (!rewind.turn) {
+                           addMessage(state, EntryKind::Error, "Rewind needs a turn number");
+                           return;
+                       }
+                       auto result = api.rewindConversation(*rewind.turn);
+                       addMessage(state, result ? EntryKind::Notice : EntryKind::Error,
+                                  result ? *result : result.error());
+                   },
+                   [&state](microcodex::SetComposerText& draft) {
+                       state.input = std::move(draft.text);
+                       state.input_cursor = state.input.size();
+                   },
                },
                effect);
 }

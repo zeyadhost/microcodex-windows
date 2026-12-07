@@ -306,8 +306,8 @@ microcodex::BashCommandResult runProcess(
         if (!waitForOutput(child)) {
             continue;
         }
-        readStream(child.descriptors[0], result.standard_output, buffer, child.open_streams);
-        readStream(child.descriptors[1], result.standard_error, buffer, child.open_streams);
+        readStream(child.descriptors[0], result.output, buffer, child.open_streams);
+        readStream(child.descriptors[1], result.errors, buffer, child.open_streams);
     }
 
     if (child.timed_out) {
@@ -669,8 +669,8 @@ microcodex::BashCommandResult runProcess(
         Sleep(10);
     }
 
-    result.standard_output = stdout_reader.get();
-    result.standard_error = stderr_reader.get();
+    result.output = stdout_reader.get();
+    result.errors = stderr_reader.get();
     DWORD exit_code = 1;
     GetExitCodeProcess(process_handle.get(), &exit_code);
     if (timed_out) throw std::runtime_error("Command timed out");
@@ -870,7 +870,7 @@ std::optional<microcodex::BashCommandResult> runBuiltinShell(const std::string& 
         } else if (name == "false" && command.size() == 1) {
             current.error_code = 1;
         } else if (name == "pwd" && command.size() == 1) {
-            current.standard_output = std::filesystem::current_path().generic_string() + '\n';
+            current.output = std::filesystem::current_path().generic_string() + '\n';
         } else if (name == "echo") {
             bool newline = true;
             std::size_t first = 1;
@@ -879,23 +879,23 @@ std::optional<microcodex::BashCommandResult> runBuiltinShell(const std::string& 
                 ++first;
             }
             for (std::size_t index = first; index < command.size(); ++index) {
-                if (index != first) current.standard_output += ' ';
-                current.standard_output += command[index];
+                if (index != first) current.output += ' ';
+                current.output += command[index];
             }
-            if (newline) current.standard_output += '\n';
+            if (newline) current.output += '\n';
         } else if (name == "printf" && command.size() >= 2) {
             auto output = printfEscapeOutput(command[1], std::vector<std::string>(command.begin() + 2, command.end()));
             if (!output) return std::nullopt;
-            current.standard_output = *output;
+            current.output = *output;
         } else if (name == "sleep" && command.size() == 2) {
             double seconds = 0;
             try {
                 seconds = std::stod(command[1]);
             } catch (...) {
-                current.standard_error = "sleep: invalid time interval '" + command[1] + "'\n";
+                current.errors = "sleep: invalid time interval '" + command[1] + "'\n";
                 current.error_code = 1;
-                combined.standard_output += current.standard_output;
-                combined.standard_error += current.standard_error;
+                combined.output += current.output;
+                combined.errors += current.errors;
                 combined.error_code = current.error_code;
                 continue;
             }
@@ -906,8 +906,8 @@ std::optional<microcodex::BashCommandResult> runBuiltinShell(const std::string& 
         } else {
             return std::nullopt;
         }
-        combined.standard_output += current.standard_output;
-        combined.standard_error += current.standard_error;
+        combined.output += current.output;
+        combined.errors += current.errors;
         combined.error_code = current.error_code;
         if (stop_token.stop_requested()) break;
     }

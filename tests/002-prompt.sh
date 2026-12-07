@@ -115,3 +115,59 @@ expect_process "T2.13: AGENTS.override.md wins and is cut at 32 KiB with a note"
 Instructions received
 STDOUT
 STDERR
+
+# HTTP transport details the default replies do not exercise.
+transport_home=$TEST_WORKDIR/transport-home
+write_test_credentials "$transport_home" || exit 1
+
+expect_process "T2.14: a chunked reply whose coding is spelled Chunked is decoded" 0 \
+    run_with_mock chunked-mixed-case env CODEX_HOME="$transport_home" PATH="$TEST_BIN_DIR:$PATH" \
+        microcodex --model test-model Reply in chunks <<'STDOUT' 3<<'STDERR'
+Hello in chunks
+STDOUT
+STDERR
+
+expect_process "T2.15: a response header line over 64 KiB fails the request" 1 \
+    run_with_mock long-header-line env CODEX_HOME="$transport_home" PATH="$TEST_BIN_DIR:$PATH" \
+        microcodex --model test-model Send a huge header <<'STDOUT' 3<<'STDERR'
+STDOUT
+Agent failed: HTTP request failed: Response line exceeds 65536 bytes
+STDERR
+
+# Containers without IPv6 have no ::1 to listen on; skip the case there.
+if "$RUBY" -rsocket -e 'TCPServer.new("::1", 0).close' 2>/dev/null; then
+    expect_process "T2.16: an IPv6 endpoint on a non-default port sends Host [::1]:PORT" 0 \
+        run_with_mock ipv6-host env CODEX_HOME="$transport_home" PATH="$TEST_BIN_DIR:$PATH" \
+            microcodex --model test-model Connect over IPv6 <<'STDOUT' 3<<'STDERR'
+Hello over IPv6
+STDOUT
+STDERR
+fi
+
+# macOS resolves localhost. to loopback in both families, without external DNS.
+if [ "$(uname -s)" = Darwin ]; then
+    expect_process "T2.17: a hostname can reach an IPv4-only listener" 0 \
+        run_with_mock hostname-v4 env CODEX_HOME="$transport_home" PATH="$TEST_BIN_DIR:$PATH" \
+            microcodex --model test-model Connect by name <<'STDOUT' 3<<'STDERR'
+Hello by name
+STDOUT
+STDERR
+    if "$RUBY" -rsocket -e 'TCPServer.new("::1", 0).close' 2>/dev/null; then
+        expect_process "T2.18: a hostname can reach an IPv6-only listener" 0 \
+            run_with_mock hostname-v6 env CODEX_HOME="$transport_home" PATH="$TEST_BIN_DIR:$PATH" \
+                microcodex --model test-model Connect by name <<'STDOUT' 3<<'STDERR'
+Hello by name
+STDOUT
+STDERR
+    fi
+
+    dns_stall=$TEST_WORKDIR/dns-stall
+    "${CXX:-clang++}" -std=c++23 -Os -Wl,-dead_strip -isysroot "$(xcrun --show-sdk-path)" \
+        -I"$ROOT_DIR" -isystem "$ROOT_DIR/vendor/bearssl/inc" "$TEST_DIR/dns-stall.cpp" -o "$dns_stall" || exit 1
+    expect_process "T2.19: cancellation returns while DNS setup is pending" 0 \
+        "$dns_stall" cancel </dev/null 3</dev/null
+    expect_process "T2.20: the remaining total timeout wins over stalled DNS setup" 0 \
+        "$dns_stall" deadline </dev/null 3</dev/null
+    expect_process "T2.21: the resolver fallback starts after one second of stalled setup" 0 \
+        "$dns_stall" fallback </dev/null 3</dev/null
+fi

@@ -3,41 +3,47 @@
 
 #include "oauth.h"
 
-#include "api.h"
-#include "http.h"
-#include "json.h"
-#include "win32/platform-io.h"
-
-#ifdef __APPLE__
-#include <cctype>
-#include <CommonCrypto/CommonDigest.h>
-#elif defined(_WIN32)
-#include <windows.h>
-
-#include <bcrypt.h>
-#include <sddl.h>
-#elif defined(__linux__)
-#include <openssl/sha.h>
-#include <sys/random.h>
-#else
-#error "OAuth SHA-256 is unsupported on this platform"
-#endif
-#include <curl/curl.h>
-
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
+#include <io.h>
+#undef errno
+#define errno WSAGetLastError()
+#ifdef EINTR
+#undef EINTR
+#endif
+#define EINTR WSAEINTR
+#ifdef EAGAIN
+#undef EAGAIN
+#endif
+#define EAGAIN WSAEWOULDBLOCK
+#define close closesocket
+inline int microcodex_oauth_setsockopt(int sock, int level, int opt, const void* val, int len) {
+    return ::setsockopt(static_cast<SOCKET>(sock), level, opt, static_cast<const char*>(val), len);
+}
+#define setsockopt microcodex_oauth_setsockopt
+#ifndef SO_NOSIGPIPE
+#define SO_NOSIGPIPE 0
+#endif
 #else
 #include <arpa/inet.h>  // IWYU pragma: keep
 #include <netinet/in.h>
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): arc4random_buf is not in <cstdlib>.
-#include <sys/select.h>
 #include <sys/socket.h>
-#include <sys/types.h>
 #include <unistd.h>
 #endif
+
+#include <bearssl_hash.h>
+
 #include <fcntl.h>
+#ifdef _WIN32
+#include <bcrypt.h>
+#else
+#include <sys/random.h>
+#include <sys/select.h>
+#endif
 #include <sys/stat.h>
+#include <sys/types.h>
 
 #include <algorithm>
 #include <array>
@@ -64,6 +70,10 @@
 #include <utility>
 #include <vector>
 
+#include "api.h"
+#include "http.h"
+#include "json.h"
+
 namespace {
 
 // Converts a non-negative wait into the timeval that select() takes. The field
@@ -77,6 +87,33 @@ timeval toTimeval(const std::chrono::steady_clock::duration wait) {
 
 constexpr std::size_t maximum_http_header_size = std::size_t{32} * 1024;
 constexpr std::size_t maximum_token_response_size = std::size_t{1024} * 1024;
+
+
+#ifdef _WIN32
+// Windows CRT open/rename/unlink take ANSI narrow strings; use the wide forms
+// so non-ASCII profile paths work. `path` is a std::filesystem::path.
+inline int microcodex_oauth_open(const std::filesystem::path& path, int flags, int mode) {
+    return ::_wopen(path.c_str(), flags | O_BINARY, mode);
+}
+inline int microcodex_oauth_rename(const std::filesystem::path& from, const std::filesystem::path& to) {
+    return ::_wrename(from.c_str(), to.c_str());
+}
+inline int microcodex_oauth_unlink(const std::filesystem::path& path) {
+    return ::_wunlink(path.c_str());
+}
+inline int microcodex_oauth_fsync(int fd) { return ::_commit(fd); }
+#else
+inline int microcodex_oauth_open(const std::filesystem::path& path, int flags, int mode) {
+    return ::open(path.c_str(), flags, mode);
+}
+inline int microcodex_oauth_rename(const std::filesystem::path& from, const std::filesystem::path& to) {
+    return ::rename(from.c_str(), to.c_str());
+}
+inline int microcodex_oauth_unlink(const std::filesystem::path& path) {
+    return ::unlink(path.c_str());
+}
+inline int microcodex_oauth_fsync(int fd) { return ::fsync(fd); }
+#endif
 
 // Keeps every early-return path from leaking a socket or file descriptor.
 // OAuth has many error exits, so centralizing close() here makes the rest of
@@ -105,7 +142,7 @@ public:
 
     void reset(const int descriptor = -1) {
         if (descriptor_ >= 0) {
-            microcodex::platform::closeFile(descriptor_);
+            ::close(descriptor_);
         }
         descriptor_ = descriptor;
     }
@@ -114,93 +151,8 @@ private:
     int descriptor_ = -1;
 };
 
-#ifdef _WIN32
-using SocketValue = SOCKET;
-constexpr SocketValue invalid_socket_value = INVALID_SOCKET;
-constexpr int address_in_use_error = WSAEADDRINUSE;
-#else
-using SocketValue = int;
-constexpr SocketValue invalid_socket_value = -1;
-constexpr int address_in_use_error = EADDRINUSE;
-#endif
-
-int socketErrorNumber() {
-#ifdef _WIN32
-    return WSAGetLastError();
-#else
-    return errno;
-#endif
-}
-
-bool socketInterrupted(const int error_number) {
-#ifdef _WIN32
-    return error_number == WSAEINTR;
-#else
-    return error_number == EINTR;
-#endif
-}
-
-bool initializeSockets() {
-#ifdef _WIN32
-    static const int result = [] {
-        WSADATA data{};
-        return WSAStartup(MAKEWORD(2, 2), &data);
-    }();
-    return result == 0;
-#else
-    return true;
-#endif
-}
-
-void closeSocket(const SocketValue socket) {
-#ifdef _WIN32
-    ::closesocket(socket);
-#else
-    ::close(socket);
-#endif
-}
-
-class SocketDescriptor {
-public:
-    SocketDescriptor() = default;
-    explicit SocketDescriptor(const SocketValue socket) : socket_(socket) {}
-    SocketDescriptor(const SocketDescriptor&) = delete;
-    SocketDescriptor& operator=(const SocketDescriptor&) = delete;
-
-    SocketDescriptor(SocketDescriptor&& other) noexcept : socket_(std::exchange(other.socket_, invalid_socket_value)) {}
-
-    SocketDescriptor& operator=(SocketDescriptor&& other) noexcept {
-        if (this != &other) {
-            reset();
-            socket_ = std::exchange(other.socket_, invalid_socket_value);
-        }
-        return *this;
-    }
-
-    ~SocketDescriptor() { reset(); }
-
-    [[nodiscard]] SocketValue get() const { return socket_; }
-    [[nodiscard]] explicit operator bool() const { return socket_ != invalid_socket_value; }
-
-    void reset(const SocketValue socket = invalid_socket_value) {
-        if (socket_ != invalid_socket_value) closeSocket(socket_);
-        socket_ = socket;
-    }
-
-private:
-    SocketValue socket_ = invalid_socket_value;
-};
-
 std::string systemError(const std::string_view operation, const int error_number = errno) {
     return std::string(operation) + ": " + std::generic_category().message(error_number);
-}
-
-std::string socketError(const std::string_view operation, const int error_number) {
-#ifdef _WIN32
-    return std::string(operation) + ": " + std::system_category().message(error_number);
-#else
-    return std::string(operation) + ": " + std::generic_category().message(error_number);
-#endif
 }
 
 // Returns the variable's value, or an empty view when it is unset.
@@ -304,44 +256,28 @@ std::string randomBase64Url(const std::size_t byte_count) {
     std::vector<unsigned char> bytes(byte_count);
 #ifdef _WIN32
     if (BCryptGenRandom(nullptr, bytes.data(), static_cast<ULONG>(bytes.size()), BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) {
-        return {};
+        std::abort();  // no safe fallback for a PKCE secret
     }
 #else
-#ifdef __linux__
-    // getrandom(2) is in both glibc and musl; arc4random_buf is glibc-only.
-    std::size_t filled = 0;
-    while (filled < bytes.size()) {
-        const ssize_t got = ::getrandom(bytes.data() + filled, bytes.size() - filled, 0);
-        if (got <= 0) return {};
-        filled += static_cast<std::size_t>(got);
+    // getentropy reads the kernel's random source on Linux (glibc and musl)
+    // and macOS, at most 256 bytes per call.
+    constexpr std::size_t maximum_entropy_bytes = 256;
+    for (std::size_t done = 0; done < bytes.size();) {
+        const std::size_t chunk = std::min(bytes.size() - done, maximum_entropy_bytes);
+        if (::getentropy(&bytes[done], chunk) != 0) std::abort();  // no safe fallback for a PKCE secret
+        done += chunk;
     }
-#else
-    // arc4random_buf is provided by macOS and needs no caller-managed state.
-    ::arc4random_buf(bytes.data(), bytes.size());
-#endif
 #endif
     return base64UrlEncode(bytes);
 }
 
 // RFC 7636 defines an S256 challenge as BASE64URL(SHA256(verifier)).
 std::string sha256Base64Url(const std::string_view value) {
-#ifdef __APPLE__
-    std::array<unsigned char, CC_SHA256_DIGEST_LENGTH> digest{};
-    CC_SHA256(value.data(), static_cast<CC_LONG>(value.size()), digest.data());
-#elif defined(_WIN32)
-    std::array<unsigned char, 32> digest{};
-    BCRYPT_ALG_HANDLE algorithm = nullptr;
-    if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) != 0) return {};
-    const NTSTATUS hashed = BCryptHash(algorithm, nullptr, 0,
-                                       reinterpret_cast<PUCHAR>(const_cast<char*>(value.data())),
-                                       static_cast<ULONG>(value.size()), digest.data(), static_cast<ULONG>(digest.size()));
-    BCryptCloseAlgorithmProvider(algorithm, 0);
-    if (hashed != 0) return {};
-#else
-    std::array<unsigned char, SHA256_DIGEST_LENGTH> digest{};
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): OpenSSL hashes unsigned char bytes.
-    SHA256(reinterpret_cast<const unsigned char*>(value.data()), value.size(), digest.data());
-#endif
+    std::array<unsigned char, br_sha256_SIZE> digest{};
+    br_sha256_context context{};
+    br_sha256_init(&context);
+    br_sha256_update(&context, value.data(), value.size());
+    br_sha256_out(&context, digest.data());
     return base64UrlEncode(digest);
 }
 
@@ -453,7 +389,7 @@ struct SocketError {
 };
 
 struct BoundListener {
-    SocketDescriptor socket;
+    FileDescriptor socket;
     std::uint16_t port;
 };
 
@@ -461,26 +397,17 @@ struct BoundListener {
 // interface. Port zero is supported for tests; production uses the two
 // redirect ports registered for the Codex OAuth client.
 std::expected<BoundListener, SocketError> bindListener(const std::uint16_t port) {
-    if (!initializeSockets()) {
-        const int error = socketErrorNumber();
-        return std::unexpected(
-            SocketError{.message = socketError("Could not initialize Windows sockets", error), .error_number = error});
-    }
-    SocketDescriptor listener(::socket(AF_INET, SOCK_STREAM, 0));
+    FileDescriptor listener(::socket(AF_INET, SOCK_STREAM, 0));
     if (!listener) {
-        const int error = socketErrorNumber();
+        const int error = errno;
         return std::unexpected(
-            SocketError{.message = socketError("Could not create OAuth listener", error), .error_number = error});
+            SocketError{.message = systemError("Could not create OAuth listener", error), .error_number = error});
     }
 
-#if !defined(_WIN32) || defined(SO_NOSIGPIPE)
     const int enabled = 1;
-#endif
-#ifndef _WIN32
-    ::setsockopt(listener.get(), SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&enabled), sizeof(enabled));
-#endif
+    ::setsockopt(listener.get(), SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled));
 #ifdef SO_NOSIGPIPE
-    ::setsockopt(listener.get(), SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<const char*>(&enabled), sizeof(enabled));
+    ::setsockopt(listener.get(), SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
 #endif
 
     sockaddr_in address{};
@@ -489,25 +416,21 @@ std::expected<BoundListener, SocketError> bindListener(const std::uint16_t port)
     address.sin_port = htons(port);
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API takes sockaddr_in as sockaddr.
     if (::bind(listener.get(), reinterpret_cast<const sockaddr*>(&address), sizeof(address)) < 0) {
-        const int error = socketErrorNumber();
+        const int error = errno;
         return std::unexpected(
-            SocketError{.message = socketError("Could not bind OAuth listener", error), .error_number = error});
+            SocketError{.message = systemError("Could not bind OAuth listener", error), .error_number = error});
     }
     if (::listen(listener.get(), 4) < 0) {
-        const int error = socketErrorNumber();
+        const int error = errno;
         return std::unexpected(
-            SocketError{.message = socketError("Could not listen for OAuth callback", error), .error_number = error});
+            SocketError{.message = systemError("Could not listen for OAuth callback", error), .error_number = error});
     }
 
-#ifdef _WIN32
-    int address_size = sizeof(address);
-#else
     socklen_t address_size = sizeof(address);
-#endif
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): the sockets API takes sockaddr_in as sockaddr.
     if (::getsockname(listener.get(), reinterpret_cast<sockaddr*>(&address), &address_size) < 0) {
-        const int error = socketErrorNumber();
-        return std::unexpected(SocketError{.message = socketError("Could not determine OAuth callback port", error),
+        const int error = errno;
+        return std::unexpected(SocketError{.message = systemError("Could not determine OAuth callback port", error),
                                            .error_number = error});
     }
     return BoundListener{.socket = std::move(listener), .port = ntohs(address.sin_port)};
@@ -515,8 +438,8 @@ std::expected<BoundListener, SocketError> bindListener(const std::uint16_t port)
 
 // select() lets the entire login attempt share one absolute deadline. EINTR
 // is retried without extending that deadline.
-std::expected<SocketDescriptor, std::string> acceptBefore(const SocketValue listener,
-                                                          const std::chrono::steady_clock::time_point deadline) {
+std::expected<FileDescriptor, std::string> acceptBefore(const int listener,
+                                                        const std::chrono::steady_clock::time_point deadline) {
     while (true) {
         const auto now = std::chrono::steady_clock::now();
         if (now >= deadline) {
@@ -527,33 +450,27 @@ std::expected<SocketDescriptor, std::string> acceptBefore(const SocketValue list
         fd_set readable;
         FD_ZERO(&readable);
         FD_SET(listener, &readable);
-#ifdef _WIN32
-        const int selected = ::select(0, &readable, nullptr, nullptr, &timeout);
-#else
         const int selected = ::select(listener + 1, &readable, nullptr, nullptr, &timeout);
-#endif
         if (selected == 0) {
             return std::unexpected("Timed out waiting for the OAuth browser callback");
         }
         if (selected < 0) {
-            const int error = socketErrorNumber();
-            if (socketInterrupted(error)) {
+            if (errno == EINTR) {
                 continue;
             }
-            return std::unexpected(socketError("Could not wait for OAuth callback", error));
+            return std::unexpected(systemError("Could not wait for OAuth callback"));
         }
 
-        SocketDescriptor connection(::accept(listener, nullptr, nullptr));
+        FileDescriptor connection(::accept(listener, nullptr, nullptr));
         if (!connection) {
-            const int error = socketErrorNumber();
-            if (socketInterrupted(error)) {
+            if (errno == EINTR) {
                 continue;
             }
-            return std::unexpected(socketError("Could not accept OAuth callback", error));
+            return std::unexpected(systemError("Could not accept OAuth callback"));
         }
 #ifdef SO_NOSIGPIPE
         const int enabled = 1;
-        ::setsockopt(connection.get(), SOL_SOCKET, SO_NOSIGPIPE, reinterpret_cast<const char*>(&enabled), sizeof(enabled));
+        ::setsockopt(connection.get(), SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
 #endif
         return connection;
     }
@@ -562,7 +479,7 @@ std::expected<SocketDescriptor, std::string> acceptBefore(const SocketValue list
 // Read only through the end of the HTTP headers. The callback is a GET with
 // no body, and the fixed size limit prevents a local peer from growing memory
 // without bound or holding finish() forever.
-std::expected<std::string, std::string> readHttpRequest(const SocketValue connection,
+std::expected<std::string, std::string> readHttpRequest(const int connection,
                                                         const std::chrono::steady_clock::time_point deadline) {
     std::string request;
     std::array<char, 4096> buffer{};
@@ -575,36 +492,26 @@ std::expected<std::string, std::string> readHttpRequest(const SocketValue connec
         fd_set readable;
         FD_ZERO(&readable);
         FD_SET(connection, &readable);
-#ifdef _WIN32
-        const int selected = ::select(0, &readable, nullptr, nullptr, &timeout);
-#else
         const int selected = ::select(connection + 1, &readable, nullptr, nullptr, &timeout);
-#endif
         if (selected == 0) {
             return std::unexpected("Timed out reading the OAuth browser callback");
         }
         if (selected < 0) {
-            const int error = socketErrorNumber();
-            if (socketInterrupted(error)) {
+            if (errno == EINTR) {
                 continue;
             }
-            return std::unexpected(socketError("Could not wait for OAuth callback data", error));
+            return std::unexpected(systemError("Could not wait for OAuth callback data"));
         }
 
-#ifdef _WIN32
-        const int received = ::recv(connection, buffer.data(), static_cast<int>(buffer.size()), 0);
-#else
         const ssize_t received = ::recv(connection, buffer.data(), buffer.size(), 0);
-#endif
         if (received == 0) {
             return std::unexpected("Browser closed the OAuth callback connection early");
         }
         if (received < 0) {
-            const int error = socketErrorNumber();
-            if (socketInterrupted(error)) {
+            if (errno == EINTR) {
                 continue;
             }
-            return std::unexpected(socketError("Could not read OAuth callback", error));
+            return std::unexpected(systemError("Could not read OAuth callback"));
         }
         if (request.size() + static_cast<std::size_t>(received) > maximum_http_header_size) {
             return std::unexpected("OAuth callback headers are too large");
@@ -649,7 +556,7 @@ constexpr HttpStatus http_bad_request{.code = 400, .reason = "Bad Request"};
 constexpr HttpStatus http_not_found{.code = 404, .reason = "Not Found"};
 constexpr HttpStatus http_login_failed{.code = 500, .reason = "Login Failed"};
 
-void sendHttpResponse(const SocketValue connection, const HttpStatus status, const std::string_view body) {
+void sendHttpResponse(const int connection, const HttpStatus status, const std::string_view body) {
     const std::string response = "HTTP/1.1 " + std::to_string(status.code) + " " + std::string(status.reason) +
                                  "\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: "
                                  "no-store\r\nConnection: "
@@ -658,14 +565,12 @@ void sendHttpResponse(const SocketValue connection, const HttpStatus status, con
 
     std::string_view unsent = response;
     while (!unsent.empty()) {
-#ifdef _WIN32
-        const int count = ::send(connection, unsent.data(), static_cast<int>(unsent.size()), 0);
-#elif defined(MSG_NOSIGNAL)
+#ifdef MSG_NOSIGNAL
         const ssize_t count = ::send(connection, unsent.data(), unsent.size(), MSG_NOSIGNAL);
 #else
         const ssize_t count = ::send(connection, unsent.data(), unsent.size(), 0);
 #endif
-        if (count < 0 && socketInterrupted(socketErrorNumber())) {
+        if (count < 0 && errno == EINTR) {
             continue;
         }
         if (count <= 0) {
@@ -675,33 +580,9 @@ void sendHttpResponse(const SocketValue connection, const HttpStatus status, con
     }
 }
 
-struct HttpResponse {
-    long status = 0;
-    std::string body;
-    std::string callback_error;
-};
-
-// libcurl invokes this through a C ABI. Catch every exception here so none
-// can cross that boundary, and cap the response before appending it.
-std::size_t receiveHttpBody(char* data, const std::size_t size, const std::size_t count, void* user_data) {
-    const std::size_t byte_count = size * count;
-    auto& response = *static_cast<HttpResponse*>(user_data);
-    try {
-        if (byte_count > maximum_token_response_size - std::min(response.body.size(), maximum_token_response_size)) {
-            response.callback_error = "OAuth token response is too large";
-            return 0;
-        }
-        response.body.append(data, byte_count);
-    } catch (...) {
-        response.callback_error = "Could not store OAuth token response";
-        return 0;
-    }
-    return byte_count;
-}
-
 // Reads one request and returns its target when it is a well-formed GET.
 // Anything else is answered with 400, and the caller keeps waiting.
-std::optional<std::string> readGetTarget(const SocketValue connection, const std::chrono::steady_clock::time_point deadline) {
+std::optional<std::string> readGetTarget(const int connection, const std::chrono::steady_clock::time_point deadline) {
     auto raw_request = readHttpRequest(connection, deadline);
     if (!raw_request) {
         sendHttpResponse(connection, http_bad_request, raw_request.error());
@@ -736,7 +617,7 @@ struct TokenPost {
     long timeout_seconds;
 };
 
-std::expected<HttpResponse, std::string> postBody(const TokenPost& request) {
+std::expected<microcodex::HttpResponse, std::string> postBody(const TokenPost& request) {
     const std::string& url = request.url;
     const std::string& body = request.body;
     const long timeout_seconds = request.timeout_seconds;
@@ -744,57 +625,33 @@ std::expected<HttpResponse, std::string> postBody(const TokenPost& request) {
         return std::unexpected("OAuth token request timeout must be greater than zero");
     }
 
-    static const CURLcode curl_initialization = curl_global_init(CURL_GLOBAL_DEFAULT);
-    if (curl_initialization != CURLE_OK) {
-        return std::unexpected(std::string("Could not initialize HTTP client: ") +
-                               curl_easy_strerror(curl_initialization));
-    }
-    std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> curl(curl_easy_init(), &curl_easy_cleanup);
-    if (!curl) {
-        return std::unexpected("Could not create OAuth token request");
-    }
-
-    HttpResponse response;
-    std::array<char, CURL_ERROR_SIZE> curl_error{};
-    curl_slist* raw_headers = curl_slist_append(nullptr, request.content_type.c_str());
-    if (raw_headers == nullptr) {
-        return std::unexpected("Could not allocate OAuth request headers");
-    }
-    const std::unique_ptr<curl_slist, decltype(&curl_slist_free_all)> headers(raw_headers, &curl_slist_free_all);
-
-    const auto set_option = [&curl](const CURLoption option, const auto value) {
-        return curl_easy_setopt(curl.get(), option, value) == CURLE_OK;
+    const std::vector<std::string> headers{request.content_type};
+    // Enforces the size cap with its own message; the transport keeps a
+    // bounded copy of the body for the caller.
+    const auto check_size = [](const std::string_view data, void* user_data) -> std::expected<void, std::string> {
+        auto& received = *static_cast<std::size_t*>(user_data);
+        received += data.size();
+        if (received > maximum_token_response_size) return std::unexpected("too large");
+        return {};
     };
-#ifdef _WIN32
-    if (!set_option(CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA)) {
-        return std::unexpected("Could not configure OAuth certificate authorities");
+    std::size_t received = 0;
+    auto response = microcodex::performHttpRequest(
+        {
+            .method = microcodex::HttpMethod::Post,
+            .url = url,
+            .headers = headers,
+            .body = body,
+            .idle_timeout_seconds = timeout_seconds,
+            .total_timeout_seconds = timeout_seconds,
+            .maximum_response_bytes = maximum_token_response_size,
+            .stop_token = {},
+        },
+        check_size, nullptr, &received);
+    if (!response) {
+        if (received > maximum_token_response_size) return std::unexpected("OAuth token response is too large");
+        return std::unexpected("OAuth token request failed: " + response.error().message);
     }
-#endif
-    const std::string ca_bundle = microcodex::bundledCaBundlePath();
-    if (!ca_bundle.empty() && !set_option(CURLOPT_CAINFO, ca_bundle.c_str())) {
-        return std::unexpected("Could not configure OAuth certificate authorities");
-    }
-    if (!set_option(CURLOPT_URL, url.c_str()) || !set_option(CURLOPT_HTTPHEADER, headers.get()) ||
-        !set_option(CURLOPT_POST, 1L) || !set_option(CURLOPT_POSTFIELDS, body.data()) ||
-        !set_option(CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(body.size())) ||
-        !set_option(CURLOPT_WRITEFUNCTION, &receiveHttpBody) || !set_option(CURLOPT_WRITEDATA, &response) ||
-        !set_option(CURLOPT_ERRORBUFFER, curl_error.data()) || !set_option(CURLOPT_USERAGENT, "microcodex") ||
-        !set_option(CURLOPT_CONNECTTIMEOUT, timeout_seconds) || !set_option(CURLOPT_TIMEOUT, timeout_seconds) ||
-        !set_option(CURLOPT_NOSIGNAL, 1L)) {
-        return std::unexpected("Could not configure OAuth token request");
-    }
-
-    const CURLcode result = curl_easy_perform(curl.get());
-    curl_easy_getinfo(curl.get(), CURLINFO_RESPONSE_CODE, &response.status);
-    if (!response.callback_error.empty()) {
-        return std::unexpected(response.callback_error);
-    }
-    if (result != CURLE_OK) {
-        const std::string detail =
-            curl_error[0] == '\0' ? std::string(curl_easy_strerror(result)) : std::string(curl_error.data());
-        return std::unexpected("OAuth token request failed: " + detail);
-    }
-    return response;
+    return std::move(*response);
 }
 
 // Extract only the documented error fields. Never echo a successful token
@@ -1000,60 +857,6 @@ std::string utcTimestamp() {
     return text.data();
 }
 
-
-#ifdef _WIN32
-// Creates a file whose DACL grants full control only to the current user.
-// _wopen's mode bits do not build a restrictive Windows ACL for credentials.
-int openOwnerOnlyFile(const std::filesystem::path& path) {
-    HANDLE token = nullptr;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
-        errno = EACCES;
-        return -1;
-    }
-    DWORD token_size = 0;
-    GetTokenInformation(token, TokenUser, nullptr, 0, &token_size);
-    std::vector<unsigned char> token_storage(token_size);
-    auto* token_user = reinterpret_cast<TOKEN_USER*>(token_storage.data());
-    wchar_t* sid_text = nullptr;
-    const bool have_user = token_size != 0 &&
-                           GetTokenInformation(token, TokenUser, token_user, token_size, &token_size) != 0 &&
-                           ConvertSidToStringSidW(token_user->User.Sid, &sid_text) != 0;
-    CloseHandle(token);
-    if (!have_user) {
-        errno = EACCES;
-        return -1;
-    }
-
-    const std::wstring sddl = L"D:P(A;;FA;;;" + std::wstring(sid_text) + L")";
-    LocalFree(sid_text);
-    PSECURITY_DESCRIPTOR security_descriptor = nullptr;
-    if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(), SDDL_REVISION_1, &security_descriptor, nullptr)) {
-        errno = EACCES;
-        return -1;
-    }
-    SECURITY_ATTRIBUTES security{
-        .nLength = sizeof(security), .lpSecurityDescriptor = security_descriptor, .bInheritHandle = FALSE};
-    HANDLE raw = CreateFileW(path.c_str(), GENERIC_WRITE, 0, &security, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
-    const DWORD create_error = GetLastError();
-    LocalFree(security_descriptor);
-    if (raw == INVALID_HANDLE_VALUE) {
-        errno = create_error == ERROR_FILE_EXISTS ? EEXIST : EACCES;
-        return -1;
-    }
-    DWORD filesystem_flags = 0;
-    if (!GetVolumeInformationByHandleW(raw, nullptr, 0, nullptr, nullptr, &filesystem_flags, nullptr, 0) ||
-        (filesystem_flags & FILE_PERSISTENT_ACLS) == 0) {
-        CloseHandle(raw);
-        DeleteFileW(path.c_str());
-        errno = EACCES;
-        return -1;
-    }
-    const int descriptor = _open_osfhandle(reinterpret_cast<intptr_t>(raw), _O_WRONLY | _O_BINARY);
-    if (descriptor == -1) CloseHandle(raw);
-    return descriptor;
-}
-#endif
-
 // Write beside the final file, fsync it, then rename it into place. Because
 // rename is atomic on one filesystem, a crash can leave either the old or
 // new auth.json but never a half-written credential file. O_EXCL plus 0600
@@ -1066,7 +869,6 @@ std::expected<void, std::string> writeFileAtomically(const std::filesystem::path
     if (filesystem_error) {
         return std::unexpected("Could not create OAuth credentials directory: " + filesystem_error.message());
     }
-#ifndef _WIN32
     if (created) {
         std::filesystem::permissions(parent, std::filesystem::perms::owner_all, std::filesystem::perm_options::replace,
                                      filesystem_error);
@@ -1074,20 +876,13 @@ std::expected<void, std::string> writeFileAtomically(const std::filesystem::path
             return std::unexpected("Could not protect OAuth credentials directory: " + filesystem_error.message());
         }
     }
-#else
-    (void)created;
-#endif
 
     std::filesystem::path temporary;
     FileDescriptor file;
     for (int attempt = 0; attempt < 10; ++attempt) {
         temporary = path.string() + ".tmp." + randomBase64Url(9);
-#ifdef _WIN32
-        file.reset(openOwnerOnlyFile(temporary));
-#else
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic for its mode argument.
-        file.reset(microcodex::platform::openFile(temporary, O_WRONLY | O_CREAT | O_EXCL, 0600));
-#endif
+        file.reset(microcodex_oauth_open(temporary, O_WRONLY | O_CREAT | O_EXCL, 0600));
         if (file) {
             break;
         }
@@ -1105,7 +900,7 @@ std::expected<void, std::string> writeFileAtomically(const std::filesystem::path
     };
     std::size_t written = 0;
     while (written < contents.size()) {
-        const auto count = microcodex::platform::writeFile(file.get(), contents.data() + written, contents.size() - written);
+        const ssize_t count = ::write(file.get(), contents.data() + written, contents.size() - written);
         if (count < 0 && errno == EINTR) {
             continue;
         }
@@ -1117,18 +912,14 @@ std::expected<void, std::string> writeFileAtomically(const std::filesystem::path
         }
         written += static_cast<std::size_t>(count);
     }
-    if (microcodex::platform::syncFile(file.get()) < 0) {
+    if (microcodex_oauth_fsync(file.get()) < 0) {
         const std::string error = systemError("Could not flush OAuth credentials");
         file.reset();
         discard_temporary();
         return std::unexpected(error);
     }
     file.reset();
-#ifdef _WIN32
-    if (MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0) {
-#else
-    if (::rename(temporary.c_str(), path.c_str()) < 0) {
-#endif
+    if (microcodex_oauth_rename(temporary, path) < 0) {
         const std::string error = systemError("Could not install OAuth credentials file");
         discard_temporary();
         return std::unexpected(error);
@@ -1140,7 +931,7 @@ std::expected<void, std::string> writeFileAtomically(const std::filesystem::path
 // fstat(), so a corrupted or hostile file cannot allocate unlimited memory.
 std::expected<std::optional<std::string>, std::string> readSmallFile(const std::filesystem::path& path) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): open(2) is variadic for its mode argument.
-    const FileDescriptor file(microcodex::platform::openFile(path, O_RDONLY));
+    const FileDescriptor file(microcodex_oauth_open(path, O_RDONLY, 0));
     if (!file) {
         if (errno == ENOENT) {
             return std::optional<std::string>{};
@@ -1148,19 +939,19 @@ std::expected<std::optional<std::string>, std::string> readSmallFile(const std::
         return std::unexpected(systemError("Could not open OAuth credentials"));
     }
 
-    const std::int64_t file_size = microcodex::platform::openFileLength(file.get());
-    if (file_size < 0) {
+    struct stat information {};
+    if (::fstat(file.get(), &information) < 0) {
         return std::unexpected(systemError("Could not inspect OAuth credentials"));
     }
-    if (static_cast<std::uintmax_t>(file_size) > maximum_token_response_size) {
+    if (information.st_size < 0 || static_cast<std::uintmax_t>(information.st_size) > maximum_token_response_size) {
         return std::unexpected("OAuth credentials file is too large");
     }
 
     std::string contents;
-    contents.reserve(static_cast<std::size_t>(file_size));
+    contents.reserve(static_cast<std::size_t>(information.st_size));
     std::array<char, 4096> buffer{};
     while (true) {
-        const auto count = microcodex::platform::readFile(file.get(), buffer.data(), buffer.size());
+        const ssize_t count = ::read(file.get(), buffer.data(), buffer.size());
         if (count == 0) {
             break;
         }
@@ -1298,7 +1089,7 @@ std::expected<OAuthCredentials, std::string> finishOAuthDeviceLogin(const OAuthD
 // of oauth.h.
 struct OAuthLogin::Impl {
     OAuthOptions options;
-    SocketDescriptor listener;
+    FileDescriptor listener;
     std::uint16_t callback_port = 0;
     std::string redirect_uri;
     std::string code_verifier;
@@ -1325,7 +1116,7 @@ std::expected<OAuthLogin, std::string> OAuthLogin::start(OAuthOptions options) {
     auto bound = bindListener(options.callback_port);
     // The Codex client has two registered redirects. Only fall back when the
     // preferred port is occupied; other bind errors should remain visible.
-    if (!bound && bound.error().error_number == address_in_use_error && options.callback_port != 0 &&
+    if (!bound && bound.error().error_number == EADDRINUSE && options.callback_port != 0 &&
         options.fallback_callback_port != options.callback_port) {
         bound = bindListener(options.fallback_callback_port);
     }
@@ -1383,9 +1174,8 @@ std::expected<OAuthCredentials, std::string> OAuthLogin::finish(const std::chron
 }
 
 std::optional<std::expected<OAuthCredentials, std::string>> OAuthLogin::handleCallback(
-    const OAuthSocketHandle connection_handle, const std::chrono::steady_clock::time_point deadline) {
+    const OAuthSocketHandle connection, const std::chrono::steady_clock::time_point deadline) {
     using Result = std::expected<OAuthCredentials, std::string>;
-    const SocketValue connection = static_cast<SocketValue>(connection_handle);
     const std::optional<std::string> target = readGetTarget(connection, deadline);
     if (!target) {
         return std::nullopt;
@@ -1462,10 +1252,10 @@ std::expected<std::filesystem::path, std::string> defaultOAuthCredentialsPath() 
     if (const std::string_view codex_home = environmentValue("CODEX_HOME"); !codex_home.empty()) {
         return std::filesystem::path(codex_home) / "auth.json";
     }
-    if (const std::string user_home = microcodex::platform::homeDirectory(); !user_home.empty()) {
+    if (const std::string_view user_home = environmentValue("HOME"); !user_home.empty()) {
         return std::filesystem::path(user_home) / ".codex" / "auth.json";
     }
-    return std::unexpected("Cannot find OAuth credentials path: no user home directory is set");
+    return std::unexpected("Cannot find OAuth credentials path: HOME is not set");
 }
 
 std::expected<std::optional<OAuthCredentials>, std::string> loadOAuthCredentials(const std::filesystem::path& path) {
@@ -1614,51 +1404,10 @@ std::expected<OAuthCredentials, std::string> refreshOAuthCredentials(const OAuth
     return refreshed;
 }
 
-
-static std::optional<std::uint64_t> jwtExpiration(const std::string_view token) {
-    const std::size_t first_dot = token.find('.');
-    const std::size_t second_dot =
-        first_dot == std::string_view::npos ? std::string_view::npos : token.find('.', first_dot + 1);
-    if (first_dot == std::string_view::npos || second_dot == std::string_view::npos) return std::nullopt;
-    auto payload = base64UrlDecode(token.substr(first_dot + 1, second_dot - first_dot - 1));
-    if (!payload) return std::nullopt;
-    const std::size_t key = payload->find(R"("exp")");
-    if (key == std::string::npos) return std::nullopt;
-    const std::size_t colon = payload->find(':', key + 5);
-    if (colon == std::string::npos) return std::nullopt;
-    std::size_t cursor = colon + 1;
-    while (cursor < payload->size() && std::isspace(static_cast<unsigned char>((*payload)[cursor]))) ++cursor;
-    std::uint64_t expiration = 0;
-    const std::size_t start = cursor;
-    while (cursor < payload->size() && std::isdigit(static_cast<unsigned char>((*payload)[cursor]))) {
-        expiration = expiration * 10 + static_cast<unsigned int>((*payload)[cursor++] - '0');
-    }
-    return cursor == start ? std::nullopt : std::optional<std::uint64_t>(expiration);
-}
-
-std::expected<microcodex::OAuthCredentials, std::string> refreshOAuthCredentialsIfNeeded(
-    const microcodex::OAuthCredentials& credentials) {
-    const std::optional<std::uint64_t> expiration = jwtExpiration(credentials.access_token);
-    if (!expiration) return credentials;
-    const auto now = static_cast<std::uint64_t>(std::chrono::system_clock::to_time_t(std::chrono::system_clock::now()));
-    if (*expiration > now + 60) return credentials;
-    auto refreshed = microcodex::refreshOAuthCredentials(credentials);
-    if (!refreshed) return std::unexpected(refreshed.error());
-    auto credentials_path = microcodex::defaultOAuthCredentialsPath();
-    if (!credentials_path) return std::unexpected(credentials_path.error());
-    std::error_code exists_error;
-    if (!std::filesystem::exists(*credentials_path, exists_error) || exists_error) {
-        return std::unexpected("OAuth credentials were removed during refresh; log in again");
-    }
-    auto saved = microcodex::saveOAuthCredentials(*refreshed);
-    if (!saved) return std::unexpected(saved.error());
-    return refreshed;
-}
-
 // unlink() removes only a file or symlink; unlike filesystem::remove it will
 // never delete an empty directory accidentally passed as the auth path.
 std::expected<bool, std::string> logoutOAuth(const std::filesystem::path& path) {
-    if (microcodex::platform::unlinkFile(path) == 0) {
+    if (microcodex_oauth_unlink(path) == 0) {
         return true;
     }
     if (errno == ENOENT) {

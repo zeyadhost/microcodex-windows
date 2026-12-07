@@ -204,6 +204,8 @@ there was no file.
 | `MICROCODEX_COMPACT_AT_TOKENS` | from the model catalog | Context size that triggers compaction. `0` disables automatic compaction. It also applies after `/model`. |
 | `MICROCODEX_RETAINED_CONTEXT_TOKENS` | `20480` | Token budget for the recent turns kept word for word by compaction. |
 | `MICROCODEX_API_ENDPOINT` | `https://chatgpt.com/backend-api/codex/responses` | Responses endpoint. The model catalog is read from the same base URL, with `/responses` replaced by `/models?client_version=0.166.0`. The backend lists only the models that version supports, which includes the GPT-6.2 models; any other model prints `Warning: Models API did not return metadata for 'MODEL'. Using built-in context limits.` |
+| `https_proxy`, `HTTPS_PROXY`, `http_proxy`, `no_proxy`, `NO_PROXY` | unset | An `http://` proxy for HTTPS requests (through a `CONNECT` tunnel) and for plain HTTP requests, and the comma-separated hosts, with their subdomains, that bypass it (`*` for all). The lowercase name wins. Proxies over HTTPS and proxy credentials in the URL are not supported. |
+| `SSL_CERT_FILE` | the system CA bundle | PEM file of the certificate authorities trusted for HTTPS. When set, only this file is used, and a file that cannot be read or holds no certificates is an error that names it. Without it, the first bundle with certificates among `/etc/ssl/certs/ca-certificates.crt`, `/etc/pki/tls/certs/ca-bundle.crt`, `/etc/ssl/ca-bundle.pem`, `/etc/ssl/cert.pem` and `/etc/pki/tls/cacert.pem` is used. |
 | `MICROCODEX_SUB_AGENT` | unset | Set to `1` by the `agent` tool for the sub-agents it starts. When it is set to anything but `0`, the `agent` tool is left out, so sub-agents never nest, and a run with `PROMPT` ends its stderr with `[conversation ID]`. Not meant to be set by hand. |
 | `SHELL` | `/bin/sh` | Shell used by the `bash` tool. See [built-in tools](built-in-tools.md#bash). |
 
@@ -277,12 +279,15 @@ command, so `/st` followed by Enter runs `/status`.
 | `/model NAME` | refused | Use `NAME` for the following turns, with its context limits. The change is saved, so `resume` continues with it. |
 | `/effort` | refused | Open a picker of the effort values, with the current one selected. |
 | `/effort LEVEL` | refused | Set the effort for the following turns. `LEVEL` is one of the [effort values](#prompt-and-interactive-session). |
+| `/compact` | refused | Summarize all completed turns now, even when automatic compaction is off. The saved transcript is unchanged. |
+| `/rewind` | refused | Open a picker of recent user messages, with the newest one selected. |
+| `/rewind TURN` | refused | Drop turn `TURN` and every later turn, and put that turn's message in the composer to edit and send again. |
 | `/new` | refused | Start a new conversation, like Ctrl-R. |
-| `/status` | refused | Show the model, the effort, the number of saved turns and the context size. |
+| `/status` | refused | Show the model, effort, saved turns and context usage in tokens and as a percentage of the usable window. |
 | `/quit` | allowed | Quit, like Ctrl-Q. |
 
-The footer shows the current model and effort. A command never reaches the
-model. Text that starts with `/` but does not name a command, such as
+The footer shows the current model and effort. The command text is never sent
+to the model. Text that starts with `/` but does not name a command, such as
 `/etc/hosts is wrong`, is sent as a normal message. A command that is refused
 or given unexpected arguments shows an error:
 
@@ -305,11 +310,23 @@ threshold, the notice says so, and the context is
   The context (250,112 tokens) is over this model's compaction limit, so it is compacted before the next request
 ```
 
+`/compact` takes no arguments and does not add a turn. Esc or Ctrl-C can
+interrupt the summary request; the previous context stays in use if the
+request fails or is interrupted. See [context compaction](../concepts/context-compaction.md#when-compaction-runs).
+
+`/rewind` changes only the conversation: files that tools changed stay as
+they are. It appends a [`rewind` record](conversation-files.md#rewind) to the
+conversation file, so `resume` and `show` also skip the dropped turns, which
+stay in the file. Rewinding to a turn that compaction summarized brings it
+back word for word, and the summary is dropped. The conversation keeps its
+ID, so the prompt cache stays in use. A model chosen with `/model` stays
+in use after a rewind.
+
 `/status` prints, for example:
 
 ```text
 • Model: gpt-6.2-sol
-  Reasoning effort: medium
-  Saved turns: 0
-  Context: 0 of 475,000 tokens, compacts at 450,000
+  Reasoning effort: high
+  Saved turns: 2
+  Context: 120,000 of 475,000 tokens (25.3%), compacts at 450,000
 ```

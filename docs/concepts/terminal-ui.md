@@ -129,8 +129,8 @@ The short wait during a turn keeps the animation moving and lets streamed text
 appear quickly. Redrawing only the status row between events avoids
 re-wrapping the transcript about 31 times a second.
 
-On exit (Ctrl-Q, or Ctrl-D on an empty composer) the loop interrupts any
-active turn, waits for it, and calls `shutdown()`. `TerminalGuard` restores
+On exit (Ctrl-Q, or Ctrl-D on an empty composer) the loop calls `shutdown()`
+to interrupt any active work, then waits for the worker. `TerminalGuard` restores
 the terminal on every return path.
 
 ## Display state
@@ -218,9 +218,9 @@ commands never names a specific one.
 
 The code is split in two:
 
-- `slash-command.cpp` holds the `SlashCommand` interface, the
-  `SlashCommandRegistry`, the effect types, and the built-in commands. It does
-  not include termbox or `ui.cpp`.
+- `slash-command.h` defines the `SlashCommand` interface, registry interface
+  and effect types. `slash-command.cpp` implements the registry and the
+  built-in commands. Neither depends on termbox or `ui.cpp`.
 - `ui.cpp` asks the registry for matches and effects, carries the effects
   out, and draws the menu and the picker.
 
@@ -270,15 +270,18 @@ prevent `mutable` members, global variables or I/O:
   while a turn is running.
 - **No I/O in `run()`.** `run()` runs on the main thread, between two frames,
   so a slow file or network call freezes the screen. Work like that needs an
-  effect that the UI runs on the worker thread, the way it runs a turn. No
-  such effect exists yet.
+  effect that the UI runs on the worker thread, as `/compact` does for its
+  summary request.
 
 ### Effects
 
 | Effect | What the UI does |
 |---|---|
 | `ShowNotice{text}`, `ShowError{text}` | Adds a notice or error entry to the transcript. |
+| `SetComposerText{text}` | Replaces the editable input and places the cursor at the end without submitting. |
 | `ResetConversation` | The same as Ctrl-R. |
+| `CompactConversation` | Starts a summary request on the turn worker. The UI remains responsive and shows a notice or error when the request finishes. |
+| `RewindConversation{turn}` | Without a turn, opens a picker of recent user messages. With one, calls `CodexApi::rewindConversation()`, reloads the transcript and puts that turn's message in the composer. |
 | `Quit` | The same as Ctrl-Q. |
 | `OpenPicker{title, options, selected}` | Opens a picker. Each option holds a full command line, such as `/effort high`. |
 | `UpdateApi{apply}` | Calls `apply(CodexApi&)` on the main thread, and shows the text it returns as a notice or an error. Refused while a turn is running. |
@@ -327,7 +330,7 @@ flowchart LR
     run --> effects["effects"]
     error --> effects
     effects --> apply["applyCommandEffect()"] --> state[("UiState")]
-    apply -. "UpdateApi, ResetConversation" .-> api["CodexApi"]
+    apply -. "UpdateApi, ResetConversation, CompactConversation, RewindConversation" .-> api["CodexApi"]
 ```
 
 `SlashCommandRegistry::dispatch()` reads the name up to the first whitespace.
@@ -351,14 +354,22 @@ except Ctrl-Q, Ctrl-L and scrolling. Both are drawn below the composer and
 show at most 10 entries at a time, scrolling to keep the selected one
 visible. The footer shows their keys.
 
+### Questions from the model
+
+`ask_user_question` (see
+[built-in tools](../reference/built-in-tools.md#ask_user_question)) does not
+block its turn. When one of its calls finishes successfully, `applyEvent()`
+reads the call's arguments with `readUserQuestions()` from
+`ask-user-question.h`, the same reader the tool's adapter uses, and keeps
+them in `UiState::asked_questions`. `collectFinishedTurn()` opens them in
+`UiState::question` once the turn has succeeded. Like the picker, the open
+questions take every key except Ctrl-Q, Ctrl-L and scrolling. The last answer
+closes them and starts a turn with the answers as its message, through the
+same `sendMessage()` that the composer uses.
+
 ### Adding a command
 
-1. Write a `SlashCommand` subclass in `slash-command.cpp` that returns the
-   effects it needs.
-2. Add it to `makeBuiltinSlashCommands()`. The order there is the order of the
-   menu.
-3. Add it to the [slash commands table](../reference/cli.md#slash-commands).
-
-If the command needs something no effect can express, add an effect type to
-the `CommandEffect` variant and handle it in `applyCommandEffect()`. That is
-the only case that changes `ui.cpp`.
+Follow [Adding a slash command](../development/adding-a-slash-command.md) to
+implement, register and test a command. The guide shows when to reuse an
+existing effect such as `OpenPicker` and how to extend the UI when a command
+needs a new interaction.

@@ -1,10 +1,10 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Drives the slash commands through the real terminal UI. The mock server
-# checks each request's model, reasoning effort and input, which makes the
-# effect of every command observable without parsing rendered screen output.
+# Drives the slash commands through the real terminal UI. Check /status in
+# the transcript; the mock server checks each request's model, effort and input.
 
+require "io/console"
 require "pty"
 require "timeout"
 
@@ -18,6 +18,7 @@ def request_file(mock_dir, number)
 end
 
 PTY.spawn(app) do |reader, writer, pid|
+  writer.winsize = [24, 100]
   output = +""
   mutex = Mutex.new
   drain = Thread.new do
@@ -35,9 +36,15 @@ PTY.spawn(app) do |reader, writer, pid|
     sleep 0.1
   end
 
-  Timeout.timeout(5) do
-    sleep 0.02 until mutex.synchronize { output.include?("\x1b[?2004h") }
+  wait_for_text = lambda do |text|
+    Timeout.timeout(5) { sleep 0.02 until mutex.synchronize { output.include?(text) } }
   end
+  wait_for_text.call("\x1b[?2004h")
+
+  type.call("/compact extra\r")
+  wait_for_text.call("'/compact' takes no arguments")
+  type.call("/compact\r")
+  wait_for_text.call("There are no completed turns to compact")
 
   type.call("/st\r")          # Enter in the menu runs the selected /status.
   type.call("/eff\r")         # Opens the effort picker on the current "medium".
@@ -48,6 +55,8 @@ PTY.spawn(app) do |reader, writer, pid|
   # The mock holds the first reply, so the turn is still running here.
   Timeout.timeout(10) { sleep 0.02 until File.exist?(request_file(mock_dir, 1)) }
   type.call("/new\r")         # Rejected while a turn is running.
+  type.call("/compact\r")
+  wait_for_text.call("'/compact' is not available while a turn is running")
 
   # Enter is refused until the first turn has been collected, so retry it.
   type.call("second")
@@ -59,6 +68,8 @@ PTY.spawn(app) do |reader, writer, pid|
   end
 
   sleep 0.5
+  type.call("/status\r")
+  wait_for_text.call("120,000 of 475,000 tokens (25.3%)")
   type.call("/effort low\r")
   type.call("/model nope\r")  # Rejected: not in the models catalog.
   type.call("/mod\r")         # Opens the model picker on the current "gpt-6.2-sol".
@@ -68,6 +79,45 @@ PTY.spawn(app) do |reader, writer, pid|
   Timeout.timeout(10) { sleep 0.02 until File.exist?(request_file(mock_dir, 3)) }
 
   sleep 0.5
+  type.call("/compact\r")
+  Timeout.timeout(10) { sleep 0.02 until File.exist?(File.join(mock_dir, "interrupt-ready")) }
+  type.call("\x03")
+  wait_for_text.call("Context compaction interrupted")
+  type.call("/comp\r")        # Retry from the completion menu.
+  wait_for_text.call("Context compacted")
+  type.call("after compact\r")
+  Timeout.timeout(10) { sleep 0.02 until File.exist?(request_file(mock_dir, 6)) }
+
+  # Rewind past the compaction: the picker opens on the newest message, Up
+  # selects "third", and Enter puts it back in the composer to edit.
+  sleep 0.5
+  type.call("/rewind 9\r")
+  wait_for_text.call("There is no saved turn 9")
+  type.call("/rewind\r")
+  type.call("\x1b[A\r")
+  type.call(" again\r")
+  Timeout.timeout(10) { sleep 0.02 until File.exist?(request_file(mock_dir, 7)) }
+
+  # ask_user_question, in a new conversation so the files checked above stay
+  # as they are. The questions open once the turn ends. "2" picks the second
+  # option; then "1" and Space toggle Linux and macOS, and typing fills the
+  # "Other" row. The answers go out as the next message.
+  sleep 0.5
+  type.call("/new\r")
+  type.call("Ask me\r")
+  wait_for_text.call("[Storage]")
+  type.call("2")
+  wait_for_text.call("[Platforms]")
+  type.call("1")
+  type.call("\x1b[B")
+  type.call(" ")
+  type.call("BSD\r")
+  Timeout.timeout(10) { sleep 0.02 until File.exist?(request_file(mock_dir, 10)) }
+  # Ctrl-C closes the next questions without sending anything.
+  wait_for_text.call("[Again]")
+  type.call("\x03")
+  wait_for_text.call("Questions dismissed")
+
   type.call("/quit\r")
   _, status = Timeout.timeout(5) { Process.wait2(pid) }
   drain.join

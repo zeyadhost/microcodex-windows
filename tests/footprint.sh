@@ -7,13 +7,16 @@
 #
 # Usage: sh tests/footprint.sh [--base REV] [--report FILE]
 #
-# `make footprint` builds build/microcodex and build/peak-rss and runs this
-# script; `make footprint FOOTPRINT_BASE=origin/main` adds the comparison.
+# `make footprint` builds the release executable (on Linux `make static`, in
+# build/static; on macOS the default build) and build/peak-rss and runs this
+# script; `make footprint
+# FOOTPRINT_BASE=origin/main` adds the comparison.
 
 # --- Budgets: the single source of truth ------------------------------------
 # Changing a budget is a product decision: change it here, in the pull request
 # that needs it, and explain why there. CI measures the x86_64 Linux release
-# build (Debian 12); other platforms are checked against the same numbers.
+# build (the static executable, built on Debian 12); other platforms are
+# checked against the same numbers.
 max_binary_bytes=1048576 # 1 MiB: stripped build/microcodex
 max_peak_rss_kib=16384   # 16 MiB: peak RSS of one session against the mock server
 max_growth_percent=5     # with --base: largest growth over that commit, per number
@@ -49,10 +52,13 @@ while [ "$#" -gt 0 ]; do
 done
 
 repo=$(cd "$(dirname "$0")/.." && pwd) || exit 1
-exeext=
-if [ "${OS:-}" = Windows_NT ]; then exeext=.exe; fi
-binary=$repo/build/microcodex$exeext
-peak_rss=$repo/build/peak-rss$exeext
+# Linux releases ship the static executable, macOS releases the default build.
+if [ "$(uname -s)" = Darwin ]; then
+    binary=$repo/build/microcodex
+else
+    binary=$repo/build/static/microcodex
+fi
+peak_rss=$repo/build/peak-rss
 for required in "$binary" "$peak_rss"; do
     if [ ! -x "$required" ]; then
         printf '%s is missing; run "make footprint"\n' "$required" >&2
@@ -127,17 +133,25 @@ measure_peak_rss() {
     printf '%s\n' "$largest"
 }
 
-# Builds REV in the worktree at base_tree and prints its executable's path.
-# base_tree is set by the caller, because this runs in a subshell and cleanup()
-# must see it.
+# Builds REV's release executable in the worktree at base_tree and prints its
+# path: the default build on macOS and for commits from before `make static`,
+# which released it. base_tree is set by the caller, because this runs in a
+# subshell and cleanup() must see it.
 build_base() {
     git -C "$repo" worktree add --quiet --detach "$base_tree" "$1" >&2 || return 1
     git -C "$base_tree" submodule --quiet update --init --recursive >&2 || return 1
-    if ! make -C "$base_tree" build/microcodex$exeext >"$work/base-build.log" 2>&1; then
+    if [ "$(uname -s)" != Darwin ] && grep -q '^static:' "$base_tree/Makefile"; then
+        goal=static
+        built=$base_tree/build/static/microcodex
+    else
+        goal=build/microcodex
+        built=$base_tree/build/microcodex
+    fi
+    if ! make -C "$base_tree" "$goal" >"$work/base-build.log" 2>&1; then
         cat "$work/base-build.log" >&2
         return 1
     fi
-    printf '%s\n' "$base_tree/build/microcodex$exeext"
+    printf '%s\n' "$built"
 }
 
 # The formats check() shows numbers in, called through its FORMAT argument.

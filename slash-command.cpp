@@ -4,7 +4,9 @@
 #include "slash-command.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
@@ -14,6 +16,7 @@
 #include <vector>
 
 #include "api.h"
+#include "json.h"
 
 namespace {
 
@@ -140,6 +143,32 @@ public:
     }
 };
 
+class CompactCommand final : public microcodex::SlashCommand {
+public:
+    [[nodiscard]] std::string_view name() const override { return "compact"; }
+    [[nodiscard]] std::string_view description() const override { return "Summarize the conversation context now"; }
+
+    [[nodiscard]] std::vector<CommandEffect> run(std::string_view /*arguments*/,
+                                                 const CommandSnapshot& /*snapshot*/) const override {
+        return {microcodex::CompactConversation{}};
+    }
+};
+
+class RewindCommand final : public microcodex::SlashCommand {
+public:
+    [[nodiscard]] std::string_view name() const override { return "rewind"; }
+    [[nodiscard]] std::string_view description() const override { return "Go back to an earlier message and edit it"; }
+    [[nodiscard]] std::string_view argumentHint() const override { return "[turn]"; }
+
+    [[nodiscard]] std::vector<CommandEffect> run(const std::string_view arguments,
+                                                 const CommandSnapshot& /*snapshot*/) const override {
+        if (arguments.empty()) return {microcodex::RewindConversation{}};
+        auto turn = microcodex::json::unsignedInteger<std::uint64_t>(arguments);
+        if (!turn || *turn == 0) return {microcodex::ShowError{"Usage: /rewind [turn]"}};
+        return {microcodex::RewindConversation{turn}};
+    }
+};
+
 class NewCommand final : public microcodex::SlashCommand {
 public:
     [[nodiscard]] std::string_view name() const override { return "new"; }
@@ -163,9 +192,15 @@ public:
         std::string text = "Model: " + agent.model + "\nReasoning effort: " + agent.reasoning_effort +
                            "\nSaved turns: " + std::to_string(agent.saved_turns) +
                            "\nContext: " + groupDigits(agent.context_tokens) + " of " +
-                           groupDigits(agent.context_limit_tokens) + " tokens, ";
-        text += agent.compact_at_tokens == 0 ? "automatic compaction off"
-                                             : "compacts at " + groupDigits(agent.compact_at_tokens);
+                           groupDigits(agent.context_limit_tokens) + " tokens";
+        if (agent.context_limit_tokens != 0) {
+            const double percent =
+                100.0 * static_cast<double>(agent.context_tokens) / static_cast<double>(agent.context_limit_tokens);
+            const auto tenths = static_cast<std::uint64_t>(std::llround(percent * 10.0));
+            text += " (" + std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + "%)";
+        }
+        text += agent.compact_at_tokens == 0 ? ", automatic compaction off"
+                                             : ", compacts at " + groupDigits(agent.compact_at_tokens);
         return {microcodex::ShowNotice{std::move(text)}};
     }
 };
@@ -234,6 +269,8 @@ std::expected<SlashCommandRegistry, std::string> makeBuiltinSlashCommands() {
     for (std::shared_ptr<const SlashCommand> command : {
              std::shared_ptr<const SlashCommand>(std::make_shared<ModelCommand>()),
              std::shared_ptr<const SlashCommand>(std::make_shared<EffortCommand>()),
+             std::shared_ptr<const SlashCommand>(std::make_shared<CompactCommand>()),
+             std::shared_ptr<const SlashCommand>(std::make_shared<RewindCommand>()),
              std::shared_ptr<const SlashCommand>(std::make_shared<NewCommand>()),
              std::shared_ptr<const SlashCommand>(std::make_shared<StatusCommand>()),
              std::shared_ptr<const SlashCommand>(std::make_shared<QuitCommand>()),

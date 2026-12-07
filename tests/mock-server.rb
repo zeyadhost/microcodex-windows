@@ -65,6 +65,29 @@ def validate_coding_tools!(payload)
          "request did not advertise the coding tools")
 end
 
+# The slash-commands UI test answers these: option 2 of the first question by
+# its number, then Linux and macOS and a typed "BSD" for the second.
+QUESTIONS = {
+  question_1: "Which storage should the cache use?", header_1: "Storage",
+  options_1: "SQLite: One file\nFlat JSON files: No dependency",
+  question_2: "Which platforms must it support?", header_2: "Platforms", multi_select_2: true,
+  options_2: "- Linux: x86_64 and arm64\n- macOS: arm64\n- Windows: x86_64"
+}.freeze
+QUESTION_ANSWERS = "My answers to your questions:\n" \
+                   "- Which storage should the cache use? Flat JSON files\n" \
+                   "- Which platforms must it support? Linux, macOS, BSD"
+# Asked again after the answers; the test dismisses it.
+DISMISSED_QUESTIONS = {question_1: "Anything else?", header_1: "Again", options_1: "Yes: Keep going\nNo: Stop"}.freeze
+
+def question_call_response(call_id, questions)
+  sse(
+    {type: "response.output_item.done",
+     item: {type: "function_call", call_id: call_id, name: "ask_user_question",
+            arguments: JSON.generate(questions)}},
+    completed
+  )
+end
+
 def input_text(payload)
   payload.dig("input", 0, "content", 0, "text")
 end
@@ -223,9 +246,9 @@ def validate_scenario!(scenario, request_number, payload)
     assert(kept.bytesize == 32 * 1024 && kept.end_with?("x"), "AGENTS.override.md was not cut at 32 KiB")
     assert(%r{\AOnly the first 32768 of 40000 bytes of /\S+/AGENTS\.override\.md were loaded\.</truncated>\z}
              .match?(note.to_s), "the cut AGENTS.override.md has no truncation note")
-  when "http-error"
+  when "http-error", "chunked-mixed-case", "long-header-line", "ipv6-host", "hostname-v4", "hostname-v6"
     validate_coding_tools!(payload)
-  when "remote-503"
+  when "remote-503", "interrupt-retry"
     validate_coding_tools!(payload)
   when "remote-continue"
     validate_coding_tools!(payload)
@@ -253,7 +276,7 @@ def validate_scenario!(scenario, request_number, payload)
     assert(input_text(payload) == "alpha t1op\nmiddle2D\nbottom3",
            "composer keybindings did not preserve the edited multiline prompt")
   when "slash-commands"
-    validate_coding_tools!(payload)
+    validate_coding_tools!(payload) unless [3, 4].include?(request_number)
     input = payload.fetch("input")
     case request_number
     when 0
@@ -268,12 +291,35 @@ def validate_scenario!(scenario, request_number, payload)
              "second turn did not keep the selected reasoning effort")
       assert(input.length == 3 && input.last.dig("content", 0, "text") == "second",
              "/new reset the conversation while a turn was running")
-    else
+    when 2
       assert(payload["model"] == "gpt-6.2-astra", "/model picker did not change the model to gpt-6.2-astra")
       assert(payload.dig("reasoning", "effort") == "low",
              "/effort low did not change the reasoning effort")
       assert(input.length == 1 && input_text(payload) == "third",
              "/new did not start a new conversation")
+    when 3, 4 # The first manual summary request is interrupted and retried by the user.
+      assert(payload.fetch("tools").empty? && payload.fetch("instructions").include?("Summarize the conversation"),
+             "/compact did not request a tool-free summary")
+      assert(input.map { |item| item.dig("content", 0, "text") } ==
+               ["third", "Command test reply", "Produce the conversation summary now."],
+             "/compact did not summarize exactly the completed conversation")
+    when 5
+      assert(input.length == 2 && input_text(payload) == "<conversation_summary>\nThird turn summary\n</conversation_summary>" &&
+               last_user_text(payload) == "after compact", "next turn did not use the manual summary")
+    when 6
+      assert(input.length == 1 && input_text(payload) == "third again",
+             "/rewind did not drop the later turns and the summary that covered them")
+    when 7
+      assert(tool_names(payload).include?("ask_user_question"),
+             "the terminal UI did not offer the ask_user_question tool")
+      assert(input.length == 1 && input_text(payload) == "Ask me", "the question turn did not receive its prompt")
+    when 8, 10
+      output = input.last
+      assert(output["type"] == "function_call_output" && output["output"].include?("End your turn now"),
+             "ask_user_question did not tell the model to end its turn")
+    when 9
+      assert(last_user_text(payload) == QUESTION_ANSWERS,
+             "the answers were not sent as the next user message")
     end
   when "model-resume"
     validate_coding_tools!(payload)
@@ -283,8 +329,10 @@ def validate_scenario!(scenario, request_number, payload)
            "resumed request did not replay the turns before the model change")
     assert(input.last.dig("content", 0, "text") == "After the switch",
            "resumed request did not append the new user message")
-  when "tool-write"
+  when "tool-write", "tool-write-retry"
     validate_coding_tools!(payload)
+    assert(!tool_names(payload).include?("ask_user_question"),
+           "a one-shot prompt offered ask_user_question with no user to answer")
     if request_number.zero?
       assert(input_text(payload) == "Create the requested file",
              "tool scenario did not receive the user prompt")
@@ -339,6 +387,20 @@ def validate_scenario!(scenario, request_number, payload)
       assert(output, "denied shell request did not contain a tool output")
       assert(output.fetch("output") ==
                "Error: command denied: forced file removal is blocked",
+             "dangerous shell command was not rejected by the denylist")
+    end
+  when "tool-bash-denied-args"
+    validate_coding_tools!(payload)
+    if request_number.zero?
+      assert(input_text(payload) == "Try a denied git reset",
+             "denied shell scenario did not receive the prompt")
+    else
+      output = payload.fetch("input").find do |item|
+        item["type"] == "function_call_output" && item["call_id"] == "call_bash_denied_args"
+      end
+      assert(output, "denied shell request did not contain a tool output")
+      assert(output.fetch("output") ==
+               "Error: command denied: git reset --hard is blocked",
              "dangerous shell command was not rejected by the denylist")
     end
   when "tool-timeout"
@@ -616,6 +678,16 @@ def denied_bash_call_response
   )
 end
 
+# An argument with an "n" before the flag once slipped past the regex deny-list.
+def denied_bash_args_call_response
+  sse(
+    {type: "response.output_item.done",
+     item: {type: "function_call", call_id: "call_bash_denied_args", name: "bash",
+            arguments: JSON.generate(command: "git reset main --hard")}},
+    completed
+  )
+end
+
 def sleep_call_response
   sse(
     {type: "response.output_item.done",
@@ -679,6 +751,10 @@ def round_limit_call_response(request_number)
   )
 end
 
+def service_unavailable
+  [503, "Service Unavailable", "application/json", JSON.generate(error: {message: "service unavailable"})]
+end
+
 def response_for(scenario, request_number)
   case scenario
   when "sub-agent" then [200, "OK", "text/event-stream", sub_agent_response(request_number)]
@@ -686,6 +762,8 @@ def response_for(scenario, request_number)
     body = request_number.zero? ? sub_agent_call_response(task: "Run a long command") : long_command_call_response
     [200, "OK", "text/event-stream", body]
   when "text" then [200, "OK", "text/event-stream", text_response]
+  when "ipv6-host" then [200, "OK", "text/event-stream", message_response("Hello over IPv6")]
+  when "hostname-v4", "hostname-v6" then [200, "OK", "text/event-stream", message_response("Hello by name")]
   when "effort" then [200, "OK", "text/event-stream", text_response]
   when "effort-env" then [200, "OK", "text/event-stream", text_response]
   when "effort-persistent" then [200, "OK", "text/event-stream", text_response]
@@ -698,14 +776,19 @@ def response_for(scenario, request_number)
   when "invisible-paste-edited"
     [200, "OK", "text/event-stream", message_response("Edited paste received")]
   when "keybindings" then [200, "OK", "text/event-stream", message_response("Keys received")]
-  when "slash-commands" then [200, "OK", "text/event-stream", message_response("Command test reply")]
+  when "slash-commands"
+    case request_number
+    when 7 then [200, "OK", "text/event-stream", question_call_response("call_ask", QUESTIONS)]
+    when 9 then [200, "OK", "text/event-stream", question_call_response("call_ask_again", DISMISSED_QUESTIONS)]
+    else
+      text = request_number == 4 ? "Third turn summary" : "Command test reply"
+      [200, "OK", "text/event-stream", message_response(text, input_tokens: 120_000)]
+    end
   when "model-resume" then [200, "OK", "text/event-stream", message_response("Resumed with the new model")]
   when "http-error"
     [429, "Too Many Requests", "application/json",
      JSON.generate(error: {message: "rate limited"})]
-  when "remote-503"
-    [503, "Service Unavailable", "application/json",
-     JSON.generate(error: {message: "service unavailable"})]
+  when "remote-503", "interrupt-retry" then service_unavailable
   when "remote-continue"
     [200, "OK", "text/event-stream", message_response("Continued after remote failure")]
   when "stream-error"
@@ -714,13 +797,11 @@ def response_for(scenario, request_number)
        {type: "response.output_text.delta", delta: "doomed\n"},
        {type: "response.failed", response: {error: {message: "boom"}}}
      )]
-  when "stream-drop"
-    # The connection drops mid-stream after partial text: the client must
-    # treat this as a transport failure, preserve the partial text, mark the
-    # turn aborted, and return control without retrying.
-    [200, "OK", "text/event-stream",
-     message_response("unreachable")]
-  when "tool-write"
+  when "tool-write", "tool-write-retry"
+    if scenario == "tool-write-retry"
+      return nil if request_number == 1 # Close the socket before sending any headers.
+      return service_unavailable if request_number == 2
+    end
     [200, "OK", "text/event-stream",
      request_number.zero? ? tool_call_response : tool_final_response]
   when "tool-edit"
@@ -732,6 +813,9 @@ def response_for(scenario, request_number)
   when "tool-bash-denied"
     [200, "OK", "text/event-stream",
      request_number.zero? ? denied_bash_call_response : message_response("Dangerous command blocked")]
+  when "tool-bash-denied-args"
+    [200, "OK", "text/event-stream",
+     request_number.zero? ? denied_bash_args_call_response : message_response("Dangerous command blocked")]
   when "tool-timeout"
     [200, "OK", "text/event-stream",
      request_number.zero? ? timeout_call_response : message_response("Slow command timed out")]
@@ -839,6 +923,18 @@ def models_response(scenario)
   ])
 end
 
+# The same reply in chunked encoding, with the coding name and chunk sizes in
+# capitals: both are case-insensitive (RFC 9112 sections 7 and 7.1).
+def send_chunked_response(socket, status, reason, content_type, body)
+  chunks = body.b.scan(/.{1,40}/m).map { |chunk| "#{chunk.bytesize.to_s(16).upcase}\r\n#{chunk}\r\n" }
+  socket.write(
+    "HTTP/1.1 #{status} #{reason}\r\n" \
+    "Content-Type: #{content_type}\r\n" \
+    "Connection: close\r\n" \
+    "Transfer-Encoding: Chunked\r\n\r\n#{chunks.join}0\r\n\r\n"
+  )
+end
+
 def send_response(socket, status, reason, content_type, body)
   socket.write(
     "HTTP/1.1 #{status} #{reason}\r\n" \
@@ -853,25 +949,34 @@ abort "usage: mock-server.rb SCENARIO PORT_FILE REQUEST_DIR" unless ARGV.length 
 scenario, port_file, request_directory = ARGV
 expected_requests = if scenario == "context-error-retry"
                       3
-                    elsif %w[stream-drop stream-error remote-503 remote-continue].include?(scenario)
-                      1
+                    elsif %w[remote-503 tool-write-retry].include?(scenario)
+                      4
+                    elsif scenario == "interrupt-retry"
+                      2
                     elsif scenario == "slash-commands"
-                      3
+                      11
                     elsif scenario == "sub-agent"
                       5
                     elsif scenario == "tool-round-limit"
                       TOOL_ROUND_LIMIT + 2
                     elsif scenario == "sub-agent-interrupt"
                       2
-                    elsif %w[tool-write tool-edit tool-shell-env tool-bash-denied tool-timeout tool-timeout-batch tool-finish-order tool-read-binary compaction-resume incomplete-output interrupt-output interrupt-tool].include?(scenario)
+                    elsif %w[tool-write tool-edit tool-shell-env tool-bash-denied tool-bash-denied-args tool-timeout tool-timeout-batch tool-finish-order tool-read-binary compaction-resume incomplete-output interrupt-output interrupt-tool].include?(scenario)
                       2
                     else
                       1
                     end
-server = TCPServer.new("127.0.0.1", 0)
-File.write(port_file, "#{server.addr[1]}\n")
+# The hostname scenarios bind just one family behind a dual-stack name. The
+# client must reach that listener and keep the original name in the Host header.
+host = %w[ipv6-host hostname-v6].include?(scenario) ? "::1" : "127.0.0.1"
+server = TCPServer.new(host, 0)
+url_host = host.include?(":") ? "[#{host}]" : host
+url_host = "localhost." if scenario.start_with?("hostname-")
+File.write(port_file, "#{server.addr[1]}\n#{url_host}\n")
+expected_host_header = "#{url_host}:#{server.addr[1]}"
 
 request_number = 0
+last_attempt_at = nil
 models_requested = false
 while request_number < expected_requests
   socket = nil
@@ -879,6 +984,8 @@ while request_number < expected_requests
     Timeout.timeout(REQUEST_TIMEOUT) do
       socket = server.accept
       request_line, headers, body, payload = read_request(socket)
+      assert(headers["host"] == expected_host_header,
+             "request sent Host #{headers["host"].inspect}, not #{expected_host_header.inspect}")
       FileUtils.mkdir_p(request_directory)
       if request_line.start_with?("GET ")
         # Every MicroCodex process queries it once, and a sub-agent is another process.
@@ -887,15 +994,30 @@ while request_number < expected_requests
         models_requested = true
         File.binwrite(File.join(request_directory, "models-request.txt"),
                       "#{request_line}\r\n#{headers.inspect}\r\n\r\n")
-        send_response(socket, 200, "OK", "application/json", models_response(scenario))
+        if scenario == "chunked-mixed-case"
+          send_chunked_response(socket, 200, "OK", "application/json", models_response(scenario))
+        else
+          send_response(socket, 200, "OK", "application/json", models_response(scenario))
+        end
         next
       end
 
-      File.binwrite(File.join(request_directory, "request-#{request_number + 1}.txt"),
-                    "#{request_line}\r\n#{headers.inspect}\r\n\r\n#{body}")
+      record = "#{request_line}\r\n#{headers.inspect}\r\n\r\n#{body}"
+      File.binwrite(File.join(request_directory, "request-#{request_number + 1}.txt"), record)
+      if scenario == "tool-write-retry" && request_number >= 2
+        assert(record.b == File.binread(File.join(request_directory, "request-2.txt")),
+               "retry changed the post-tool request")
+      elsif scenario == "remote-503"
+        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        if last_attempt_at
+          # Lower bounds only, so slow CI workers are not penalized.
+          assert(now - last_attempt_at >= (2**(request_number - 1)) - 0.05, "retry arrived too soon")
+        end
+        last_attempt_at = now
+      end
       validate_common!(request_line, headers, payload)
       validate_scenario!(scenario, request_number, payload)
-      if scenario == "interrupt-output" && request_number.zero?
+      if (scenario == "interrupt-output" && request_number.zero?) || (scenario == "slash-commands" && request_number == 3)
         socket.write(
           "HTTP/1.1 200 OK\r\n" \
           "Content-Type: text/event-stream\r\n" \
@@ -911,6 +1033,21 @@ while request_number < expected_requests
           end
         rescue Errno::EPIPE, Errno::ECONNRESET
           File.write(File.join(request_directory, "interrupt-observed"), "observed\n")
+        end
+      elsif scenario == "chunked-mixed-case"
+        send_chunked_response(socket, 200, "OK", "text/event-stream", message_response("Hello in chunks"))
+      elsif scenario == "long-header-line"
+        # One header line over the client's 64 KiB limit. The client gives up
+        # reading it and closes the connection.
+        begin
+          socket.write(
+            "HTTP/1.1 200 OK\r\n" \
+            "Content-Type: text/event-stream\r\n" \
+            "X-Padding: #{"a" * 70_000}\r\n\r\n" \
+            "#{message_response("Never read")}"
+          )
+        rescue Errno::EPIPE, Errno::ECONNRESET
+          nil
         end
       elsif scenario == "stream-drop" && request_number.zero?
         # Declare more bytes than sent, then drop the connection: the client
@@ -928,8 +1065,11 @@ while request_number < expected_requests
         # Keep the first slash-command turn running long enough for the UI
         # test to try a command that is unavailable during a turn.
         sleep 1 if scenario == "slash-commands" && request_number.zero?
-        send_response(socket, *response_for(scenario, request_number))
-        if scenario == "interrupt-tool" && request_number.zero?
+        reply = response_for(scenario, request_number)
+        send_response(socket, *reply) if reply
+        if scenario == "interrupt-retry" && request_number == 1
+          File.write(File.join(request_directory, "interrupt-ready"), "ready\n")
+        elsif scenario == "interrupt-tool" && request_number.zero?
           sleep 0.1
           File.write(File.join(request_directory, "interrupt-ready"), "ready\n")
         elsif scenario == "incomplete-output" && request_number.zero?

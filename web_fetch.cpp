@@ -1761,10 +1761,10 @@ std::string renderWithBrowser(const std::string& url, const std::stop_token stop
     };
     auto result = runProgramWithTimeout(arguments, "MICROCODEX_WEBFETCH_BROWSER=1", stop_token, std::chrono::seconds(20));
     std::filesystem::remove_all(profile, error);
-    if (!result || result->error_code != 0 || result->standard_output.size() < 500) return {};
-    if (result->standard_output.find("<html") == std::string::npos && result->standard_output.find("<!DOCTYPE") == std::string::npos) return {};
-    if (result->standard_output.size() > maximum_fetch_bytes) result->standard_output.resize(maximum_fetch_bytes);
-    return result->standard_output;
+    if (!result || result->error_code != 0 || result->output.size() < 500) return {};
+    if (result->output.find("<html") == std::string::npos && result->output.find("<!DOCTYPE") == std::string::npos) return {};
+    if (result->output.size() > maximum_fetch_bytes) result->output.resize(maximum_fetch_bytes);
+    return result->output;
 }
 
 bool queryStopWord(const std::string_view term) {
@@ -2186,7 +2186,7 @@ std::expected<std::string, std::string> fetchSimpleText(const std::string& url, 
                                         .stop_token = stop_token,
                                         .redirect_limit = 3,
                                         .user_agent = browser_user_agent});
-    if (!response) return std::unexpected(response.error());
+    if (!response) return std::unexpected(response.error().message);
     if (response->status < 200 || response->status >= 300 || response->body.empty()) return std::unexpected("metadata endpoint unavailable");
     return response->body;
 }
@@ -2662,7 +2662,7 @@ std::expected<ToolResult, std::string> executeWebFetch(const ToolArguments& argu
                                         .user_agent = browser_user_agent});
     if (!response) {
         if (auto fallback = metadata_fallback(true)) return *fallback;
-        return std::unexpected(response.error());
+        return std::unexpected(response.error().message);
     }
     if (response->status < 200 || response->status >= 300) {
         if (auto fallback = metadata_fallback(browserFallbackStatus(response->status))) return *fallback;

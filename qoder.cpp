@@ -6,9 +6,9 @@
 #include "http.h"
 #include "json.h"
 
-#include <openssl/evp.h>
-#include <openssl/pem.h>
-#include <openssl/rsa.h>
+#include <bearssl_block.h>
+#include <bearssl_hash.h>
+#include <bearssl_rsa.h>
 
 #include <algorithm>
 #include <array>
@@ -18,6 +18,7 @@
 #include <mutex>
 #include <random>
 #include <string_view>
+#include <vector>
 
 namespace microcodex::qoder {
 namespace {
@@ -63,78 +64,170 @@ std::string base64UrlEncodeNoPad(std::string_view input) {
     return out;
 }
 
-std::string hexDigest(const EVP_MD* md, std::string_view input) {
-    unsigned char digest[EVP_MAX_MD_SIZE];
-    unsigned int length = 0;
-    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
-    EVP_DigestInit_ex(ctx, md, nullptr);
-    EVP_DigestUpdate(ctx, input.data(), input.size());
-    EVP_DigestFinal_ex(ctx, digest, &length);
-    EVP_MD_CTX_free(ctx);
+template <typename Context, void (*Init)(Context*), void (*Update)(Context*, const void*, std::size_t), void (*Out)(const Context*, void*), std::size_t Size>
+std::string hexDigestImpl(std::string_view input) {
+    Context ctx{};
+    Init(&ctx);
+    Update(&ctx, input.data(), input.size());
+    unsigned char digest[Size];
+    Out(&ctx, digest);
     static constexpr char hex[] = "0123456789abcdef";
     std::string out;
-    out.reserve(length * 2);
-    for (unsigned int i = 0; i < length; ++i) {
+    out.reserve(Size * 2);
+    for (std::size_t i = 0; i < Size; ++i) {
         out += hex[digest[i] >> 4];
         out += hex[digest[i] & 15];
     }
     return out;
 }
 
-std::string md5Hex(std::string_view input) { return hexDigest(EVP_md5(), input); }
-std::string sha256Hex(std::string_view input) { return hexDigest(EVP_sha256(), input); }
+void md5UpdateC(br_md5_context* c, const void* d, std::size_t n) { br_md5_update(c, d, n); }
+void sha256UpdateC(br_sha256_context* c, const void* d, std::size_t n) { br_sha256_update(c, d, n); }
+void md5OutC(const br_md5_context* c, void* out) { br_md5_out(c, out); }
+void sha256OutC(const br_sha256_context* c, void* out) { br_sha256_out(c, out); }
+
+std::string md5Hex(std::string_view input) {
+    return hexDigestImpl<br_md5_context, br_md5_init, md5UpdateC, md5OutC, br_md5_SIZE>(input);
+}
+std::string sha256Hex(std::string_view input) {
+    return hexDigestImpl<br_sha256_context, br_sha256_init, sha256UpdateC, sha256OutC, br_sha256_SIZE>(input);
+}
 
 std::string sha512Raw(std::string_view input) {
-    unsigned char digest[EVP_MAX_MD_SIZE];
-    unsigned int length = 0;
-    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
-    EVP_DigestInit_ex(ctx, EVP_sha512(), nullptr);
-    EVP_DigestUpdate(ctx, input.data(), input.size());
-    EVP_DigestFinal_ex(ctx, digest, &length);
-    EVP_MD_CTX_free(ctx);
-    return std::string(reinterpret_cast<char*>(digest), length);
+    br_sha512_context ctx{};
+    br_sha512_init(&ctx);
+    br_sha512_update(&ctx, input.data(), input.size());
+    unsigned char digest[br_sha512_SIZE];
+    br_sha512_out(&ctx, digest);
+    return std::string(reinterpret_cast<char*>(digest), br_sha512_SIZE);
 }
 
 // AES-128-CBC with PKCS7 padding, key == iv (16 bytes), as the upstream
-// protocol requires.
+// protocol requires. BearSSL encrypts in place without padding, so the
+// padding is applied manually.
 std::string aes128CbcEncrypt(std::string_view plain, std::string_view key16) {
-    EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-    if (ctx == nullptr) return {};
-    std::string out(plain.size() + 32, '\0');
-    int len1 = 0;
-    int len2 = 0;
-    EVP_EncryptInit_ex(ctx, EVP_aes_128_cbc(), nullptr,
-                       reinterpret_cast<const unsigned char*>(key16.data()),
-                       reinterpret_cast<const unsigned char*>(key16.data()));
-    EVP_EncryptUpdate(ctx, reinterpret_cast<unsigned char*>(out.data()), &len1,
-                      reinterpret_cast<const unsigned char*>(plain.data()), static_cast<int>(plain.size()));
-    EVP_EncryptFinal_ex(ctx, reinterpret_cast<unsigned char*>(out.data()) + len1, &len2);
-    EVP_CIPHER_CTX_free(ctx);
-    out.resize(static_cast<std::size_t>(len1 + len2));
+    const std::size_t padded = (plain.size() / 16 + 1) * 16;
+    std::string buf(plain);
+    const unsigned char pad = static_cast<unsigned char>(padded - plain.size());
+    buf.append(pad, static_cast<char>(pad));
+    br_aes_ct_cbcenc_keys ctx{};
+    br_aes_ct_cbcenc_init(&ctx, key16.data(), 16);
+    unsigned char iv[16];
+    std::copy_n(key16.data(), 16, iv);
+    br_aes_ct_cbcenc_run(&ctx, iv, buf.data(), buf.size());
+    return buf;
+}
+
+std::vector<unsigned char> base64Decode(std::string_view input) {
+    static const signed char table[256] = {
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,62,-1,-1,-1,63,52,53,54,55,56,57,58,59,60,61,-1,-1,-1,-2,-1,-1,
+        -1,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,-1,-1,-1,-1,-1,
+        -1,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+        -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
+    std::vector<unsigned char> out;
+    unsigned int acc = 0;
+    int bits = 0;
+    for (char c : input) {
+        const signed char v = table[static_cast<unsigned char>(c)];
+        if (v == -2) break;
+        if (v < 0) continue;
+        acc = (acc << 6) | static_cast<unsigned int>(v);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            out.push_back(static_cast<unsigned char>((acc >> bits) & 0xFF));
+        }
+    }
+    return out;
+}
+
+// Minimal DER walkers sufficient for the fixed SubjectPublicKeyInfo.
+struct DerTlv {
+    unsigned char tag;
+    const unsigned char* value;
+    std::size_t length;
+    const unsigned char* next;
+};
+
+DerTlv derRead(const unsigned char* p, const unsigned char* end) {
+    DerTlv tlv{};
+    if (p + 2 > end) return tlv;
+    tlv.tag = p[0];
+    std::size_t length = p[1];
+    std::size_t header = 2;
+    if (length & 0x80) {
+        const std::size_t count = length & 0x7F;
+        length = 0;
+        for (std::size_t i = 0; i < count; ++i) length = (length << 8) | p[2 + i];
+        header += count;
+    }
+    tlv.value = p + header;
+    tlv.length = length;
+    tlv.next = tlv.value + length;
+    if (tlv.next > end) tlv.length = 0;
+    return tlv;
+}
+
+struct ParsedKey {
+    std::vector<unsigned char> storage;
+    br_rsa_public_key key{};
+    bool ok = false;
+};
+
+ParsedKey parseServerPublicKey() {
+    ParsedKey out;
+    std::string_view pem = kRsaPublicKeyPem;
+    const std::size_t begin = pem.find('\n');
+    const std::size_t end = pem.rfind("-----END");
+    if (begin == std::string_view::npos || end == std::string_view::npos) return out;
+    out.storage = base64Decode(pem.substr(begin + 1, end - begin - 1));
+    const unsigned char* der = out.storage.data();
+    const unsigned char* const derEnd = der + out.storage.size();
+    DerTlv spki = derRead(der, derEnd);                      // SEQUENCE
+    DerTlv algo = derRead(spki.value, derEnd);               // algorithm SEQUENCE
+    DerTlv bits = derRead(algo.next, derEnd);                // BIT STRING
+    if (spki.tag != 0x30 || bits.tag != 0x03 || bits.length < 9) return out;
+    DerTlv inner = derRead(bits.value + 1, derEnd);          // RSAPublicKey SEQUENCE
+    if (inner.tag != 0x30) return out;
+    DerTlv modulus = derRead(inner.value, derEnd);
+    DerTlv exponent = derRead(modulus.next, derEnd);
+    if (modulus.tag != 0x02 || exponent.tag != 0x02) return out;
+    // Integers are signed-positive: strip one leading zero byte if present.
+    const unsigned char* n = modulus.value;
+    std::size_t nlen = modulus.length;
+    if (nlen > 1 && n[0] == 0) { ++n; --nlen; }
+    out.key.n = const_cast<unsigned char*>(n);
+    out.key.nlen = nlen;
+    out.key.e = const_cast<unsigned char*>(exponent.value);
+    out.key.elen = exponent.length;
+    out.ok = true;
     return out;
 }
 
 std::string rsaPkcs1v15Encrypt(std::string_view plain) {
-    BIO* bio = BIO_new_mem_buf(kRsaPublicKeyPem.data(), static_cast<int>(kRsaPublicKeyPem.size()));
-    if (bio == nullptr) return {};
-    EVP_PKEY* key = PEM_read_bio_PUBKEY(bio, nullptr, nullptr, nullptr);
-    BIO_free(bio);
-    if (key == nullptr) return {};
-    EVP_PKEY_CTX* ctx = EVP_PKEY_CTX_new(key, nullptr);
-    std::string out;
-    if (ctx != nullptr && EVP_PKEY_encrypt_init(ctx) > 0 &&
-        EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING) > 0) {
-        std::size_t outlen = 0;
-        if (EVP_PKEY_encrypt(ctx, nullptr, &outlen, reinterpret_cast<const unsigned char*>(plain.data()), plain.size()) > 0) {
-            out.resize(outlen);
-            EVP_PKEY_encrypt(ctx, reinterpret_cast<unsigned char*>(out.data()), &outlen,
-                             reinterpret_cast<const unsigned char*>(plain.data()), plain.size());
-            out.resize(outlen);
-        }
+    static const ParsedKey parsed = parseServerPublicKey();
+    if (!parsed.ok) return {};
+    const std::size_t k = parsed.key.nlen;
+    if (plain.size() + 11 > k) return {};
+    std::string block(k, '\0');
+    auto* em = reinterpret_cast<unsigned char*>(block.data());
+    em[0] = 0x00;
+    em[1] = 0x02;
+    std::mt19937 rng{std::random_device{}()};
+    const std::size_t psLen = k - plain.size() - 3;
+    for (std::size_t i = 0; i < psLen; ++i) {
+        unsigned char b = 0;
+        while (b == 0) b = static_cast<unsigned char>(rng() & 0xFF);
+        em[2 + i] = b;
     }
-    if (ctx != nullptr) EVP_PKEY_CTX_free(ctx);
-    EVP_PKEY_free(key);
-    return out;
+    em[2 + psLen] = 0x00;
+    std::copy(plain.begin(), plain.end(), block.begin() + static_cast<std::ptrdiff_t>(3 + psLen));
+    if (br_rsa_i31_public(em, k, &parsed.key) != 1) return {};
+    return block;
 }
 
 std::string randomHex(std::size_t bytes) {
@@ -593,7 +686,7 @@ std::expected<Credentials, std::string> credentialsFromPat(const std::string& pa
         .stop_token = stop_token,
     };
     auto exchange_response = performHttpRequest(exchange_request);
-    if (!exchange_response) return std::unexpected("qoder PAT exchange: " + exchange_response.error());
+    if (!exchange_response) return std::unexpected("qoder PAT exchange: " + exchange_response.error().message);
     if (exchange_response->status != 200) {
         return std::unexpected("qoder PAT exchange failed: HTTP " + std::to_string(exchange_response->status) + " " +
                                exchange_response->body.substr(0, 200));
@@ -764,7 +857,7 @@ std::expected<void, std::string> chat(const Credentials& credentials,
         .stop_token = stop_token,
     };
     auto response = performHttpRequest(http_request);
-    if (!response) return std::unexpected("qoder chat: " + response.error());
+    if (!response) return std::unexpected("qoder chat: " + response.error().message);
     if (response->status != 200) {
         return std::unexpected("qoder chat failed: HTTP " + std::to_string(response->status) + " " + response->body.substr(0, 200));
     }

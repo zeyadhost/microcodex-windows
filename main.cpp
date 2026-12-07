@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Paolo Anzani
 // SPDX-License-Identifier: Apache-2.0
 
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): POSIX declares sigwait here.
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
 #include <windows.h>
+#else
+#include <signal.h>  // NOLINT(modernize-deprecated-headers): POSIX declares sigwait here.
+#include <unistd.h>
 #endif
 
 #include <algorithm>
@@ -19,7 +21,6 @@
 #include <expected>
 #include <filesystem>
 #include <future>
-#include <iostream>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -31,12 +32,17 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#ifdef MICROCODEX_STATIC_RUNTIME
+#include <exception>
+#include <new>
+#endif
 
 #include "agent.h"
 #include "api.h"
 #include "conversation.h"
 #include "edit.h"
 #include "event-emitter.h"
+#include "io.h"
 #include "json.h"
 #include "model-catalog.h"
 #include "oauth.h"
@@ -60,23 +66,23 @@ std::string effortValueList() {
 }
 
 void printUsage(const std::string_view executable) {
-    std::cout << "Usage:\n"
-              << "  " << executable << " login [--device-auth]\n"
-              << "  " << executable << " logout\n"
-              << "  " << executable << " list\n"
-              << "  " << executable << " show ID\n"
-              << "  " << executable << " [--model MODEL] [--effort EFFORT] resume ID [PROMPT]\n"
-              << "  " << executable << " [--model MODEL] [--effort EFFORT] serve [resume ID]\n"
-              << "  " << executable << " [--model MODEL] [--effort EFFORT]\n"
-              << "  " << executable << " [--model MODEL] [--effort EFFORT] PROMPT\n"
-              << "\n"
-              << "Effort values: " << effortValueList() << " (default: medium)\n"
-              << "  MICROCODEX_EFFORT selects the effort when --effort is absent.\n";
+    microcodex::io::out() << "Usage:\n"
+                          << "  " << executable << " login [--device-auth]\n"
+                          << "  " << executable << " logout\n"
+                          << "  " << executable << " list\n"
+                          << "  " << executable << " show ID\n"
+                          << "  " << executable << " [--model MODEL] [--effort EFFORT] resume ID [PROMPT]\n"
+                          << "  " << executable << " [--model MODEL] [--effort EFFORT] serve [resume ID]\n"
+                          << "  " << executable << " [--model MODEL] [--effort EFFORT]\n"
+                          << "  " << executable << " [--model MODEL] [--effort EFFORT] PROMPT\n"
+                          << "\n"
+                          << "Effort values: " << effortValueList() << " (default: medium)\n"
+                          << "  MICROCODEX_EFFORT selects the effort when --effort is absent.\n";
 }
 
 // Prints the message to stderr and returns the failure exit status.
 int fail(const std::string_view message) {
-    std::cerr << message << '\n';
+    microcodex::io::err() << message << '\n';
     return 1;
 }
 
@@ -178,8 +184,8 @@ int listSavedConversations() {
     auto conversations = microcodex::listConversations(*directory);
     if (!conversations) return fail(conversations.error());
     for (const microcodex::ConversationSummary& conversation : *conversations) {
-        std::cout << conversation.metadata.id << '\t' << conversation.metadata.created_at << '\t'
-                  << conversation.metadata.model << '\t' << conversation.metadata.working_directory << '\n';
+        microcodex::io::out() << conversation.metadata.id << '\t' << conversation.metadata.created_at << '\t'
+                              << conversation.metadata.model << '\t' << conversation.metadata.working_directory << '\n';
     }
     return 0;
 }
@@ -189,19 +195,19 @@ std::expected<void, std::string> printSavedTurn(const microcodex::SavedTurn& tur
         auto message = microcodex::responseMessage(item);
         if (!message) return std::unexpected(message.error());
         if (const auto& found = *message) {
-            std::cout << found->role << ": " << found->text << '\n';
+            microcodex::io::out() << found->role << ": " << found->text << '\n';
             continue;
         }
         auto call = microcodex::responseToolCall(item);
         if (!call) return std::unexpected(call.error());
         if (const auto& found = *call) {
-            std::cout << "tool " << found->name << ": " << found->arguments << '\n';
+            microcodex::io::out() << "tool " << found->name << ": " << found->arguments << '\n';
             continue;
         }
         auto output = microcodex::responseToolOutput(item);
         if (!output) return std::unexpected(output.error());
         if (const auto& found = *output) {
-            std::cout << "tool output " << found->call_id << ": " << found->output << '\n';
+            microcodex::io::out() << "tool output " << found->call_id << ": " << found->output << '\n';
         }
     }
     return {};
@@ -227,7 +233,7 @@ int completeLogin(const std::expected<microcodex::OAuthCredentials, std::string>
     if (!credentials) return fail("Login failed: " + credentials.error());
     auto saved = microcodex::saveOAuthCredentials(*credentials);
     if (!saved) return fail("Login succeeded, but credentials could not be saved: " + saved.error());
-    std::cout << "Logged in.\n";
+    microcodex::io::out() << "Logged in.\n";
     return 0;
 }
 
@@ -235,10 +241,10 @@ int runLogin() {
     auto login = microcodex::OAuthLogin::start();
     if (!login) return fail("Login failed: " + login.error());
 
-    std::cout << "Open this URL to log in:\n"
-              << login->authorizationUrl() << "\n\n"
-              << "Waiting for the browser callback on port " << login->callbackPort() << "...\n"
-              << "On a remote machine? Run 'microcodex login --device-auth' instead.\n";
+    microcodex::io::out() << "Open this URL to log in:\n"
+                          << login->authorizationUrl() << "\n\n"
+                          << "Waiting for the browser callback on port " << login->callbackPort() << "...\n"
+                          << "On a remote machine? Run 'microcodex login --device-auth' instead.\n";
     return completeLogin(login->finish(std::chrono::minutes(5)));
 }
 
@@ -246,83 +252,21 @@ int deviceLogin() {
     auto login = microcodex::startOAuthDeviceLogin();
     if (!login) return fail("Login failed: " + login.error());
 
-    std::cout << "Open this URL in your browser:\n"
-              << login->verification_url << "\n\n"
-              << "Enter this one-time code (expires in 15 minutes):\n"
-              << login->user_code << "\n\n"
-              << "Continue only if you started this login in MicroCodex.\n"
-              << "Waiting for authorization...\n";
+    microcodex::io::out() << "Open this URL in your browser:\n"
+                          << login->verification_url << "\n\n"
+                          << "Enter this one-time code (expires in 15 minutes):\n"
+                          << login->user_code << "\n\n"
+                          << "Continue only if you started this login in MicroCodex.\n"
+                          << "Waiting for authorization...\n";
     return completeLogin(microcodex::finishOAuthDeviceLogin(*login));
 }
 
 int runLogout() {
     auto logged_out = microcodex::logoutOAuth();
     if (!logged_out) return fail("Logout failed: " + logged_out.error());
-    std::cout << (*logged_out ? "Logged out.\n" : "Already logged out.\n");
+    microcodex::io::out() << (*logged_out ? "Logged out.\n" : "Already logged out.\n");
     return 0;
 }
-
-#ifdef _WIN32
-
-std::atomic<microcodex::CodexApi*> headless_interrupt_agent{nullptr};
-std::atomic<bool> headless_interrupt_sent{false};
-// Keep this event for the process lifetime: the console control handler runs
-// on a system-owned thread and may already be waiting when a turn finishes.
-// Closing a handle out from under that wait is undefined behavior.
-const HANDLE headless_turn_done_event = CreateEventW(nullptr, TRUE, TRUE, nullptr);
-std::atomic<HANDLE> headless_turn_done{headless_turn_done_event};
-
-BOOL WINAPI headlessConsoleHandler(const DWORD control_type) {
-    if (control_type != CTRL_C_EVENT && control_type != CTRL_BREAK_EVENT && control_type != CTRL_CLOSE_EVENT) {
-        return FALSE;
-    }
-    if (headless_interrupt_sent.exchange(true)) {
-        TerminateProcess(GetCurrentProcess(), 128 + static_cast<unsigned int>(control_type));
-        return TRUE;
-    }
-    if (microcodex::CodexApi* agent = headless_interrupt_agent.load()) agent->interrupt();
-    if (control_type == CTRL_CLOSE_EVENT) {
-        // Closing the console terminates the process shortly after this
-        // handler returns. Give cancellation a bounded chance to stop tools
-        // and persist the interrupted turn, while keeping Ctrl+C nonblocking.
-        if (HANDLE done = headless_turn_done.load()) WaitForSingleObject(done, 4000);
-    }
-    return TRUE;
-}
-
-// Console control events interrupt a headless turn. TerminateProcess remains
-// the last resort for a second Ctrl+C because Windows has no process signal
-// equivalent to POSIX SIGKILL.
-class HeadlessInterrupts {
-public:
-    explicit HeadlessInterrupts(microcodex::CodexApi& agent) {
-        microcodex::CodexApi* expected = nullptr;
-        if (!headless_interrupt_agent.compare_exchange_strong(expected, &agent)) return;
-        headless_interrupt_sent = false;
-        ResetEvent(headless_turn_done_event);
-        installed_ = SetConsoleCtrlHandler(headlessConsoleHandler, TRUE) != 0;
-        if (!installed_) {
-            headless_interrupt_agent = nullptr;
-            SetEvent(headless_turn_done_event);
-        }
-    }
-
-    ~HeadlessInterrupts() {
-        SetEvent(headless_turn_done_event);
-        if (installed_) SetConsoleCtrlHandler(headlessConsoleHandler, FALSE);
-        headless_interrupt_agent = nullptr;
-    }
-
-    HeadlessInterrupts(const HeadlessInterrupts&) = delete;
-    HeadlessInterrupts& operator=(const HeadlessInterrupts&) = delete;
-    HeadlessInterrupts(HeadlessInterrupts&&) = delete;
-    HeadlessInterrupts& operator=(HeadlessInterrupts&&) = delete;
-
-private:
-    bool installed_ = false;
-};
-
-#else
 
 // Turns SIGINT and SIGTERM during a headless turn into CodexApi::interrupt(),
 // so the turn stops its tools and their commands before MicroCodex exits,
@@ -331,6 +275,37 @@ private:
 // SIGINT is in a background job, stays ignored.
 class HeadlessInterrupts {
 public:
+#ifdef _WIN32
+    // Windows console control events replace POSIX signals: Ctrl+C/Close
+    // interrupt the turn through the same path.
+    explicit HeadlessInterrupts(microcodex::CodexApi& agent) {
+        agent_ = &agent;
+        instance_ = this;
+        SetConsoleCtrlHandler(&HeadlessInterrupts::controlHandler, TRUE);
+    }
+
+    ~HeadlessInterrupts() {
+        SetConsoleCtrlHandler(&HeadlessInterrupts::controlHandler, FALSE);
+        instance_ = nullptr;
+    }
+
+private:
+    static BOOL WINAPI controlHandler(DWORD type) {
+        if ((type == CTRL_C_EVENT || type == CTRL_BREAK_EVENT || type == CTRL_CLOSE_EVENT) && instance_ != nullptr) {
+            if (interrupted_) std::_Exit(128 + static_cast<int>(type));
+            interrupted_ = true;
+            instance_->agent_->interrupt();
+            return TRUE;
+        }
+        return FALSE;
+    }
+
+    inline static HeadlessInterrupts* instance_ = nullptr;
+    inline static bool interrupted_ = false;
+    microcodex::CodexApi* agent_ = nullptr;
+
+public:
+#else
     // Must run before any other thread starts, so every thread blocks the
     // signals and only the watcher receives them.
     explicit HeadlessInterrupts(microcodex::CodexApi& agent) {
@@ -374,24 +349,23 @@ private:
     int wake_signal_ = 0;
     std::atomic<bool> done_{false};
     std::thread watcher_;
-};
-
 #endif
+};
 
 int runPrompt(microcodex::CodexApiConfig config, const std::string_view prompt) {
     bool received_text = false;
     microcodex::CodexEventEmitter events([&received_text](const microcodex::CodexEvent& event) {
         switch (event.type) {
             case microcodex::CodexEventType::TextDelta:
-                std::cout << event.text << std::flush;
+                microcodex::io::out() << event.text << microcodex::io::flush;
                 received_text = true;
                 break;
             case microcodex::CodexEventType::ToolStarted:
-                std::cerr << "\n[tool " << event.tool_name << "] " << event.text << '\n';
+                microcodex::io::err() << "\n[tool " << event.tool_name << "] " << event.text << '\n';
                 break;
             case microcodex::CodexEventType::ToolFinished:
-                std::cerr << "[tool " << event.tool_name << (event.succeeded ? " completed]" : " failed]") << ' '
-                          << event.text << '\n';
+                microcodex::io::err() << "[tool " << event.tool_name << (event.succeeded ? " completed]" : " failed]")
+                                      << ' ' << event.text << '\n';
                 break;
             default: break;
         }
@@ -409,60 +383,15 @@ int runPrompt(microcodex::CodexApiConfig config, const std::string_view prompt) 
         status = fail("Agent failed: " + response.error());
     } else {
         if (!received_text && !response->text.empty()) {
-            std::cout << response->text;
+            microcodex::io::out() << response->text;
         }
         if (received_text || !response->text.empty()) {
-            std::cout << '\n';
+            microcodex::io::out() << '\n';
         }
     }
     // A sub-agent's parent reads the ID from this last line of stderr.
     if (const std::optional<std::string> id = agent.conversationId(); id && microcodex::isSubAgent()) {
-        std::cerr << "[conversation " << *id << "]\n";
-    }
-    return status;
-}
-
-// Provider selection: MICROCODEX_PROVIDER=qoder, or a Qoder PAT in the
-// environment without an explicit provider override.
-bool qoderProviderSelected() {
-    if (const char* provider = std::getenv("MICROCODEX_PROVIDER"); provider != nullptr && *provider != '\0') {
-        return std::string_view(provider) == "qoder";
-    }
-    const char* pat = std::getenv("QODER_PERSONAL_ACCESS_TOKEN");
-    return pat != nullptr && *pat != '\0';
-}
-
-int runQoderPrompt(microcodex::QoderApiConfig config, const std::string_view prompt) {
-    bool received_text = false;
-    microcodex::CodexEventEmitter events([&received_text](const microcodex::CodexEvent& event) {
-        switch (event.type) {
-            case microcodex::CodexEventType::TextDelta:
-                std::cout << event.text << std::flush;
-                received_text = true;
-                break;
-            case microcodex::CodexEventType::ToolStarted:
-                std::cerr << "\n[tool " << event.tool_name << "] " << event.text << '\n';
-                break;
-            case microcodex::CodexEventType::ToolFinished:
-                std::cerr << "[tool " << event.tool_name << (event.succeeded ? " completed]" : " failed]") << ' '
-                          << event.text << '\n';
-                break;
-            default: break;
-        }
-    });
-
-    microcodex::QoderApi agent(std::move(config), events);
-    auto response = agent.sendUserMessage(prompt);
-    int status = 0;
-    if (!response) {
-        status = fail("Agent failed: " + response.error());
-    } else {
-        if (!received_text && !response->text.empty()) {
-            std::cout << response->text;
-        }
-        if (received_text || !response->text.empty()) {
-            std::cout << '\n';
-        }
+        microcodex::io::err() << "[conversation " << *id << "]\n";
     }
     return status;
 }
@@ -530,7 +459,7 @@ int runServe(microcodex::CodexApiConfig config) {
     std::mutex output;
     const auto print = [&output](const microcodex::CodexEvent& event, const std::string_view id = {}) {
         const std::lock_guard lock(output);
-        std::cout << jsonEvent(event, id) << '\n' << std::flush;
+        microcodex::io::out() << jsonEvent(event, id) << '\n' << microcodex::io::flush;
     };
     microcodex::CodexEventEmitter events([&print](const microcodex::CodexEvent& event) { print(event); });
     microcodex::CodexApi agent(std::move(config), events);
@@ -541,11 +470,12 @@ int runServe(microcodex::CodexApiConfig config) {
     }
     std::string conversation = R"({"event":"conversation","id":)";
     microcodex::json::appendString(conversation, agent.conversationId().value_or(""));
-    std::cout << conversation << "}\n" << std::flush;
+    microcodex::io::out() << conversation << "}\n" << microcodex::io::flush;
 
     // A turn's result needs no reply: its last event already reports it.
     std::future<std::expected<microcodex::CodexApiResponse, std::string>> turn;
-    for (std::string line; std::getline(std::cin, line);) {
+    microcodex::io::LineReader input(microcodex::io::File::borrow(STDIN_FILENO));
+    for (std::string line; input.getline(line);) {
         const auto op = microcodex::json::jsonStringMember(line, "op");
         const auto text = microcodex::json::jsonStringMember(line, "text");
         std::string error;
@@ -701,7 +631,9 @@ std::expected<std::optional<std::filesystem::path>, std::string> prepareResume(A
 std::expected<microcodex::CodexApiConfig, std::string> configureAgent(AgentRequest& request,
                                                                       std::optional<std::filesystem::path> resume_path,
                                                                       const microcodex::OAuthCredentials& credentials) {
-    auto config = microcodex::makeCodingAgentConfig(std::move(request.model));
+    // Only the terminal UI has a user to answer ask_user_question.
+    const bool interactive = !request.serve && !request.prompt;
+    auto config = microcodex::makeCodingAgentConfig(std::move(request.model), interactive);
     config.reasoning_effort = std::move(request.reasoning_effort);
     config.resume_conversation = std::move(resume_path);
     microcodex::applyOAuthCredentials(config, credentials);
@@ -717,17 +649,62 @@ std::expected<microcodex::CodexApiConfig, std::string> configureAgent(AgentReque
     }
     auto model_context = applyModelContextLimits(config);
     if (!model_context) {
-        std::cerr << "Warning: " << model_context.error() << ". Using built-in context limits.\n";
+        microcodex::io::err() << "Warning: " << model_context.error() << ". Using built-in context limits.\n";
     }
     auto configured = applyConversationEnvironment(config);
     if (!configured) return std::unexpected(configured.error());
     return config;
 }
 
+// Provider selection: MICROCODEX_PROVIDER=qoder, or a Qoder PAT in the
+// environment without an explicit provider override.
+bool qoderProviderSelected() {
+    if (const char* provider = std::getenv("MICROCODEX_PROVIDER"); provider != nullptr && *provider != '\0') {
+        return std::string_view(provider) == "qoder";
+    }
+    const char* pat = std::getenv("QODER_PERSONAL_ACCESS_TOKEN");
+    return pat != nullptr && *pat != '\0';
+}
+
+int runQoderPrompt(microcodex::QoderApiConfig config, const std::string_view prompt) {
+    bool received_text = false;
+    microcodex::CodexEventEmitter events([&received_text](const microcodex::CodexEvent& event) {
+        switch (event.type) {
+            case microcodex::CodexEventType::TextDelta:
+                microcodex::io::out() << event.text << microcodex::io::flush;
+                received_text = true;
+                break;
+            case microcodex::CodexEventType::ToolStarted:
+                microcodex::io::err() << "\n[tool " << event.tool_name << "] " << event.text << '\n';
+                break;
+            case microcodex::CodexEventType::ToolFinished:
+                microcodex::io::err() << "[tool " << event.tool_name << (event.succeeded ? " completed]" : " failed]") << ' '
+                                      << event.text << '\n';
+                break;
+            default: break;
+        }
+    });
+
+    microcodex::QoderApi agent(std::move(config), events);
+    auto response = agent.sendUserMessage(prompt);
+    int status = 0;
+    if (!response) {
+        status = fail("Agent failed: " + response.error());
+    } else {
+        if (!received_text && !response->text.empty()) {
+            microcodex::io::out() << response->text;
+        }
+        if (received_text || !response->text.empty()) {
+            microcodex::io::out() << '\n';
+        }
+    }
+    return status;
+}
+
 int runAgent(const std::span<char* const> arguments, const std::string_view executable) {
     auto request = parseAgentRequest(arguments);
     if (!request) {
-        std::cerr << request.error() << '\n';
+        microcodex::io::err() << request.error() << '\n';
         printUsage(executable);
         return 1;
     }
@@ -752,10 +729,8 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
     if (!resume_path) return fail(resume_path.error());
     auto credentials = microcodex::loadOAuthCredentials();
     if (!credentials) return fail("Could not load saved credentials: " + credentials.error());
-    const std::optional<microcodex::OAuthCredentials>& loaded_credentials = *credentials;
-    if (!loaded_credentials) return fail("Not logged in. Run '" + std::string(executable) + " login' first.");
-    auto saved_credentials = microcodex::refreshOAuthCredentialsIfNeeded(*loaded_credentials);
-    if (!saved_credentials) return fail("Could not refresh saved credentials: " + saved_credentials.error());
+    const std::optional<microcodex::OAuthCredentials>& saved_credentials = *credentials;
+    if (!saved_credentials) return fail("Not logged in. Run '" + std::string(executable) + " login' first.");
 
     auto config = configureAgent(*request, std::move(*resume_path), *saved_credentials);
     if (!config) return fail(config.error());
@@ -775,25 +750,59 @@ int runAgent(const std::span<char* const> arguments, const std::string_view exec
 
 }  // namespace
 
-static int microcodexMain(const int argc, char* argv[]) {
-#ifdef _WIN32
-    // Match the byte-for-byte stdout/stderr contract of the POSIX builds.
-    // Windows text mode would otherwise expand every newline to CRLF.
-    _setmode(_fileno(stdout), _O_BINARY);
-    _setmode(_fileno(stderr), _O_BINARY);
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
-#endif
+int main(const int argc, char* argv[]) {
     const std::span<char* const> arguments(argv, static_cast<std::size_t>(argc));
-    std::string_view executable = arguments.empty() ? std::string_view("microcodex") : arguments.front();
-    const std::size_t name_start = executable.find_last_of("/\\");
-    if (name_start != std::string_view::npos) executable.remove_prefix(name_start + 1);
-    if (executable.ends_with(".exe")) executable.remove_suffix(4);
+    const std::string_view executable = arguments.empty() ? std::string_view("microcodex") : arguments.front();
     if (const std::optional<int> status = runCommand(arguments, executable)) {
         return *status;
     }
     return runAgent(arguments, executable);
 }
+
+#ifdef MICROCODEX_STATIC_RUNTIME
+// Size, static build only: libc++abi's default terminate handler names the
+// uncaught exception's type, which links its whole C++ demangler (about
+// 90 KiB). Defining the handler variables and their setters here, as
+// libc++abi's cxa_handlers.cpp does, keeps that object out of the link. An
+// uncaught exception still prints its message and aborts.
+namespace {
+
+[[noreturn]] void terminateWithoutDemangling() noexcept {
+    std::string message = "microcodex: terminating due to an uncaught exception";
+    if (const std::exception_ptr exception = std::current_exception()) {
+        try {
+            std::rethrow_exception(exception);
+        } catch (const std::exception& error) {
+            message += std::string(": ") + error.what();
+        } catch (...) {
+            message += " of an unknown type";
+        }
+    }
+    message += '\n';
+    static_cast<void>(::write(STDERR_FILENO, message.data(), message.size()));
+    std::abort();
+}
+
+}  // namespace
+
+// NOLINTBEGIN: these names, types and definitions are libc++abi's ABI.
+extern "C" {
+void (*__cxa_terminate_handler)() = terminateWithoutDemangling;
+void (*__cxa_unexpected_handler)() = terminateWithoutDemangling;
+void (*__cxa_new_handler)() = nullptr;
+}
+
+namespace std {
+terminate_handler set_terminate(const terminate_handler handler) noexcept {
+    return __atomic_exchange_n(&__cxa_terminate_handler, handler != nullptr ? handler : terminateWithoutDemangling,
+                               __ATOMIC_ACQ_REL);
+}
+new_handler set_new_handler(const new_handler handler) noexcept {
+    return __atomic_exchange_n(&__cxa_new_handler, handler, __ATOMIC_ACQ_REL);
+}
+}  // namespace std
+// NOLINTEND
+#endif
 
 #ifdef _WIN32
 static std::string utf8Argument(const wchar_t* argument) {
@@ -808,18 +817,18 @@ static std::string utf8Argument(const wchar_t* argument) {
 int wmain(int argc, wchar_t* argv[]);
 
 // wmain receives the original Unicode command line. The CRT's ANSI main
-// arguments cannot represent Unicode prompts delegated to a sub-agent.
+// would corrupt non-ASCII arguments, so the real entry point is the wide one.
 int wmain(const int argc, wchar_t* argv[]) {
     std::vector<std::string> storage;
-    storage.reserve(static_cast<std::size_t>(argc));
     std::vector<char*> arguments;
+    storage.reserve(static_cast<std::size_t>(argc));
     arguments.reserve(static_cast<std::size_t>(argc));
     for (int index = 0; index < argc; ++index) {
         storage.push_back(utf8Argument(argv[index]));
         arguments.push_back(storage.back().data());
     }
-    return microcodexMain(argc, arguments.data());
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+    return main(argc, arguments.data());
 }
-#else
-int main(const int argc, char* argv[]) { return microcodexMain(argc, argv); }
 #endif
