@@ -134,6 +134,22 @@ async def tavily_search(query: str, api_key: str) -> list[dict[str, str]]:
     ]
 
 
+async def searxng_search(query: str, base_url: str) -> list[dict[str, str]]:
+    """Local SearXNG metasearch: itself a multi-engine fanout, no keys."""
+    async with httpx.AsyncClient(timeout=ENGINE_TIMEOUT) as client:
+        response = await client.get(
+            base_url.rstrip("/") + "/search",
+            params={"q": query, "format": "json"},
+        )
+        response.raise_for_status()
+        data = response.json()
+    return [
+        {"title": r.get("title", ""), "url": r.get("url", ""), "description": r.get("content", "")[:300]}
+        for r in data.get("results", [])
+        if r.get("url")
+    ][:10]
+
+
 KEYED_ENGINES = {
     "brave": ("BRAVE_API_KEY", brave_search),
     "exa": ("EXA_API_KEY", exa_search),
@@ -143,12 +159,14 @@ KEYED_ENGINES = {
 
 
 def configured_engines() -> dict:
-    """Keyed engines whose API key is present in the environment."""
+    """Every usable engine: keyed ones with a key in the environment, plus
+    the local SearXNG instance (keyless; fails fast and soft when absent)."""
     out = {}
     for name, (env_var, fn) in KEYED_ENGINES.items():
         key = os.environ.get(env_var, "").strip()
         if key:
             out[name] = (key, fn)
+    out["searxng"] = (os.environ.get("SEARXNG_URL", "http://localhost:8085"), searxng_search)
     return out
 
 
